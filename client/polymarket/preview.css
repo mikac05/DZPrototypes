@@ -1,0 +1,5 @@
+:root { color-scheme: dark; background: #07111e; }
+body { margin: 0; }
+#pm-viewport { display: block; border: 0; inline-size: 100%; block-size: 100dvh; }
+body[data-preview="desktop"] #pm-viewport { min-inline-size: 1440px; }
+body[data-preview="phone"] #pm-viewport { inline-size: 390px; block-size: 844px; margin-inline: auto; }
