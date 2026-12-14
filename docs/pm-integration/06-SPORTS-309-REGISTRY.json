@@ -1,0 +1,3133 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "endpoint": "https://gamma-api.polymarket.com/sports/market-types",
+    "cache": "client/polymarket/markets/sports-types.snapshot.ts",
+    "capturedAt": "2026-12-11T08:53:52Z",
+    "responseDate": "Fri, 11 Dec 2026 08:42:36 GMT",
+    "declaredSha256OfLfSeparatedIds": "9d429945a420ebb788f3c56431d2fed5037f6ba3a242787c842ef064f1913783",
+    "recomputedSha256": {
+      "lf": "514d7764af251b9506502448d11386237e40d16c9936cff623bef30a259ceab9",
+      "lfTrailing": "9d429945a420ebb788f3c56431d2fed5037f6ba3a242787c842ef064f1913783"
+    },
+    "hashMatch": "lfTrailing"
+  },
+  "policy": {
+    "families": [
+      "MONEYLINE_2WAY",
+      "RESULT_3WAY",
+      "HANDICAP_SPREAD",
+      "TOTAL_OVER_UNDER",
+      "EXACT_SCORE_MATRIX",
+      "PLAYER_PROP_PROGRESS",
+      "PERIOD_OR_SERIES",
+      "OUTRIGHT_WINNER"
+    ],
+    "mapped": 0,
+    "rule": "A family is assigned only when the gamma identifier and a docs.polymarket.com statement together fix the settlement, including period, overtime and void. Shape words for moneyline, spreads and totals do not do that. The Polymarket US schema is a different product and is not a mapping source.",
+    "degradation": {
+      "BASIC_BINARY_QUOTE": "Show that market's own Yes/No book. Do not run a sports judge.",
+      "READ_ONLY": "Show the question, the quote and this registry row. Order entry stays off."
+    }
+  },
+  "counts": {
+    "ids": 309,
+    "unique": 309,
+    "mapped": 0,
+    "open": 309,
+    "basicBinaryQuote": 3,
+    "readOnly": 306
+  },
+  "entries": [
+    {
+      "id": "any_player_rampage",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "any_player_ultra_kill",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "anytime_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "assists",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "assists_points_rebounds",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "barrack_handicap_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "barrack_most_2_way_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_game_extra_innings",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_earned_runs_allowed",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_hits",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_hits_allowed",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_hits_runs_rbis",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_home_runs",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_outs",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_rbis",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_stolen_bases",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_strikeouts",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_total_bases",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_player_walks_allowed",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_first_five_spread",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_first_five_total",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_first_five_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning1_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning2_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning3_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning4_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning5_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning6_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning7_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning8_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "baseball_team_inning9_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_game_overtime",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_game_race_to_points",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_odd_even",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_quarter_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_team_first_half_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_team_first_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_team_fourth_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_team_second_half_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_team_second_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_team_third_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "basketball_team_to_score_first",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "blocks",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "both_teams_beat_roshan",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "both_teams_destroy_barracks",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "both_teams_to_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "discover-markets 只把这个标识当作 sportsMarketType 的例子，没有结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "both_teams_to_score_first_half",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "both_teams_to_score_second_half",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "child_moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "combat_method_of_victory",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "correct_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_completed_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_first_inning_runs",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_match_to_go_till",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_most_sixes",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_second_inning_runs",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_team_top_batter",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_toss_match_double",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cricket_toss_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cs2_odd_even_total_kills",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "cs2_odd_even_total_rounds",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "dota2_both_teams_barracks",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "dota2_both_teams_roshan",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "dota2_game_ends_daytime",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "dota2_rampage",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "dota2_ultra_kill",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "double_chance",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "double_doubles",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "drake_handicap_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "drake_most_2_way_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "esports_match_result",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "exact_margin",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_head_to_head",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_practice_1_fastest",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_practice_2_fastest",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_practice_3_fastest",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_qualifying_constructor_pole",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_qualifying_pole",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_race_constructor_fastest_lap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_race_constructor_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_race_fastest_lap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_race_podium",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_race_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_red_flag",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_safety_car",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_sprint_qualifying_pole",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "f1_sprint_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "first_blood_game",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "first_half_moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "first_half_spreads",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "first_half_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "first_half_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "discover-markets 只把这个标识当作 sportsMarketType 的例子，没有结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "first_innings_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "firsts",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "first_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_both_teams_score_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_first_half_both_teams_score_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_first_half_first_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_first_quarter_both_teams_score_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_first_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_first_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_fourth_quarter_both_teams_score_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_kickoff_punt_return_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_overtime",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_pick_six",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_second_half_both_teams_score_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_second_half_first_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_second_half_first_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_second_quarter_both_teams_score_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_third_quarter_both_teams_score_touchdown",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_total_fourth_down_conversions",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_total_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_game_total_two_point_conversions",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_first_half_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_first_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_fourth_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_second_half_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_second_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_third_quarter_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_40_plus_yard_field_goals_made",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_defensive_interceptions",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_field_goals_made",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_first_downs",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_pass_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_pass_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_receptions",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_rush_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_scrimmage_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "football_team_total_takeaways",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "game_ends_daytime",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "game_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "h2_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "highest_scoring_quarter",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hits",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_game_first_team_to_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_game_goal_in_first_ten_minutes",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_game_overtime",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_game_shootout",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_player_anytime_goalscorer",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_player_assists",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_player_first_goalscorer",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_player_goals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_player_points",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_player_saves",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_player_shots_on_goal",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_team_period1_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_team_period2_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_team_period3_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "hockey_team_regulation_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "home_runs",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "inhibitor_handicap_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "inhibitor_most_2_way_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "kill_handicap_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "kill_most_2_way_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "kill_over_under_game",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "lol_both_teams_baron",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "lol_both_teams_dragon",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "lol_both_teams_inhibitors",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "lol_game_duration",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "lol_odd_even_total_kills",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "lol_penta_kill",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "lol_quadra_kill",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "longest_field_goal",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "longest_reception",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "longest_rush",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "map_handicap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "map_participant_win_one",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "map_participant_win_total",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "match_handicap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "moba_first_blood",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "moba_first_dragon",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "moba_first_tower",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "moba_total_kills",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "BASIC_BINARY_QUOTE",
+      "basis": "https://docs.polymarket.com/market-data/discover-markets 称 moneyline 为 which team wins。中文页作独赢盘（哪支球队获胜）。没有平局、加时、延期或作废。"
+    },
+    {
+      "id": "most_receiving_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "most_rushing_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "my_new_valu",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "nashor_handicap_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "nashor_most_2_way_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "nhl_period_result",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "nrfi",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "p1_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "p2_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "p3_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "parlays",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "passing_attempts",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "passing_completions",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "passing_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "passing_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "points",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q1_both_teams_to_score_points",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q1_moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q1_spreads",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q1_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q1_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q2_both_teams_to_score_points",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q2_moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q2_spreads",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q2_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q2_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q3_both_teams_to_score_points",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q3_moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q3_spreads",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q3_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q3_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q4_both_teams_to_score_points",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q4_moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q4_spreads",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q4_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "q4_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "rbis",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "rebounds",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "receiving_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "receptions",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game_1",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game_2",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game_3",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game_4",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game_5",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game_6",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_game_7",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_handicap_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_game_1",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_game_2",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_game_3",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_game_4",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_game_5",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_game_6",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_game_7",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "round_over_under_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "rugby_halftime_result",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "rugby_second_half_result",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "rushing_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "safety",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "second_half_moneyline",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "second_half_spreads",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "second_half_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "second_half_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "second_innings_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "shooter_first_pistol_round",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "shooter_round_handicap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "shooter_rounds_total",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "shooter_second_pistol_round",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_anytime_goalscorer",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_away_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_exact_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_extra_time",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_first_corner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_first_half_exact_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_first_half_first_to_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_first_half_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_first_half_total_corners",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_first_to_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_game_corners_odd_even",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_halftime_result",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_home_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_penalty_shootout",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_player_assists",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_player_goalkeeper_saves",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_player_goals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_player_goals_plus_assists",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_player_shots",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_player_shots_on_target",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_second_half_first_to_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_second_half_result",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_second_half_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_second_half_total_corners",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_starting_eleven",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_team_to_advance",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_team_total_corners",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "soccer_team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "discover-markets 只把这个标识当作 sportsMarketType 的例子，没有结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "spreads",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "BASIC_BINARY_QUOTE",
+      "basis": "同一页称 spreads 为 win by how much。中文页作让分盘（胜出多少）。没有让分符号、整数走盘、节次或加时。"
+    },
+    {
+      "id": "steals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "table_tennis_game_handicap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "table_tennis_match_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "team_first_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "team_offensive_yards",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "team_rush_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "team_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "team_totals_away",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "team_totals_home",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "team_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_completed_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_exact_score",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_first_set_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_first_set_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_game_handicap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_match_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_set_games_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_set_handicap",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_set_totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tennis_set_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "threes",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "total_corners",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "total_dst_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "total_games",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "total_goals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "totals",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "BASIC_BINARY_QUOTE",
+      "basis": "同一页称 totals 为 over/under a combined score。中文页作总分盘（双方总得分高于或低于某值）。没有盘口数字、相等处理、节次或加时。"
+    },
+    {
+      "id": "tower_handicap_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "tower_most_2_way_match",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "two_plus_touchdowns",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "two_point_conversions",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "ufc_go_the_distance",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "ufc_method_of_finish",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "ufc_method_of_victory",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "ufc_round_of_finish",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "ufc_round_of_victory",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    },
+    {
+      "id": "volleyball_set_winner",
+      "status": "OPEN",
+      "family": null,
+      "periodScope": "UNCONFIRMED",
+      "overtimePolicy": "UNCONFIRMED",
+      "voidPolicy": "UNCONFIRMED",
+      "degradation": "READ_ONLY",
+      "basis": "docs.polymarket.com 没有这个 gamma 标识的结算公式。 docs.polymarket.us 的 sports schema 是另一产品，拼写相同也不采用。"
+    }
+  ]
+}

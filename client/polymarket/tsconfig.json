@@ -1,0 +1,11 @@
+{
+  "extends": "./types/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "noEmit": false,
+    "noEmitOnError": true
+  },
+  "include": ["*.ts", "i18n/*.ts", "ledger/*.ts", "components/**/*.ts", "types/*.ts", "engine/*.ts", "mocks/*.ts"]
+}
+

@@ -1,0 +1,2013 @@
+openapi: 3.0.3
+info:
+  title: NGSS3 Prediction Market BFF
+  version: 2.0.0
+  description: >-
+    Phase 1 synthetic demo contract. Gamma stringified pairs are decoded with YES/NO indices and both
+    identifier namespaces are retained as strings. Market depth and forecasts use normalized CLOB data.
+    Recent large trades map to the specified Data API v2 route. Live provider availability and production
+    wallet policies remain to be confirmed. The v1 read, buy and full Cash Out endpoints remain
+    available with their existing shapes. The v2 trade endpoints add input modes, partial sales,
+    immutable receipts and transaction history.
+servers:
+  - url: /
+    description: Same-origin API when connected to a BFF.
+paths:
+  /api/v1/pm/categories:
+    get:
+      operationId: getCategories
+      summary: List categories and allowed popular tags.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriesResponse'
+              example:
+                categories:
+                  - slug: sports
+                    label: 體育
+                  - slug: crypto
+                    label: 加密貨幣
+                  - slug: macro-finance
+                    label: 財經宏觀
+                  - slug: world
+                    label: 全球政經
+                  - slug: entertainment
+                    label: 娛樂
+                popularTags:
+                  - slug: featured
+                    label: 焦點
+                  - slug: high-volume
+                    label: 高交易量
+                  - slug: closing-soon
+                    label: 即將截止
+  /api/v1/pm/events:
+    get:
+      operationId: listEvents
+      summary: List event cards for the lobby.
+      parameters:
+        - name: category
+          in: query
+          description: Category slug from the category list.
+          schema:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        - name: tag
+          in: query
+          description: Popular tag slug from the category list.
+          schema:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        - name: search
+          in: query
+          description: Case-insensitive text against the title, slug and market labels.
+          schema:
+            type: string
+        - name: sort
+          in: query
+          description: Sort by volume, close time or trending score.
+          schema:
+            type: string
+            enum:
+              - volume_24h
+              - ending_soon
+              - trending
+            default: trending
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventSummary'
+              example:
+                - eventId: evt_football_final_total
+                  slug: football-final-over-two-goals
+                  title: 足球決賽正規時間會進至少 3 球嗎？
+                  originalTitle: At least three goals in regulation in the football final?
+                  category: sports
+                  categoryLabel: 體育
+                  marketType: BINARY
+                  volume24hUsd: 1482000
+                  totalVolumeUsd: 11856000
+                  liquidityUsd: 666900
+                  closesAt: '2026-12-11T19:00:00.000Z'
+                  tags:
+                    - featured
+                    - closing-soon
+                  trendingScore: 98
+                  markets:
+                    - marketId: mkt_football_total
+                      label: 正規時間至少 3 球
+                      yesQuote:
+                        referencePrice: 0.61
+                        referenceSource: MIDPOINT
+                        probPct: 61
+                        bestAsk: 0.62
+                        bestBid: 0.6
+                        spread: 0.02
+                        decimalOdds: 1.58
+                        isWideSpread: false
+                      noQuote:
+                        referencePrice: 0.39
+                        referenceSource: MIDPOINT
+                        probPct: 39
+                        bestAsk: 0.4
+                        bestBid: 0.38
+                        spread: 0.02
+                        decimalOdds: 2.45
+                        isWideSpread: false
+                      change24hPct: 2.3
+                  sparkline:
+                    - t: 1796968800
+                      series:
+                        mkt_football_total: 0.601
+                    - t: 1796970600
+                      series:
+                        mkt_football_total: 0.611
+                    - t: 1796972400
+                      series:
+                        mkt_football_total: 0.61
+        '400':
+          description: Invalid input.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_REQUEST
+                message: Invalid request
+  /api/v1/pm/events/{eventSlug}:
+    get:
+      operationId: getEvent
+      summary: Get rules, two-sided depth, history and recent large trades.
+      parameters:
+        - name: eventSlug
+          in: path
+          required: true
+          description: Event slug from the lobby.
+          schema:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+              example:
+                eventId: evt_football_final_total
+                slug: football-final-over-two-goals
+                title: 足球決賽正規時間會進至少 3 球嗎？
+                originalTitle: At least three goals in regulation in the football final?
+                category: sports
+                categoryLabel: 體育
+                marketType: BINARY
+                volume24hUsd: 1482000
+                totalVolumeUsd: 11856000
+                liquidityUsd: 666900
+                closesAt: '2026-12-11T19:00:00.000Z'
+                tags:
+                  - featured
+                  - closing-soon
+                trendingScore: 98
+                platformConfig:
+                  marginRate: 0.02
+                  cashOutFeeRate: 0.01
+                  currencySymbol: USDT
+                  minStake: 5
+                  maxStakePerOrder: 10000
+                resolutionCard:
+                  officialSourceName: FIFA Match Centre
+                  officialSourceUrl: https://www.fifa.com/en/match-centre
+                  cutoffTime: '2026-12-11T19:00:00.000Z'
+                  summaryBullets:
+                    - 以官方賽報的正規時間比分為準。計入補時，延長賽與點球大戰另計。
+                    - 展示盤使用模擬資料。截止後依上述來源判定，來源未公布結果時依平台規則處理。
+                markets:
+                  - marketId: mkt_football_total
+                    label: 正規時間至少 3 球
+                    tokenIds:
+                      'yes': '2000000000000000000000000000000000000000000000000000000000000000000000000006'
+                      'no': '2000000000000000000000000000000000000000000000000000000000000000000000000007'
+                    clobTokenIds:
+                      'yes': '1000000000000000000000000000000000000000000000000000000000000000000000000006'
+                      'no': '1000000000000000000000000000000000000000000000000000000000000000000000000007'
+                    positionIds:
+                      'yes': '2000000000000000000000000000000000000000000000000000000000000000000000000006'
+                      'no': '2000000000000000000000000000000000000000000000000000000000000000000000000007'
+                    bookVersion: 1
+                    change24hPct: 2.3
+                    orderBookYes:
+                      asks:
+                        - price: 0.62
+                          size: 1200
+                        - price: 0.63
+                          size: 3500
+                        - price: 0.64
+                          size: 8000
+                        - price: 0.65
+                          size: 15000
+                        - price: 0.66
+                          size: 20000
+                      bids:
+                        - price: 0.6
+                          size: 1200
+                        - price: 0.59
+                          size: 3500
+                        - price: 0.58
+                          size: 8000
+                        - price: 0.57
+                          size: 15000
+                        - price: 0.56
+                          size: 20000
+                      lastTradePrice: 0.61
+                    orderBookNo:
+                      asks:
+                        - price: 0.4
+                          size: 1200
+                        - price: 0.41
+                          size: 3500
+                        - price: 0.42
+                          size: 8000
+                        - price: 0.43
+                          size: 15000
+                        - price: 0.44
+                          size: 20000
+                      bids:
+                        - price: 0.38
+                          size: 1200
+                        - price: 0.37
+                          size: 3500
+                        - price: 0.36
+                          size: 8000
+                        - price: 0.35
+                          size: 15000
+                        - price: 0.34
+                          size: 20000
+                      lastTradePrice: 0.39
+                    yesQuote:
+                      referencePrice: 0.61
+                      referenceSource: MIDPOINT
+                      probPct: 61
+                      bestAsk: 0.62
+                      bestBid: 0.6
+                      spread: 0.02
+                      decimalOdds: 1.58
+                      isWideSpread: false
+                    noQuote:
+                      referencePrice: 0.39
+                      referenceSource: MIDPOINT
+                      probPct: 39
+                      bestAsk: 0.4
+                      bestBid: 0.38
+                      spread: 0.02
+                      decimalOdds: 2.45
+                      isWideSpread: false
+                priceHistory:
+                  - t: 1796972280
+                    series:
+                      mkt_football_total: 0.61
+                  - t: 1796972340
+                    series:
+                      mkt_football_total: 0.61
+                  - t: 1796972400
+                    series:
+                      mkt_football_total: 0.61
+                recentWhaleTrades:
+                  - tradeId: tr_seed_2
+                    marketId: mkt_football_total
+                    marketLabel: 正規時間至少 3 球
+                    side: BUY
+                    outcome: 'YES'
+                    price: 0.62
+                    amountUsd: 14000
+                    timestamp: '2026-12-11T06:50:00.000Z'
+        '404':
+          description: Resource unknown.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Resource not found
+  /api/v1/pm/orders/quote:
+    post:
+      operationId: quoteOrder
+      summary: Calculate a VWAP quote for one outcome.
+      description: >-
+        The demo issues 15-second quotes by default. Closing time caps expiration. Submit only a
+        full-depth quote with a current book revision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderQuoteRequest'
+            example:
+              marketId: mkt_football_total
+              side: 'YES'
+              stakeAmount: 10
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderQuote'
+              example:
+                marketId: mkt_football_total
+                side: 'YES'
+                stakeAmount: 10
+                netBudget: 9.8
+                spentBudget: 9.8
+                unfilledBudget: 0
+                totalShares: 15.806451612903228
+                avgExecPrice: 0.62
+                priceImpactPct: 0
+                impactLevel: NONE
+                maxStakeAmount: 31652.04081632653
+                isLiquidityInsufficient: false
+                estimatedPayout: 15.806451612903228
+                estimatedProfit: 5.806451612903228
+                effectiveDecimalOdds: 1.5806451612903227
+                maxExecutableStake: 10000
+                quoteId: quote_1
+                bookVersion: 1
+                expiresAt: '2026-12-11T07:00:15.000Z'
+        '400':
+          description: Invalid input.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_REQUEST
+                message: Invalid request
+        '404':
+          description: Resource unknown.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Resource not found
+        '409':
+          description: Event closed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EVENT_CLOSED
+                message: The event is closed
+        '422':
+          description: Stake outside the configured limits or off the cent increment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_STAKE
+                message: Invalid stake
+  /api/v1/pm/orders/place:
+    post:
+      operationId: placeOrder
+      summary: Commit one fully executable quote.
+      description: >-
+        Revalidate the quote expiry, market revision, event status, depth and wallet balance. A quote can
+        execute once. Retrying a committed request with the same key returns its original receipt.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+            example:
+              quoteId: quote_1
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceOrderResult'
+              example:
+                orderId: order_3
+                position:
+                  positionId: pos_2
+                  eventId: evt_football_final_total
+                  eventSlug: football-final-over-two-goals
+                  marketId: mkt_football_total
+                  marketLabel: 正規時間至少 3 球
+                  side: 'YES'
+                  heldShares: 15.806451612903228
+                  costBasis: 10
+                  openedAt: '2026-12-11T07:00:00.000Z'
+                  bookVersion: 2
+                  cashOutQuote:
+                    heldShares: 15.806451612903228
+                    filledShares: 15.806451612903228
+                    unfilledShares: 0
+                    costBasis: 10
+                    grossProceeds: 9.483870967741936
+                    cashOutAmount: 9.389032258064516
+                    pnlAmount: -0.6109677419354842
+                    roiPct: -6.109677419354842
+                    isLiquidityInsufficient: false
+                  canCashOut: true
+                wallet:
+                  balance: 2490
+                  currencySymbol: USDT
+                  sequence: 2
+        '400':
+          description: Invalid input.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_REQUEST
+                message: Invalid request
+        '409':
+          description: Stale quote, closed event, insufficient liquidity or balance, or conflicting idempotency key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: STALE_QUOTE
+                message: Request a new order quote
+  /api/v1/pm/positions:
+    get:
+      operationId: getPositions
+      summary: List open positions with current cash-out previews.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserPosition'
+              example:
+                - positionId: pos_2
+                  eventId: evt_football_final_total
+                  eventSlug: football-final-over-two-goals
+                  marketId: mkt_football_total
+                  marketLabel: 正規時間至少 3 球
+                  side: 'YES'
+                  heldShares: 15.806451612903228
+                  costBasis: 10
+                  openedAt: '2026-12-11T07:00:00.000Z'
+                  bookVersion: 2
+                  cashOutQuote:
+                    heldShares: 15.806451612903228
+                    filledShares: 15.806451612903228
+                    unfilledShares: 0
+                    costBasis: 10
+                    grossProceeds: 9.483870967741936
+                    cashOutAmount: 9.389032258064516
+                    pnlAmount: -0.6109677419354842
+                    roiPct: -6.109677419354842
+                    isLiquidityInsufficient: false
+                  canCashOut: true
+  /api/v1/pm/positions/{positionId}/cashout:
+    post:
+      operationId: cashOut
+      summary: Redeem one open position in full.
+      description: >-
+        Submit the bookVersion from the current position. Full execution consumes bids, closes the
+        position and credits the rounded cent amount once. A partial-depth preview cannot execute.
+      parameters:
+        - name: positionId
+          in: path
+          required: true
+          description: Open position identifier.
+          schema:
+            type: string
+            minLength: 1
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashOutRequest'
+            example:
+              bookVersion: 2
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashOutResult'
+              example:
+                cashOutId: cashout_4
+                positionId: pos_2
+                creditedAmount: 9.39
+                quote:
+                  heldShares: 15.806451612903228
+                  filledShares: 15.806451612903228
+                  unfilledShares: 0
+                  costBasis: 10
+                  grossProceeds: 9.483870967741936
+                  cashOutAmount: 9.389032258064516
+                  pnlAmount: -0.6109677419354842
+                  roiPct: -6.109677419354842
+                  isLiquidityInsufficient: false
+                wallet:
+                  balance: 2499.39
+                  currencySymbol: USDT
+                  sequence: 3
+        '400':
+          description: Invalid input.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_REQUEST
+                message: Invalid request
+        '404':
+          description: Resource unknown.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: NOT_FOUND
+                message: Resource not found
+        '409':
+          description: Stale quote, closed event, insufficient liquidity or balance, or conflicting idempotency key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: STALE_QUOTE
+                message: Request a new order quote
+  /api/v1/pm/wallet:
+    get:
+      operationId: getWallet
+      summary: Read the wallet snapshot used by the demo.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletSnapshot'
+              example:
+                balance: 2500
+                currencySymbol: USDT
+                sequence: 1
+  /api/v2/pm/trades/quote:
+    post:
+      operationId: quoteTrade
+      summary: Quote a buy or sell from current depth without changing the ledger.
+      description: >-
+        AMOUNT uses cents. For BUY it is the positive wallet debit. For SELL it is the requested net
+        credit after the fee. SHARES requests an exact fill. SELL ALL requests the complete holding.
+        The quote reports depth and holding limits plus any reason confirmation is disabled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TradeQuoteRequest' }
+            example: { action: SELL, positionId: pos_seed_2_1, input: { kind: ALL } }
+      responses:
+        '200':
+          description: Trade quote. A non-executable quote has a reason and fills no shares on the ledger.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradeQuote' }
+              example: &tradeQuoteExample
+                quoteId: tradequote_demo_1
+                action: SELL
+                positionId: pos_seed_2_1
+                eventSlug: football-final-over-two-goals
+                marketId: mkt_football_total
+                side: 'YES'
+                input: { kind: ALL }
+                shares: 25
+                grossAmount: 15
+                feeAmount: 0.15
+                netAmount: 14.85
+                averagePrice: 0.60
+                priceImpactPct: 0
+                impactLevel: NONE
+                executable: true
+                errorCode: null
+                allocatedCost: 13
+                maxShares: 25
+                maxAmount: 14.85
+                bookVersion: 1
+                expiresAt: '2026-12-11T07:00:15.000Z'
+        '400':
+          description: Invalid action, input model or outcome.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: INVALID_REQUEST, message: Invalid trade input }
+        '404':
+          description: Unknown market or open position.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: NOT_FOUND, message: Open position not found }
+        '422':
+          description: Input cannot be represented as a finite trade value.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: INVALID_STAKE, message: Enter a finite trade amount }
+  /api/v2/pm/trades/execute:
+    post:
+      operationId: executeTrade
+      summary: Execute a current quote and return the immutable receipt.
+      description: >-
+        Commit the complete fill, wallet, position and receipt atomically. A same-key retry returns
+        the original receipt even when the wallet has since changed. A key reused for another quote
+        conflicts. A consumed quote cannot execute under a different key. No automatic partial fill.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaceOrderRequest' }
+            example: { quoteId: tradequote_demo_1 }
+      responses:
+        '200':
+          description: Committed receipt with the wallet at execution time.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradeReceipt' }
+              example: &tradeReceiptExample
+                transactionId: txn_demo_1
+                timestamp: '2026-12-11T07:00:05.000Z'
+                quote: *tradeQuoteExample
+                wallet: { balance: 2514.85, currencySymbol: USDT, sequence: 2 }
+                position: null
+                realizedPnl: 1.85
+        '400':
+          description: Missing quote ID or idempotency header, or invalid wallet state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: INVALID_REQUEST, message: Invalid quote ID }
+        '409':
+          description: Quote expired, depth or holdings changed, event closed, fill unavailable, or duplicate conflict.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: STALE_QUOTE, message: Request a new trade quote }
+        '422':
+          description: Size fails the supported units or trading limits.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: INVALID_STAKE, message: The trade quote cannot be executed }
+  /api/v2/pm/transactions:
+    get:
+      operationId: getTransactions
+      summary: Read this wallet's completed trade receipts, newest first.
+      responses:
+        '200':
+          description: Immutable ledger receipts, or an empty array.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TradeReceipt' } }
+              example: [*tradeReceiptExample]
+  /ws/pm/quotes:
+    get:
+      operationId: connectQuotes
+      summary: Upgrade to the quote and wallet message stream.
+      description: >-
+        The local mock implements these messages in memory. A future network adapter can map the same
+        payloads to WebSocket JSON frames.
+      responses:
+        '101':
+          description: Switching Protocols.
+      x-websocket:
+        clientMessage:
+          $ref: '#/components/schemas/QuotesClientMessage'
+        serverMessage:
+          $ref: '#/components/schemas/QuotesServerMessage'
+        subscriptionRules:
+          - >-
+            Subscribe replaces the complete market and wallet selection. Unsubscribe removes the named
+            markets and removes the wallet only when wallet is true.
+          - >-
+            The server acknowledges the active selection, then sends current snapshots. Reconnect and
+            resubscribe to obtain fresh snapshots.
+          - >-
+            Compare quote sequence per market and wallet sequence for the wallet. Ignore messages for
+            previous connections or unselected markets, and discard lower revisions. Equal revisions can
+            refresh a subscription.
+          - >-
+            Quote messages carry both outcomes and a current event history point. Live whale updates
+            include a trade. Snapshots sent on subscribe have no new whale trade.
+        examples:
+          subscribe:
+            type: subscribe
+            marketIds:
+              - mkt_football_total
+            wallet: true
+          unsubscribe:
+            type: unsubscribe
+            marketIds:
+              - mkt_football_total
+            wallet: true
+          subscriptions:
+            type: subscriptions
+            marketIds:
+              - mkt_football_total
+            wallet: true
+          quote:
+            type: quote
+            sequence: 1
+            marketId: mkt_football_total
+            market:
+              marketId: mkt_football_total
+              label: 正規時間至少 3 球
+              tokenIds:
+                'yes': '2000000000000000000000000000000000000000000000000000000000000000000000000006'
+                'no': '2000000000000000000000000000000000000000000000000000000000000000000000000007'
+              clobTokenIds:
+                'yes': '1000000000000000000000000000000000000000000000000000000000000000000000000006'
+                'no': '1000000000000000000000000000000000000000000000000000000000000000000000000007'
+              positionIds:
+                'yes': '2000000000000000000000000000000000000000000000000000000000000000000000000006'
+                'no': '2000000000000000000000000000000000000000000000000000000000000000000000000007'
+              bookVersion: 1
+              change24hPct: 2.3
+              orderBookYes:
+                asks:
+                  - price: 0.62
+                    size: 1200
+                  - price: 0.63
+                    size: 3500
+                  - price: 0.64
+                    size: 8000
+                  - price: 0.65
+                    size: 15000
+                  - price: 0.66
+                    size: 20000
+                bids:
+                  - price: 0.6
+                    size: 1200
+                  - price: 0.59
+                    size: 3500
+                  - price: 0.58
+                    size: 8000
+                  - price: 0.57
+                    size: 15000
+                  - price: 0.56
+                    size: 20000
+                lastTradePrice: 0.61
+              orderBookNo:
+                asks:
+                  - price: 0.4
+                    size: 1200
+                  - price: 0.41
+                    size: 3500
+                  - price: 0.42
+                    size: 8000
+                  - price: 0.43
+                    size: 15000
+                  - price: 0.44
+                    size: 20000
+                bids:
+                  - price: 0.38
+                    size: 1200
+                  - price: 0.37
+                    size: 3500
+                  - price: 0.36
+                    size: 8000
+                  - price: 0.35
+                    size: 15000
+                  - price: 0.34
+                    size: 20000
+                lastTradePrice: 0.39
+              yesQuote:
+                referencePrice: 0.61
+                referenceSource: MIDPOINT
+                probPct: 61
+                bestAsk: 0.62
+                bestBid: 0.6
+                spread: 0.02
+                decimalOdds: 1.58
+                isWideSpread: false
+              noQuote:
+                referencePrice: 0.39
+                referenceSource: MIDPOINT
+                probPct: 39
+                bestAsk: 0.4
+                bestBid: 0.38
+                spread: 0.02
+                decimalOdds: 2.45
+                isWideSpread: false
+            eventSlug: football-final-over-two-goals
+            timestamp: '2026-12-11T07:00:00.000Z'
+            historyPoint:
+              t: 1796972400
+              series:
+                mkt_football_total: 0.61
+            whaleTrade: null
+          wallet:
+            type: wallet
+            timestamp: '2026-12-11T07:00:00.000Z'
+            wallet:
+              balance: 2500
+              currencySymbol: USDT
+              sequence: 1
+          error:
+            type: error
+            error:
+              code: NOT_FOUND
+              message: Subscription market not found
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        Unique per wallet and operation. Reuse only for a retry of the same request. The in-memory mock
+        accepts idempotencyKey on the corresponding method argument.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: \S
+  schemas:
+    Category:
+      type: object
+      required:
+        - slug
+        - label
+      additionalProperties: false
+      properties:
+        slug:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        label:
+          type: string
+    CategoriesResponse:
+      type: object
+      required:
+        - categories
+        - popularTags
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        popularTags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    QuoteMode:
+      type: string
+      enum:
+        - PROB
+        - DECIMAL
+        - DUAL
+      default: DUAL
+    Outcome:
+      type: string
+      enum:
+        - 'YES'
+        - 'NO'
+    EventSummary:
+      type: object
+      required:
+        - eventId
+        - slug
+        - title
+        - originalTitle
+        - category
+        - categoryLabel
+        - marketType
+        - volume24hUsd
+        - totalVolumeUsd
+        - liquidityUsd
+        - closesAt
+        - tags
+        - trendingScore
+        - markets
+        - sparkline
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          minLength: 1
+        slug:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        title:
+          type: string
+        originalTitle:
+          type: string
+        category:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        categoryLabel:
+          type: string
+        marketType:
+          type: string
+          enum:
+            - BINARY
+            - MULTI_OUTCOME
+        volume24hUsd:
+          type: number
+          minimum: 0
+        totalVolumeUsd:
+          type: number
+          minimum: 0
+        liquidityUsd:
+          type: number
+          minimum: 0
+        closesAt:
+          type: string
+          format: date-time
+        tags:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        trendingScore:
+          type: number
+          minimum: 0
+        markets:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketSummary'
+        sparkline:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceHistoryPoint'
+    Event:
+      type: object
+      required:
+        - eventId
+        - slug
+        - title
+        - originalTitle
+        - category
+        - categoryLabel
+        - marketType
+        - volume24hUsd
+        - totalVolumeUsd
+        - liquidityUsd
+        - closesAt
+        - tags
+        - trendingScore
+        - resolutionCard
+        - platformConfig
+        - markets
+        - priceHistory
+        - recentWhaleTrades
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          minLength: 1
+        slug:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        title:
+          type: string
+        originalTitle:
+          type: string
+        category:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        categoryLabel:
+          type: string
+        marketType:
+          type: string
+          enum:
+            - BINARY
+            - MULTI_OUTCOME
+        volume24hUsd:
+          type: number
+          minimum: 0
+        totalVolumeUsd:
+          type: number
+          minimum: 0
+        liquidityUsd:
+          type: number
+          minimum: 0
+        closesAt:
+          type: string
+          format: date-time
+        tags:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        trendingScore:
+          type: number
+          minimum: 0
+        resolutionCard:
+          $ref: '#/components/schemas/ResolutionCard'
+        platformConfig:
+          $ref: '#/components/schemas/PlatformConfig'
+        markets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Market'
+        priceHistory:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceHistoryPoint'
+        recentWhaleTrades:
+          type: array
+          items:
+            $ref: '#/components/schemas/WhaleTrade'
+    MarketSummary:
+      type: object
+      required:
+        - marketId
+        - label
+        - yesQuote
+        - noQuote
+        - change24hPct
+      additionalProperties: false
+      properties:
+        marketId:
+          type: string
+          minLength: 1
+        label:
+          type: string
+        yesQuote:
+          $ref: '#/components/schemas/DisplayQuote'
+        noQuote:
+          $ref: '#/components/schemas/DisplayQuote'
+        change24hPct:
+          type: number
+    Market:
+      type: object
+      required:
+        - marketId
+        - label
+        - yesQuote
+        - noQuote
+        - change24hPct
+        - tokenIds
+        - bookVersion
+        - orderBookYes
+        - orderBookNo
+      additionalProperties: false
+      properties:
+        marketId:
+          type: string
+          minLength: 1
+        label:
+          type: string
+        yesQuote:
+          $ref: '#/components/schemas/DisplayQuote'
+        noQuote:
+          $ref: '#/components/schemas/DisplayQuote'
+        change24hPct:
+          type: number
+        tokenIds:
+          $ref: '#/components/schemas/OutcomeTokenIds'
+        clobTokenIds:
+          $ref: '#/components/schemas/OutcomeTokenIds'
+        positionIds:
+          $ref: '#/components/schemas/OutcomeTokenIds'
+        bookVersion:
+          type: integer
+          minimum: 1
+        orderBookYes:
+          $ref: '#/components/schemas/NormalizedOrderBook'
+        orderBookNo:
+          $ref: '#/components/schemas/NormalizedOrderBook'
+    OutcomeTokenIds:
+      type: object
+      required:
+        - 'yes'
+        - 'no'
+      additionalProperties: false
+      properties:
+        'yes':
+          type: string
+          pattern: ^[0-9]+$
+        'no':
+          type: string
+          pattern: ^[0-9]+$
+    NormalizedOrderBook:
+      description: >-
+        Independent outcome depth. Asks ascend by price, bids descend by price, and empty sides are
+        allowed.
+      type: object
+      required:
+        - asks
+        - bids
+        - lastTradePrice
+      additionalProperties: false
+      properties:
+        asks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceLevel'
+        bids:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceLevel'
+        lastTradePrice:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+    PriceLevel:
+      type: object
+      required:
+        - price
+        - size
+      additionalProperties: false
+      properties:
+        price:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMinimum: true
+        size:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+    DisplayQuote:
+      description: >-
+        Spreads at or below 0.10 use midpoint. Wide and one-sided books use last trade when available.
+        Decimal odds derive from best ask with a 1.01 floor.
+      type: object
+      required:
+        - referencePrice
+        - referenceSource
+        - probPct
+        - bestAsk
+        - bestBid
+        - spread
+        - decimalOdds
+        - isWideSpread
+      additionalProperties: false
+      properties:
+        referencePrice:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+        referenceSource:
+          type: string
+          enum:
+            - MIDPOINT
+            - LAST_TRADE
+            - UNAVAILABLE
+        probPct:
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+        bestAsk:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+        bestBid:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+        spread:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+        decimalOdds:
+          type: number
+          minimum: 1.01
+          nullable: true
+        isWideSpread:
+          type: boolean
+    PlatformConfig:
+      type: object
+      required:
+        - marginRate
+        - cashOutFeeRate
+        - currencySymbol
+        - minStake
+        - maxStakePerOrder
+      additionalProperties: false
+      properties:
+        marginRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMaximum: true
+          default: 0.02
+        cashOutFeeRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          exclusiveMaximum: true
+          default: 0.01
+        currencySymbol:
+          type: string
+        minStake:
+          type: number
+          minimum: 0
+        maxStakePerOrder:
+          type: number
+          minimum: 0
+    ResolutionCard:
+      type: object
+      required:
+        - officialSourceUrl
+        - officialSourceName
+        - cutoffTime
+        - summaryBullets
+      additionalProperties: false
+      properties:
+        officialSourceUrl:
+          type: string
+          format: uri
+        officialSourceName:
+          type: string
+        cutoffTime:
+          type: string
+          format: date-time
+        summaryBullets:
+          type: array
+          items:
+            type: string
+    PriceHistoryPoint:
+      type: object
+      required:
+        - t
+        - series
+      additionalProperties: false
+      properties:
+        t:
+          type: integer
+          minimum: 0
+          description: Unix timestamp in seconds.
+        series:
+          type: object
+          additionalProperties:
+            type: number
+            minimum: 0
+            maximum: 1
+    WhaleTrade:
+      type: object
+      required:
+        - tradeId
+        - marketId
+        - side
+        - outcome
+        - marketLabel
+        - price
+        - amountUsd
+        - timestamp
+      additionalProperties: false
+      properties:
+        tradeId:
+          type: string
+          minLength: 1
+        marketId:
+          type: string
+          minLength: 1
+        side:
+          type: string
+          enum:
+            - BUY
+            - SELL
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        marketLabel:
+          type: string
+        price:
+          type: number
+          minimum: 0
+          maximum: 1
+        amountUsd:
+          type: number
+          minimum: 0
+        timestamp:
+          type: string
+          format: date-time
+    OrderQuoteRequest:
+      type: object
+      required:
+        - marketId
+        - side
+        - stakeAmount
+      additionalProperties: false
+      properties:
+        marketId:
+          type: string
+          minLength: 1
+        side:
+          $ref: '#/components/schemas/Outcome'
+        stakeAmount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+    VwapQuoteResult:
+      description: >-
+        Asks are swept using stake times (1 − margin). VWAP uses spent budget. Partial-fill figures are
+        indicative. Impact above 2% is yellow and above 5% is red.
+      type: object
+      required:
+        - stakeAmount
+        - netBudget
+        - spentBudget
+        - unfilledBudget
+        - totalShares
+        - avgExecPrice
+        - priceImpactPct
+        - impactLevel
+        - maxStakeAmount
+        - isLiquidityInsufficient
+        - estimatedPayout
+        - estimatedProfit
+        - effectiveDecimalOdds
+      additionalProperties: false
+      properties:
+        stakeAmount:
+          type: number
+          minimum: 0
+        netBudget:
+          type: number
+          minimum: 0
+        spentBudget:
+          type: number
+          minimum: 0
+        unfilledBudget:
+          type: number
+          minimum: 0
+        totalShares:
+          type: number
+          minimum: 0
+        avgExecPrice:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+        priceImpactPct:
+          type: number
+          minimum: 0
+          nullable: true
+        impactLevel:
+          type: string
+          enum:
+            - NONE
+            - YELLOW
+            - RED
+        maxStakeAmount:
+          type: number
+          minimum: 0
+        isLiquidityInsufficient:
+          type: boolean
+        estimatedPayout:
+          type: number
+          minimum: 0
+        estimatedProfit:
+          type: number
+        effectiveDecimalOdds:
+          type: number
+          minimum: 0
+          nullable: true
+    OrderQuote:
+      type: object
+      required:
+        - marketId
+        - side
+        - stakeAmount
+        - netBudget
+        - spentBudget
+        - unfilledBudget
+        - totalShares
+        - avgExecPrice
+        - priceImpactPct
+        - impactLevel
+        - maxStakeAmount
+        - isLiquidityInsufficient
+        - estimatedPayout
+        - estimatedProfit
+        - effectiveDecimalOdds
+        - quoteId
+        - bookVersion
+        - expiresAt
+        - maxExecutableStake
+      additionalProperties: false
+      properties:
+        marketId:
+          type: string
+          minLength: 1
+        side:
+          $ref: '#/components/schemas/Outcome'
+        stakeAmount:
+          type: number
+          minimum: 0
+        netBudget:
+          type: number
+          minimum: 0
+        spentBudget:
+          type: number
+          minimum: 0
+        unfilledBudget:
+          type: number
+          minimum: 0
+        totalShares:
+          type: number
+          minimum: 0
+        avgExecPrice:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+        priceImpactPct:
+          type: number
+          minimum: 0
+          nullable: true
+        impactLevel:
+          type: string
+          enum:
+            - NONE
+            - YELLOW
+            - RED
+        maxStakeAmount:
+          type: number
+          minimum: 0
+        isLiquidityInsufficient:
+          type: boolean
+        estimatedPayout:
+          type: number
+          minimum: 0
+        estimatedProfit:
+          type: number
+        effectiveDecimalOdds:
+          type: number
+          minimum: 0
+          nullable: true
+        quoteId:
+          type: string
+          minLength: 1
+        bookVersion:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+        maxExecutableStake:
+          type: number
+          minimum: 0
+          description: >-
+            Depth and platform order cap, rounded down to cents. A cap below minStake cannot be
+            submitted.
+    WalletSnapshot:
+      type: object
+      required:
+        - balance
+        - currencySymbol
+        - sequence
+      additionalProperties: false
+      properties:
+        balance:
+          type: number
+          minimum: 0
+        currencySymbol:
+          type: string
+        sequence:
+          type: integer
+          minimum: 1
+          description: >-
+            Monotonically increasing wallet revision. Treat trade receipt balances as snapshots at
+            commit.
+    UserPosition:
+      type: object
+      required:
+        - positionId
+        - eventId
+        - eventSlug
+        - marketId
+        - marketLabel
+        - side
+        - heldShares
+        - costBasis
+        - openedAt
+        - bookVersion
+        - cashOutQuote
+        - canCashOut
+      additionalProperties: false
+      properties:
+        positionId:
+          type: string
+          minLength: 1
+        eventId:
+          type: string
+          minLength: 1
+        eventSlug:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        marketId:
+          type: string
+          minLength: 1
+        marketLabel:
+          type: string
+        side:
+          $ref: '#/components/schemas/Outcome'
+        heldShares:
+          type: number
+          minimum: 0
+        costBasis:
+          type: number
+          minimum: 0
+        openedAt:
+          type: string
+          format: date-time
+        bookVersion:
+          type: integer
+          minimum: 1
+        cashOutQuote:
+          $ref: '#/components/schemas/CashOutQuoteResult'
+        canCashOut:
+          type: boolean
+    CashOutQuoteResult:
+      description: >-
+        Bids are swept from highest price. Net is gross times (1 − cash-out fee). PnL subtracts the cost
+        basis and ROI divides it by that basis. Partial figures are indicative.
+      type: object
+      required:
+        - heldShares
+        - filledShares
+        - unfilledShares
+        - costBasis
+        - grossProceeds
+        - cashOutAmount
+        - pnlAmount
+        - roiPct
+        - isLiquidityInsufficient
+      additionalProperties: false
+      properties:
+        heldShares:
+          type: number
+          minimum: 0
+        filledShares:
+          type: number
+          minimum: 0
+        unfilledShares:
+          type: number
+          minimum: 0
+        costBasis:
+          type: number
+          minimum: 0
+        grossProceeds:
+          type: number
+          minimum: 0
+        cashOutAmount:
+          type: number
+          minimum: 0
+        pnlAmount:
+          type: number
+        roiPct:
+          type: number
+          nullable: true
+        isLiquidityInsufficient:
+          type: boolean
+    PlaceOrderRequest:
+      type: object
+      required:
+        - quoteId
+      additionalProperties: false
+      properties:
+        quoteId:
+          type: string
+          minLength: 1
+    PlaceOrderResult:
+      type: object
+      required:
+        - orderId
+        - position
+        - wallet
+      additionalProperties: false
+      properties:
+        orderId:
+          type: string
+          minLength: 1
+        position:
+          $ref: '#/components/schemas/UserPosition'
+        wallet:
+          $ref: '#/components/schemas/WalletSnapshot'
+    CashOutRequest:
+      type: object
+      required:
+        - bookVersion
+      additionalProperties: false
+      properties:
+        bookVersion:
+          type: integer
+          minimum: 1
+    CashOutResult:
+      type: object
+      required:
+        - cashOutId
+        - positionId
+        - creditedAmount
+        - quote
+        - wallet
+      additionalProperties: false
+      properties:
+        cashOutId:
+          type: string
+          minLength: 1
+        positionId:
+          type: string
+          minLength: 1
+        creditedAmount:
+          type: number
+          minimum: 0
+        quote:
+          $ref: '#/components/schemas/CashOutQuoteResult'
+        wallet:
+          $ref: '#/components/schemas/WalletSnapshot'
+    TradeSizedInput:
+      type: object
+      additionalProperties: false
+      required: [kind, value]
+      properties:
+        kind: { type: string, enum: [AMOUNT, SHARES] }
+        value: { type: number, description: The requested cent-denominated amount or share quantity. }
+    TradeAllInput:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [ALL] }
+    TradeInput:
+      oneOf:
+        - $ref: '#/components/schemas/TradeSizedInput'
+        - $ref: '#/components/schemas/TradeAllInput'
+    TradeQuoteRequest:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [action, marketId, side, input]
+          properties:
+            action: { type: string, enum: [BUY] }
+            marketId: { type: string, minLength: 1 }
+            side: { $ref: '#/components/schemas/Outcome' }
+            input: { $ref: '#/components/schemas/TradeSizedInput' }
+        - type: object
+          additionalProperties: false
+          required: [action, positionId, input]
+          properties:
+            action: { type: string, enum: [SELL] }
+            positionId: { type: string, minLength: 1 }
+            input: { $ref: '#/components/schemas/TradeInput' }
+    TradeQuote:
+      type: object
+      additionalProperties: false
+      required:
+        - quoteId
+        - action
+        - positionId
+        - eventSlug
+        - marketId
+        - side
+        - input
+        - shares
+        - grossAmount
+        - feeAmount
+        - netAmount
+        - averagePrice
+        - priceImpactPct
+        - impactLevel
+        - executable
+        - errorCode
+        - allocatedCost
+        - maxShares
+        - maxAmount
+        - bookVersion
+        - expiresAt
+      properties:
+        quoteId: { type: string, minLength: 1 }
+        action: { type: string, enum: [BUY, SELL] }
+        positionId: { type: string, nullable: true }
+        eventSlug: { type: string, minLength: 1 }
+        marketId: { type: string, minLength: 1 }
+        side: { $ref: '#/components/schemas/Outcome' }
+        input: { $ref: '#/components/schemas/TradeInput' }
+        shares: { type: number, minimum: 0 }
+        grossAmount: { type: number, minimum: 0, description: Cent-rounded raw fill value before fee. }
+        feeAmount: { type: number, minimum: 0, description: Absolute difference between wallet amount and gross amount. }
+        netAmount: { type: number, minimum: 0, description: Positive debit for BUY or positive credit for SELL. }
+        averagePrice: { type: number, nullable: true, minimum: 0, maximum: 1 }
+        priceImpactPct: { type: number, nullable: true, minimum: 0 }
+        impactLevel: { type: string, enum: [NONE, YELLOW, RED] }
+        executable: { type: boolean }
+        errorCode:
+          type: string
+          nullable: true
+          enum: [null, INVALID_REQUEST, NOT_FOUND, EVENT_CLOSED, INVALID_STAKE, INSUFFICIENT_LIQUIDITY, INSUFFICIENT_BALANCE, STALE_QUOTE, IDEMPOTENCY_CONFLICT]
+        allocatedCost:
+          type: number
+          minimum: 0
+          description: >-
+            BUY cost basis equals the wallet debit. SELL rounds the proportional cost allocation to cents.
+            A full sale takes the exact remaining cost.
+        maxShares: { type: number, minimum: 0, description: Available depth limited by the buy cap or sell holding. }
+        maxAmount: { type: number, minimum: 0, description: Available wallet-sized limit before balance checks, floored to cents. }
+        bookVersion: { type: integer, minimum: 1 }
+        expiresAt: { type: string, format: date-time }
+    TradeReceipt:
+      type: object
+      additionalProperties: false
+      required: [transactionId, timestamp, quote, wallet, position, realizedPnl]
+      properties:
+        transactionId: { type: string, minLength: 1 }
+        timestamp: { type: string, format: date-time }
+        quote: { $ref: '#/components/schemas/TradeQuote' }
+        wallet: { $ref: '#/components/schemas/WalletSnapshot' }
+        position:
+          oneOf:
+            - $ref: '#/components/schemas/UserPosition'
+            - { type: object, nullable: true, enum: [null] }
+        realizedPnl: { type: number, nullable: true, description: SELL net credit less allocated cost. Null for BUY. }
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_REQUEST
+            - NOT_FOUND
+            - EVENT_CLOSED
+            - INVALID_STAKE
+            - INSUFFICIENT_LIQUIDITY
+            - INSUFFICIENT_BALANCE
+            - STALE_QUOTE
+            - IDEMPOTENCY_CONFLICT
+        message:
+          type: string
+    DevXRayMetadata:
+      type: object
+      required:
+        - method
+        - endpoint
+        - request
+        - response
+        - upstream
+        - formulas
+      additionalProperties: false
+      properties:
+        method:
+          type: string
+          enum:
+            - GET
+            - POST
+            - WS
+        endpoint:
+          type: string
+        request: {}
+        response: {}
+        upstream:
+          type: array
+          items:
+            type: object
+            required:
+              - source
+              - endpoint
+              - fields
+              - notes
+            additionalProperties: false
+            properties:
+              source:
+                type: string
+                enum:
+                  - Gamma
+                  - CLOB
+                  - Data API v2
+                  - Platform
+              endpoint:
+                type: string
+              fields:
+                type: array
+                items:
+                  type: string
+              notes:
+                type: string
+        formulas:
+          type: array
+          items:
+            type: string
+      example:
+        endpoint: /api/v1/pm/orders/quote
+        method: POST
+        request:
+          marketId: mkt_football_total
+          side: 'YES'
+          stakeAmount: 10
+        response:
+          marketId: mkt_football_total
+          side: 'YES'
+          stakeAmount: 10
+          netBudget: 9.8
+          spentBudget: 9.8
+          unfilledBudget: 0
+          totalShares: 15.806451612903228
+          avgExecPrice: 0.62
+          priceImpactPct: 0
+          impactLevel: NONE
+          maxStakeAmount: 31652.04081632653
+          isLiquidityInsufficient: false
+          estimatedPayout: 15.806451612903228
+          estimatedProfit: 5.806451612903228
+          effectiveDecimalOdds: 1.5806451612903227
+          maxExecutableStake: 10000
+          quoteId: quote_1
+          bookVersion: 1
+          expiresAt: '2026-12-11T07:00:15.000Z'
+        upstream:
+          - source: CLOB
+            endpoint: /book
+            fields:
+              - asks[].price
+              - asks[].size
+              - bids[].price
+              - bids[].size
+              - lastTradePrice
+            notes: >-
+              Sort asks ascending and bids descending. Use the newest market-scoped snapshot for each
+              outcome.
+        formulas:
+          - netBudget = stakeAmount × (1 − marginRate). Sweep asks from lowest price.
+          - avgExecPrice = spentBudget / totalShares; priceImpactPct = (avgExecPrice / bestAsk − 1) × 100
+          - >-
+            maxStakeAmount = total ask cost / (1 − marginRate). Max executable stake is capped and
+            rounded down to cents.
+          - >-
+            estimatedPayout = totalShares; estimatedProfit = estimatedPayout − stakeAmount;
+            effectiveDecimalOdds = estimatedPayout / stakeAmount
+    QuotesSubscribe:
+      type: object
+      required:
+        - type
+        - marketIds
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - subscribe
+        marketIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        wallet:
+          type: boolean
+          default: false
+    QuotesUnsubscribe:
+      type: object
+      required:
+        - type
+        - marketIds
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - unsubscribe
+        marketIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        wallet:
+          type: boolean
+          default: false
+    QuotesClientMessage:
+      oneOf:
+        - $ref: '#/components/schemas/QuotesSubscribe'
+        - $ref: '#/components/schemas/QuotesUnsubscribe'
+    QuotesSubscriptionState:
+      type: object
+      required:
+        - type
+        - marketIds
+        - wallet
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - subscriptions
+        marketIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        wallet:
+          type: boolean
+    QuotesSnapshot:
+      type: object
+      required:
+        - type
+        - sequence
+        - timestamp
+        - eventSlug
+        - marketId
+        - market
+        - historyPoint
+        - whaleTrade
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - quote
+        sequence:
+          type: integer
+          minimum: 1
+        timestamp:
+          type: string
+          format: date-time
+        eventSlug:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+        marketId:
+          type: string
+          minLength: 1
+        market:
+          $ref: '#/components/schemas/Market'
+        historyPoint:
+          oneOf:
+            - $ref: '#/components/schemas/PriceHistoryPoint'
+            - type: object
+              nullable: true
+              enum:
+                - null
+        whaleTrade:
+          oneOf:
+            - $ref: '#/components/schemas/WhaleTrade'
+            - type: object
+              nullable: true
+              enum:
+                - null
+    QuotesWallet:
+      type: object
+      required:
+        - type
+        - timestamp
+        - wallet
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - wallet
+        timestamp:
+          type: string
+          format: date-time
+        wallet:
+          $ref: '#/components/schemas/WalletSnapshot'
+    QuotesError:
+      type: object
+      required:
+        - type
+        - error
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - error
+        error:
+          $ref: '#/components/schemas/Error'
+    QuotesServerMessage:
+      oneOf:
+        - $ref: '#/components/schemas/QuotesSubscriptionState'
+        - $ref: '#/components/schemas/QuotesSnapshot'
+        - $ref: '#/components/schemas/QuotesWallet'
+        - $ref: '#/components/schemas/QuotesError'
