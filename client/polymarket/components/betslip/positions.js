@@ -1,3 +1,4 @@
+import { tradingNotice } from "../../market-state.js";
 import { getPmDisplayCopy } from "../../mocks/locale.js";
 import { normalizePmLocale } from "../../types/locale.js";
 import { applyCopy, copy } from "./copy.js";
@@ -38,7 +39,7 @@ export function MyPositionsCashOutList(host, options) {
             options.onSelect({ eventSlug, marketId, side }, market);
         });
         sell.addEventListener("click", () => {
-            if (!state.pending)
+            if (!state.pending && sell.getAttribute("aria-disabled") !== "true")
                 options.onSell(position.positionId, sell);
         });
         return row;
@@ -46,6 +47,10 @@ export function MyPositionsCashOutList(host, options) {
     function update(next) {
         state = next;
         const locale = normalizePmLocale(next.locale);
+        if (root.lang !== locale) {
+            applyCopy(root, locale);
+            root.lang = locale;
+        }
         const format = betSlipFormat(locale);
         const display = getPmDisplayCopy(locale);
         const rule = required(root, "[data-lot-rule]");
@@ -93,12 +98,11 @@ export function MyPositionsCashOutList(host, options) {
             pnl.textContent = hasFullValue ? format.money(cash.pnlAmount, currency, true) : "—";
             pnl.dataset.direction = !hasFullValue || !cash.pnlAmount ? "flat" : cash.pnlAmount > 0 ? "up" : "down";
             required(row, ".pm-bs-note").hidden = hasFullValue;
-            setAvailable(required(row, "[data-copy=sell]"), !next.pending);
+            const sell = required(row, "[data-copy=sell]");
+            const notice = tradingNotice(position, locale);
+            sell.textContent = notice || copy(locale, "sell");
+            setAvailable(sell, !next.pending && !notice);
             row.dataset.bookVersion = String(position.bookVersion);
-        }
-        if (root.lang !== locale) {
-            applyCopy(root, locale);
-            root.lang = locale;
         }
         empty.hidden = rows.size > 0;
         if (lostFocus)

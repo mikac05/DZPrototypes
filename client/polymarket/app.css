@@ -212,3 +212,7 @@
 @media (min-width: 1200px) {
   .pm-layout, .pm-header-row { max-inline-size: calc(1189px + 36px); margin-inline: auto; }
 }
+
+.pm-context {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.85rem}
+#pm-origin {color:#6ce3c0;font-weight:650}
+.pm-context #pm-scene-link {font-weight:500;color:#aec6df}

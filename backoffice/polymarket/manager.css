@@ -1,0 +1,65 @@
+*{box-sizing:border-box}
+:root{--bg:#f3f6fb;--card:#fff;--line:#e3e9f2;--ink:#1e2a3a;--mut:#64748b;--blue:#2563eb;--blue-d:#1d4ed8}
+body{margin:0;display:flex;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.6 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;}
+aside{width:210px;flex-shrink:0;background:#001529;border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh}
+aside strong{display:block;font-size:17px;letter-spacing:.5px;color:white;margin:2px 8px 14px}
+aside nav{display:grid;gap:4px}
+aside nav a{padding:8px 12px;border-radius:8px;color:#bfcbd9;text-decoration:none;font-size:13px}
+aside nav a:hover{background:#13283a;color:white}
+aside nav a.active{background:#173957;color:#87ceff;font-weight:700}
+main{flex:1;min-width:0;padding:22px 24px 40px;max-width:1640px}
+header h1{font-size:20px;margin:4px 0 14px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.metrics div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--mut);font-size:12px}
+.metrics b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line);background:#f8fafc}
+.toolbar input,.toolbar select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;background:#fff;color:inherit;min-width:0}
+.table-wrap{overflow-x:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;min-width:640px;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#f8fafc;color:var(--mut);font-weight:600;font-size:12px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f5f9ff}
+td button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--blue)}
+td button:hover{border-color:var(--blue)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#e8f6ec;color:#15803d;border:1px solid #cde9d4}
+.paused{background:#fef3c7;color:#b45309;border-color:#fde68a}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(480px,92vw);color:var(--ink)}
+dialog::backdrop{background:rgba(15,23,42,.4)}
+dialog form{padding:18px}
+dialog label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+dialog textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;resize:vertical}
+dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+dialog footer button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+dialog footer .primary:hover{background:var(--blue-d)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+a {color:var(--blue);text-decoration:none}
+.player {float:right}
+small, #count, details {color:#576980;font-size:13px}
+#count {margin:auto 0 auto auto}
+.tabs {display:flex;gap:20px;border-bottom:1px solid var(--line)}
+.tabs a {color:var(--mut);padding:8px 0}
+.tabs [aria-current] {color:var(--blue);border-bottom:3px solid}
+td:first-child,td.wrap {white-space:normal;min-width:175px;max-width:340px;overflow-wrap:anywhere}
+td:first-child small {display:block}
+td button, td a {margin:2px 4px 2px 0}
+td button:disabled {opacity:.5;cursor:default}
+details {margin-top:16px}
+summary {cursor:pointer}
+#facts {overflow-wrap:anywhere}
+#facts p {margin:8px 0}
+#facts strong {display:block}
+#notice:empty {margin:10px 0}
+#notice, [role=alert] {color:#97560b}
+dialog footer button.primary {background:var(--blue);color:white}
+body {min-width:1100px}
+aside nav a {display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px}
+aside nav a.active {padding-left:36px}
+dialog {max-height:90dvh;overflow:auto}
+dialog footer {position:sticky;bottom:0;background:white;padding:10px 0}
+dialog footer button, td button {min-height:34px}
+.table-wrap {max-height:calc(100vh - 350px);min-height:220px}
+th {position:sticky;top:0}
+td:last-child:has(button) {white-space:normal;min-width:125px}

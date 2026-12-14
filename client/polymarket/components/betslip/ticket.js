@@ -336,7 +336,10 @@ export function tradeTicket(form, options) {
             input.removeAttribute("aria-invalid");
         const stale = expired();
         const blocked = selling && !holding;
-        const canTrade = !!quote?.executable && !stale && !refreshNeeded && !blocked;
+        const paused = (selling ? holding : marketSnapshot)?.tradingStatus === "PAUSED";
+        editor.inert = paused;
+        form.toggleAttribute("data-paused", paused);
+        const canTrade = !paused && !!quote?.executable && !stale && !refreshNeeded && !blocked;
         const problem = failure ?? quote?.errorCode;
         const fullSale = selling && (quote?.input.kind === "ALL" || (!!holding && !!quote && sameShares(quote.shares, holding.heldShares)));
         reviewHeading.textContent = fullSale && quote
@@ -380,10 +383,10 @@ export function tradeTicket(form, options) {
         }
         cap.hidden = !editing || quote?.errorCode !== "INSUFFICIENT_LIQUIDITY" ||
             !(kind === "AMOUNT" ? amountLimit : sharesLimit);
-        refresh.hidden = pending() || showingSuccess || blocked || problem === "EVENT_CLOSED" || !(stale || refreshNeeded);
+        refresh.hidden = paused || pending() || showingSuccess || blocked || problem === "EVENT_CLOSED" || !(stale || refreshNeeded);
         cancel.hidden = !review;
         setAvailable(cancel, !pending());
-        showPositions.hidden = !showingSuccess;
+        showPositions.hidden = !showingSuccess && !paused;
         next.hidden = !showingSuccess;
         reviewButton.hidden = !editing;
         submit.hidden = !review;
@@ -396,14 +399,15 @@ export function tradeTicket(form, options) {
         }
         const message = pending() ? ""
             : showingSuccess ? ""
-                : invalid ? invalid
-                    : blocked ? errors[locale].NOT_FOUND
-                        : problem === "EVENT_CLOSED" ? errors[locale].EVENT_CLOSED
-                            : stale || refreshNeeded ? errors[locale][failure ?? "STALE_QUOTE"]
-                                : problem ? errors[locale][problem]
-                                    : !quote ? copy(locale, "quotePrompt")
-                                        : quote.impactLevel === "NONE" ? ""
-                                            : `${copy(locale, quote.impactLevel === "RED" ? "highImpact" : "shownImpact")} · ${impact}`;
+                : paused ? { en: "Trading paused. You can still view your positions.", "zh-TW": "暫停交易，仍可查看持倉。", "zh-CN": "暂停交易，仍可查看持仓。" }[locale]
+                    : invalid ? invalid
+                        : blocked ? errors[locale].NOT_FOUND
+                            : problem === "EVENT_CLOSED" ? errors[locale].EVENT_CLOSED
+                                : stale || refreshNeeded ? errors[locale][failure ?? "STALE_QUOTE"]
+                                    : problem ? errors[locale][problem]
+                                        : !quote ? copy(locale, "quotePrompt")
+                                            : quote.impactLevel === "NONE" ? ""
+                                                : `${copy(locale, quote.impactLevel === "RED" ? "highImpact" : "shownImpact")} · ${impact}`;
         if (status.textContent !== message)
             status.textContent = message;
         if (showingSuccess && receipt)
@@ -496,7 +500,7 @@ export function tradeTicket(form, options) {
     }
     form.addEventListener("submit", event => {
         event.preventDefault();
-        if (!quote?.executable || expired() || refreshNeeded || pending() || step === "success" ||
+        if (form.hasAttribute("data-paused") || !quote?.executable || expired() || refreshNeeded || pending() || step === "success" ||
             (action === "SELL" && !sellPosition()))
             return;
         if (step === "edit") {

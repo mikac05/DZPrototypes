@@ -185,6 +185,28 @@ export class MockPolymarketService {
         this.syncLedger();
         return structuredClone(this.lifecycle.lifecycle(marketId));
     }
+    getManagerHistory() {
+        this.syncLedger();
+        return structuredClone(this.lifecycleState.managerHistory ?? []).reverse();
+    }
+    moderateMarket(request) {
+        return this.lifecycleCommand("manager", request, () => {
+            const current = this.lifecycle.lifecycle(request.marketId);
+            const event = this.market(request.marketId).event;
+            if (this.activeFixture || !this.standardSlugs.has(event.slug) || this.now() >= Date.parse(event.closesAt) ||
+                !request.reason.trim() || request.reason.length > 120 || current.version !== request.version ||
+                !(current.status === "OPEN" && request.status === "PAUSED" ||
+                    current.status === "PAUSED" && request.status === "OPEN")) {
+                throw new PmServiceError("INVALID_REQUEST", "Review the current market state and reason");
+            }
+            const result = this.lifecycle.changeLifecycle(request);
+            (this.lifecycleState.managerHistory ??= []).push({
+                marketId: request.marketId, previous: current.status, status: request.status,
+                updatedAt: result.updatedAt, version: result.version, reason: request.reason.trim(),
+            });
+            return result;
+        });
+    }
     setMarketLifecycle(request) {
         return this.lifecycleCommand("status", request, () => this.lifecycle.changeLifecycle(request));
     }
@@ -476,19 +498,23 @@ export class MockPolymarketService {
             return {
                 ...event,
                 markets: markets.map(({ marketId, label, yesQuote, noQuote, change24hPct }) => ({
-                    marketId, label, yesQuote, noQuote, change24hPct,
+                    marketId, label, yesQuote, noQuote, change24hPct, ...this.tradingState(marketId),
                 })),
                 sparkline: [...sampled.slice(-35), latest],
             };
         });
         return structuredClone(results);
     }
+    tradingState(marketId) {
+        const { status } = this.lifecycle.lifecycle(marketId);
+        return status === "OPEN" ? {} : { tradingStatus: status };
+    }
     getEvent(eventSlug) {
         this.syncLedger();
         const event = this.events.get(eventSlug);
         if (!event)
             throw new PmServiceError("NOT_FOUND", "Event not found");
-        return structuredClone(event);
+        return structuredClone({ ...event, markets: event.markets.map(m => ({ ...m, ...this.tradingState(m.marketId) })) });
     }
     getWallet() {
         this.syncLedger();
@@ -1208,7 +1234,7 @@ export class MockPolymarketService {
         const { market, event } = this.market(position.marketId);
         const quote = calculateCashOutQuote(position.heldShares, position.costBasis, sideBook(market, position.side), event.platformConfig.cashOutFeeRate);
         return {
-            ...position, bookVersion: market.bookVersion, cashOutQuote: quote,
+            ...position, ...this.tradingState(position.marketId), bookVersion: market.bookVersion, cashOutQuote: quote,
             canCashOut: !quote.isLiquidityInsufficient && now < Date.parse(event.closesAt) &&
                 this.lifecycle.lifecycle(position.marketId).status === "OPEN" &&
                 sameShares(this.lifecycle.availableShares(position), position.heldShares),
