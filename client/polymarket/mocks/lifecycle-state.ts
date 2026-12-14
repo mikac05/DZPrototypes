@@ -13,6 +13,10 @@ export interface LifecycleState {
   comboReceipts: ComboReceipt[];
   autoExits?: AutoExitRule[];
   halfEntitlements?: Record<string, Record<string, number>>;
+  managerHistory?: {
+    marketId: string; previous: string; status: "OPEN" | "PAUSED"; version: number;
+    reason: string; updatedAt: string;
+  }[];
   recorded: { key: string; fingerprint: string; result: LifecycleResult }[];
 }
 
@@ -41,6 +45,11 @@ export function validLifecycle(value: unknown): boolean {
     Array.isArray(data.combos) && data.combos.every(combo => combo && typeof combo.comboId === "string" &&
       Array.isArray(combo.legs) && Number.isFinite(combo.shares) && combo.shares > 0 && Number.isFinite(combo.costBasis) && combo.costBasis >= 0) &&
     Array.isArray(data.comboReceipts) && data.comboReceipts.every(receipt => receipt && typeof receipt.transactionId === "string") &&
+    (data.managerHistory === undefined || (Array.isArray(data.managerHistory) &&
+      data.managerHistory.every(row => row && typeof row.marketId === "string" &&
+        typeof row.reason === "string" && row.reason.trim().length > 0 && row.reason.length <= 120 &&
+        Number.isFinite(Date.parse(row.updatedAt)) && Number.isSafeInteger(row.version) &&
+        ((row.previous === "OPEN" && row.status === "PAUSED") || (row.previous === "PAUSED" && row.status === "OPEN"))))) &&
     Array.isArray(data.recorded) && data.recorded.every(record => record && typeof record.key === "string" &&
       typeof record.fingerprint === "string" && typeof record.result === "object" && record.result !== null);
 }

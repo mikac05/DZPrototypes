@@ -14,7 +14,7 @@ import { mountPmScenes, SCENE_IDS, type SceneId, type PmScenesHandle } from "./c
 
 const copy = {
   "zh-TW": {
-    title: "預測市場", host: "返回 NGSS3", wallet: "錢包", lobby: "大廳", back: "返回大廳",
+    title: "預測市場", host: "返回 NGSS3", wallet: "錢包", lobby: "大廳", back: "返回預測市場",
     positions: "持倉", history: "交易記錄", nav: "底部導航", orders: "注單、持倉與交易記錄",
     close: "關閉注單面板", yes: "是", no: "否", points: "個百分點",
     notFound: "找不到這個事件。已返回大廳。", invalid: "所選盤口或方向無效，請重新選擇。",
@@ -22,7 +22,7 @@ const copy = {
     resetError: "無法重置模擬帳本。", resetDone: "模擬帳本已重置。",
   },
   "zh-CN": {
-    title: "预测市场", host: "返回 NGSS3", wallet: "钱包", lobby: "大厅", back: "返回大厅",
+    title: "预测市场", host: "返回 NGSS3", wallet: "钱包", lobby: "大厅", back: "返回预测市场",
     positions: "持仓", history: "交易记录", nav: "底部导航", orders: "注单、持仓与交易记录",
     close: "关闭注单面板", yes: "是", no: "否", points: "个百分点",
     notFound: "找不到这个事件。已返回大厅。", invalid: "所选盘口或方向无效，请重新选择。",
@@ -30,7 +30,7 @@ const copy = {
     resetError: "无法重置模拟账本。", resetDone: "模拟账本已重置。",
   },
   en: {
-    title: "Prediction Market", host: "Return to NGSS3", wallet: "Wallet", lobby: "Lobby", back: "Back to lobby",
+    title: "Prediction Market", host: "Return to NGSS3", wallet: "Wallet", lobby: "Lobby", back: "All markets",
     positions: "Positions", history: "History", nav: "Bottom navigation", orders: "Order slip, positions and trade history",
     close: "Close order panel", yes: "Yes", no: "No", points: "pp",
     notFound: "Event unavailable. The lobby is open.", invalid: "This market or outcome is unavailable. Choose another outcome.",
@@ -402,7 +402,8 @@ function render() {
   routeStatus.textContent = routeNotice ? labels[routeNotice] : "";
   sceneRoot.hidden = !scene;
   rail.hidden = !!scene;
-  sceneLink.textContent = scene ? labels.back : locale === "en" ? "Market scenarios" : "市場玩法";
+  node("pm-origin").textContent = {en:"Simulated prices & orders", "zh-TW":"模擬報價與交易", "zh-CN":"模拟报价与交易"}[locale];
+  sceneLink.textContent = scene ? labels.back : {en:"Market scenarios", "zh-TW":"市場玩法", "zh-CN":"市场玩法"}[locale];
   sceneLink.href = href() + (scene ? "" : "#/scene/independent");
   if (framed) sceneLink.target = "_top";
   if (scene && !scenes) scenes = mountPmScenes(sceneRoot, {

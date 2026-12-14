@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const entries = ["index.html","favicon.svg","client/source-themes/index.html","client/source-themes/themes.js","client/source-themes/themes.css",
-  ...["index.html","view.html","ngss3.html","preview.css","app.css","ngss3.css","preview.js","app.js","bridge.js","ngss3.js",
+  ...["index.html","view.html","ngss3.html","preview.css","app.css","ngss3.css","markets.css","preview.js","app.js","bridge.js","ngss3.js",
     "components/lobby/lobby.css","components/detail/detail.css","components/betslip/betslip.css","components/scenes/scenes.css"].map(p=>"client/polymarket/"+p)];
 const files = new Set(entries);
 for (const folder of ["client/polymarket/assets","client/source-themes/assets/in","client/source-themes/assets/sf"]) {

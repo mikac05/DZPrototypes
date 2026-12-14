@@ -1,3 +1,4 @@
+import { tradingNotice } from "../../market-state.js";
 import { getPmDisplayCopy } from "../../mocks/locale.js";
 import type { UserPosition } from "../../types/index.js";
 import { normalizePmLocale, type PmLocale } from "../../types/locale.js";
@@ -60,7 +61,7 @@ export function MyPositionsCashOutList(host: HTMLElement, options: PositionsOpti
       options.onSelect({ eventSlug, marketId, side }, market);
     });
     sell.addEventListener("click", () => {
-      if (!state.pending) options.onSell(position.positionId, sell);
+      if (!state.pending && sell.getAttribute("aria-disabled") !== "true") options.onSell(position.positionId, sell);
     });
     return row;
   }
@@ -68,6 +69,10 @@ export function MyPositionsCashOutList(host: HTMLElement, options: PositionsOpti
   function update(next: PositionsState): void {
     state = next;
     const locale = normalizePmLocale(next.locale);
+    if (root.lang !== locale) {
+      applyCopy(root, locale);
+      root.lang = locale;
+    }
     const format = betSlipFormat(locale);
     const display = getPmDisplayCopy(locale);
     const rule = required<HTMLElement>(root, "[data-lot-rule]");
@@ -112,12 +117,11 @@ export function MyPositionsCashOutList(host: HTMLElement, options: PositionsOpti
       pnl.textContent = hasFullValue ? format.money(cash.pnlAmount, currency, true) : "—";
       pnl.dataset.direction = !hasFullValue || !cash.pnlAmount ? "flat" : cash.pnlAmount > 0 ? "up" : "down";
       required<HTMLElement>(row, ".pm-bs-note").hidden = hasFullValue;
-      setAvailable(required(row, "[data-copy=sell]"), !next.pending);
+      const sell = required<HTMLButtonElement>(row, "[data-copy=sell]");
+      const notice = tradingNotice(position,locale);
+      sell.textContent = notice || copy(locale,"sell");
+      setAvailable(sell, !next.pending && !notice);
       row.dataset.bookVersion = String(position.bookVersion);
-    }
-    if (root.lang !== locale) {
-      applyCopy(root, locale);
-      root.lang = locale;
     }
     empty.hidden = rows.size > 0;
     if (lostFocus) (list.querySelector<HTMLElement>("button") ?? empty).focus({ preventScroll: true });

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预测市场 · NGSS管理系统</title>
+<link rel="stylesheet" href="manager.css">
+</head>
+<body>
+<aside>
+<strong>▦ NGSS管理系统</strong>
+<nav aria-label="后台导航">
+<a href="../../">⌂　原型首页</a>
+<a href="../game-stats/">▥　报表统计</a>
+<a href="../personalization/">ϟ　运营管理</a>
+<a href="#markets">◇　游戏管理　⌃</a>
+<a class="active" aria-current="page" href="#markets">预测市场</a>
+</nav>
+</aside>
+<main>
+<header><a class="player" target="_blank" rel="noopener" href="../../client/polymarket/ngss3.html?lang=zh-CN">查看玩家首页 ↗</a>
+游戏管理　/　预测市场
+<h1>预测市场 <small>SYNTHETIC · 本机模拟</small></h1></header>
+<div class="metrics">
+<div>事件<b id="events"></b></div><div>交易中<b id="active"></b></div>
+<div>已暂停<b id="paused"></b></div><div>持仓笔数<b id="positions"></b></div>
+</div>
+<div class="tabs"><a href="#markets">事件与盘口</a><a href="#review">结算核对</a><a href="#history">交易开关记录</a></div>
+<p id="notice" role="status"></p>
+<section class="panel">
+<div class="toolbar">
+<input type="search" placeholder="搜索事件或盘口" aria-label="搜索事件或盘口">
+<select aria-label="交易状态"><option value="">全部状态</option><option>交易中</option><option>已暂停</option><option>已截止</option></select>
+<span id="count"></span>
+</div>
+<div class="table-wrap"><table><thead></thead><tbody></tbody></table></div>
+</section>
+<details><summary>数据来源与管理权限</summary>
+<p>本页使用本机模拟数据。计划从 Polymarket 读取事件、规则、价格与买卖盘。NGSS3 管理首页推荐、交易开关、费用、持仓与账本。此处操作仅影响同一浏览器、同一站点的模拟页面。</p>
+<p>发现来源异常时，先暂停对应盘口，再核对截止时间、规则与来源。结算核对页只读，不会改写结果或发放款项。切换演示场景或重置账本会替换交易状态和开关记录。</p></details>
+</main>
+<dialog aria-labelledby="title">
+<form><h2 id="title"></h2><div id="facts"></div>
+<label id="reason">操作原因<textarea required maxlength="120" placeholder="请填写核对结果或暂停原因"></textarea></label>
+<p role="alert"></p>
+<footer><button type="button" id="cancel">关闭</button><button class="primary">确认</button></footer>
+</form></dialog>
+<script type="module" src="./manager.js"></script></body></html>

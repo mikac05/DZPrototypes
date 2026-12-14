@@ -1,3 +1,4 @@
+import { tradingNotice } from "../../market-state.js";
 import { getPmDisplayCopy } from "../../mocks/locale.js";
 import { OUTCOMES } from "../../types/index.js";
 import type { DisplayQuote, EventSummary, Outcome, QuoteMode } from "../../types/index.js";
@@ -41,7 +42,7 @@ function countdown(ms: number, copy: (typeof lobbyCopy)[PmLocale]): string {
   return copy.days(Math.floor(hours / 24), hours % 24);
 }
 
-function sparklinePath(event: EventSummary, marketId: string): string {
+export function sparklinePath(event: EventSummary, marketId: string): string {
   const points = event.sparkline.toSorted((a, b) => a.t - b.t);
   const first = points[0];
   const last = points.at(-1);
@@ -206,7 +207,7 @@ export function createEventCard(variant: "home" | "list") {
     const quoteFor = (value: MarketSummary, side: Outcome) => side === "YES" ? value.yesQuote : value.noQuote;
     const refreshAvailability = () => {
       for (const { node, side } of choices) {
-        const disabled = closed || quoteFor(market, side).bestAsk === null;
+        const disabled = closed || !!tradingNotice(market, options.locale) || quoteFor(market, side).bestAsk === null;
         node.setAttribute("aria-disabled", String(disabled));
         if (node instanceof HTMLAnchorElement) {
           if (disabled) {
@@ -232,7 +233,7 @@ export function createEventCard(variant: "home" | "list") {
       item.dataset.compact = String(compact);
       caption.hidden = binary || (preview && variant === "home");
       summary.hidden = !compact;
-      text(label, marketLabel);
+      text(label, [marketLabel, tradingNotice(market, options.locale)].filter(Boolean).join(" · "));
       text(summary, compact ? formatLobbyQuote(market.yesQuote, options.mode, options.locale) : "");
       meter.hidden = binary || compact || options.mode === "DECIMAL" || market.yesQuote.probPct === null;
       fill.style.width = `${Math.max(0, Math.min(100, market.yesQuote.probPct ?? 0))}%`;
@@ -295,7 +296,8 @@ export function createEventCard(variant: "home" | "list") {
     identifyEvent(title, event);
     title.href = options.href({ kind: "event", eventSlug: event.slug });
     text(title, display.eventTitle(event.slug, event.title));
-    text(category, display.categoryLabel(event.category, event.categoryLabel));
+    const notice = event.markets.every(m => tradingNotice(m, locale)) && event.markets[0] ? tradingNotice(event.markets[0], locale) : "";
+    text(category, notice || display.categoryLabel(event.category, event.categoryLabel));
     text(volumeLabel, copy.volume(volume[locale].format(event.volume24hUsd)));
     const multi = event.marketType === "MULTI_OUTCOME";
     root.dataset.marketType = event.marketType;

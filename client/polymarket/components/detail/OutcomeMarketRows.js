@@ -1,3 +1,4 @@
+import { tradingNotice } from "../../market-state.js";
 import { DEFAULT_QUOTE_MODE, OUTCOMES, } from "../../types/index.js";
 import { markData, node } from "./dom.js";
 import { detailLanguage } from "./locale.js";
@@ -144,13 +145,14 @@ export function OutcomeMarketRows(initial) {
                 list.insertBefore(row.element, list.children[index] ?? null);
             markData(row.element, event, "markets", marketId, undefined, true);
             const label = copy.marketLabel(marketId, market.label);
-            row.label.textContent = label;
+            const notice = tradingNotice(market, props.locale);
+            row.label.textContent = notice ? label + " · " + notice : label;
             const delta = market.change24hPct;
             const arrow = delta > 0 ? "▲ " : delta < 0 ? "▼ " : "";
             row.change.textContent = arrow + text.change(format.change.format(delta));
             row.change.dataset.direction = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
             for (const side of OUTCOMES)
-                updateQuote(row.controls[side], market, side, props, closed, label, language);
+                updateQuote(row.controls[side], market, side, props, closed || !!notice, label, language);
         });
         if (focused instanceof HTMLElement && list.contains(focused) && document.activeElement !== focused) {
             focused.focus({ preventScroll: true });

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NGSS3 · 游戏大厅</title>
 <link rel="stylesheet" href="./ngss3.css">
+<link rel="stylesheet" href="./markets.css">
 </head>
 <body>
 <aside id="ng-rail" class="ng-rail"><strong class="ng-logo">NGSS<span>3</span></strong><nav id="ng-rail-nav"></nav></aside>
@@ -24,6 +25,18 @@
     <a id="ng-hero-link" href="#ng-search"></a>
   </div>
   <nav id="ng-tabs"></nav>
+  <section class="ng-markets" id="ng-markets" aria-labelledby="ng-market-heading">
+    <header><h2 id="ng-market-heading"></h2><div class="ng-rotate">
+      <button id="ng-prev" type="button">‹</button>
+      <button id="ng-play" type="button"></button>
+      <button id="ng-next" type="button">›</button>
+      <a id="ng-all-events"></a>
+    </div></header>
+    <div class="ng-shelf">
+      <a id="ng-lobby-card" class="ng-lobby-card" hidden><img src="./assets/prediction-entry.jpg" alt=""><span></span></a>
+      <div class="ng-events"></div>
+    </div>
+  </section>
   <section id="ng-games" aria-labelledby="ng-games-title">
     <div class="ng-list-head"><h2 id="ng-games-title"></h2><label id="ng-search-label"><span aria-hidden="true">⌕</span><input type="search" id="ng-search"></label></div>
     <div class="ng-grid" id="ng-grid"></div>
@@ -37,4 +50,3 @@
 <script type="module" src="./ngss3.js"></script>
 </body>
 </html>
-

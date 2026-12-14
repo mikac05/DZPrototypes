@@ -40,6 +40,7 @@ export interface OutcomeTokenIds {
 }
 
 export interface Market {
+  tradingStatus?: import("./lifecycle.js").MarketLifecycleStatus;
   marketId: string;
   label: string;
   tokenIds: OutcomeTokenIds;
@@ -98,7 +99,7 @@ export interface EventSummary {
   closesAt: string;
   tags: string[];
   trendingScore: number;
-  markets: Pick<Market, "marketId" | "label" | "yesQuote" | "noQuote" | "change24hPct">[];
+  markets: Pick<Market, "marketId" | "label" | "tradingStatus" | "yesQuote" | "noQuote" | "change24hPct">[];
   sparkline: PriceHistoryPoint[];
 }
 
@@ -169,6 +170,7 @@ export interface OrderQuote extends OrderQuoteRequest, VwapQuoteResult {
 }
 
 export interface UserPosition {
+  tradingStatus?: import("./lifecycle.js").MarketLifecycleStatus;
   positionId: string;
   eventId: string;
   eventSlug: string;

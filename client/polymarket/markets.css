@@ -1,0 +1,121 @@
+.ng-markets { min-width: 0; margin-block-start: 14px; }
+.ng-markets > header {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 4px 12px; margin-block-end: 10px;
+}
+.ng-markets h2 { margin: 0; min-width: 0; font-size: clamp(1.05rem, 3vw, 1.25rem); font-weight: 700; }
+.ng-markets > header a {
+  display: inline-flex; align-items: center; min-block-size: 44px;
+  color: var(--ng-gold); font-size: .86rem; text-underline-offset: 3px;
+}
+.ng-markets > header a:hover { color: #8eb7ff; }
+.ng-markets .ng-events { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ng-markets a.ng-event {
+  display: flex; flex-direction: column; gap: 5px; min-width: 0;
+  padding: 10px 11px 9px; overflow: hidden; border: 1px solid var(--ng-edge);
+  border-radius: 8px; background: linear-gradient(180deg, #17283b, var(--ng-panel) 48%);
+  color: inherit; text-decoration: none;
+}
+.ng-markets a.ng-event:hover {
+  border-color: #6aa2ff; background: #152c46; transform: translateY(-1px);
+  box-shadow: inset 0 0 0 1px #6aa2ff33, 0 8px 18px #020c1966;
+}
+.ng-markets a.ng-event small {
+  color: #8ea2bb; font-size: .68rem; font-weight: 650;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.ng-markets a.ng-event strong {
+  display: -webkit-box; overflow: hidden; min-height: 2.56em; overflow-wrap: anywhere;
+  font-size: .94rem; font-weight: 650; line-height: 1.28;
+  -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.ng-markets svg.pm-trend {
+  display: block; width: 100%; height: 36px; color: #3ee0a8;
+  filter: drop-shadow(0 3px 4px #14956a55);
+}
+.ng-markets svg.pm-trend :is(path, polyline, line) {
+  fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+}
+.ng-markets a.ng-event footer {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0;
+}
+.ng-markets a.ng-event footer span {
+  min-width: 0; overflow: hidden; color: var(--ng-muted);
+  font-size: .8rem; text-overflow: ellipsis; white-space: nowrap;
+}
+.ng-markets a.ng-event footer b {
+  flex: none; color: #3ee0a8; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.ng-markets a.ng-event time { color: #8094ad; font-size: .72rem; }
+@media (max-width: 767px) {
+  .ng-markets .ng-events { grid-template-columns: minmax(0, 1fr); }
+}
+.ng-market-link { display:flex; align-items:center; padding:10px 14px; border-radius:9px; text-decoration:none; color:#61e5bd; background:#10332f; font-weight:650; white-space:nowrap; }
+.ng-market-link:hover { background:#1e5149; }
+#ng-tabs .ng-market-link { font-size:.88rem; }
+.ng-markets { margin-bottom:20px; }
+.ng-markets a.ng-event strong { display:block; overflow:visible; }
+.ng-markets a.ng-event time,.ng-markets a.ng-event small { color:#b5c6db; }
+@media(max-width:767px){
+ .ng-markets a.ng-event {display:grid;grid-template-columns:minmax(0,1fr) 25%;align-items:center;column-gap:12px}
+ .ng-markets a.ng-event strong {min-height:0}
+ .ng-markets svg.pm-trend {grid-column:2;grid-row:1/3}
+ .ng-markets a.ng-event footer,.ng-markets a.ng-event time {grid-column:1/-1}
+}
+
+@media(max-width:410px) {
+ #ng-wallet > span {display:none}
+ .ng-top {gap:4px;padding-inline:6px}
+ .ng-actions {gap:4px}
+ #ng-wallet b {inline-size:auto}
+}
+@media(max-width:350px) {
+ .ng-logo-phone {font-size:15px}
+ .ng-actions button,.ng-actions select {padding-inline:4px;font-size:12px}
+}
+
+.ng-event[data-topic=sports] {--art:url("./assets/market-sports.jpg")}
+.ng-event[data-topic=macro-finance] {--art:url("./assets/market-rates.jpg")}
+.ng-event[data-topic=crypto] {--art:url("./assets/market-crypto.jpg")}
+.ng-event[data-topic=entertainment] {--art:url("./assets/market-entertainment.jpg")}
+.ng-markets a.ng-event {
+  background:linear-gradient(100deg,#0f1f32 15%,#0e1c30ed 52%,#0b1929a6),var(--art,none) center right/cover;
+  border-radius:12px;padding:13px 15px;
+}
+.ng-markets a.ng-event:hover {border-color:#6aa2ff}
+.ng-markets a.ng-event footer b {font-size:1.12rem}
+.ng-markets a.ng-event strong {font-size:1.02rem}
+.ng-markets svg.pm-trend {color:#50efbe}
+@media(min-width:768px) {
+ .ng-markets svg.pm-trend {height:52px;margin-top:auto}
+ .ng-markets a.ng-event strong {max-width:85%;font-size:1.1rem}
+}
+
+.ng-market-link {min-height:44px}
+.ng-markets a.ng-event[data-unavailable] footer b {color:var(--ng-gold)}
+
+.ng-rotate {display:flex;align-items:center;gap:5px}
+.ng-rotate button {background:var(--ng-panel);color:#c2d6ee;border:1px solid #31465e;border-radius:9px;min-width:40px;height:44px;font-size:1.4rem}
+#ng-play {font-size:.87rem}
+.ng-rotate button:hover {border-color:#65d5be}
+#ng-all-events {margin-left:8px}
+.ng-shelf {display:flex;align-items:stretch;gap:10px}
+.ng-lobby-card {flex:0 0 clamp(100px,14%,170px);position:relative;overflow:hidden;border:1px solid #ab8144;border-radius:12px;min-height:160px}
+.ng-lobby-card img {position:absolute;width:100%;height:100%;object-fit:cover}
+.ng-lobby-card span {position:absolute;inset:auto 0 0;padding:36px 6px 12px;text-align:center;font-weight:700;color:#ffe6a4;background:linear-gradient(transparent,#170a25 70%)}
+.ng-shelf .ng-events:not(.searching) {flex:1;display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 20px)/3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.ng-shelf .ng-events.searching {width:100%}
+.ng-event {scroll-snap-align:start}
+.ng-event:focus-visible {outline-offset:-3px}
+#ng-category-prediction:not([aria-pressed=true]) {color:#61e5bd;background:#10332f}
+@media(max-width:1140px){.ng-shelf .ng-events:not(.searching){grid-auto-columns:calc((100% - 10px)/2)}}
+@media(max-width:900px){
+ .ng-shelf .ng-events:not(.searching){grid-auto-columns:100%}
+ .ng-markets a.ng-event {padding:12px}
+ .ng-lobby-card {flex-basis:28%}
+ .ng-shelf:has(.ng-lobby-card:not([hidden])) .ng-event {display:flex;align-items:stretch;justify-content:space-between}
+ .ng-markets .ng-event footer span {white-space:normal}
+ .ng-markets svg.pm-trend {height:26px}
+}
+@media(max-width:480px){.ng-rotate button{min-width:34px} #ng-all-events {display:none}}
