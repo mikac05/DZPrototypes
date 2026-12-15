@@ -1,0 +1,495 @@
+// Synthetic sandbox. One lot = 10 shares. A price tick per lot is exactly one cent.
+export const list = [
+  [
+    "央行本次會維持利率嗎？",
+    "Will the policy rate stay unchanged?",
+    "央行本次会维持利率吗？",
+    "rates",
+    500,
+    "央行決議公報 • 與前次政策利率相同",
+    "Policy bulletin • unchanged from last decision",
+    "央行决议公报 • 与前次政策利率相同",
+  ],
+  [
+    "晨光會拿下最佳影片嗎？",
+    "Will Daybreak win Best Picture?",
+    "晨光会拿下最佳影片吗？",
+    "entertainment",
+    600,
+    "影展得獎名單 • 共同獲獎也算",
+    "Festival winners • joint awards count",
+    "影展获奖名单 • 共同获奖也算",
+  ],
+  [
+    "首週下載量會達百萬嗎？",
+    "One million downloads in week one?",
+    "首周下载量会达百万吗？",
+    "crypto",
+    400,
+    "發行商首週報告 • 含 100 萬",
+    "Publisher week-one report • at least 1M",
+    "发行商首周报告 • 含 100 万",
+  ],
+];
+export const users = ["alpha", "beta", "crowd"];
+export const wallet = () => ({
+  cash: 100000,
+  realized: 0,
+  positions: list.map(() => [
+    [0, 0],
+    [0, 0],
+  ]),
+  picks: {},
+});
+export const initial = () => ({
+  version: 0,
+  seq: 0,
+  now: 0,
+  auto: true,
+  featured: 0,
+  missions: true,
+  accounts: Object.fromEntries(users.map((u) => [u, wallet()])),
+  orders: [],
+  log: [],
+  cases: [],
+  markets: list.map((l, i) => ({
+    ref: l[4],
+    base: l[4],
+    id: i,
+    phase: "open",
+    deadline: (i + 1) * 3600,
+    reserve: Math.ceil(100000 * Math.log(1000 / Math.min(l[4], 1000 - l[4]))),
+    x: 0,
+    r: 0,
+    history: [],
+    alarms: 0,
+    round: 0,
+    cap: 10,
+    epoch: 1,
+  })),
+});
+export const key = (site) => "ngss3.pm.self.v3." + site;
+export const load = (site) =>
+  JSON.parse(localStorage.getItem(key(site)) || "null") || initial();
+export const active = (s, i) =>
+  s.orders.filter((o) => o.i === i && o.state === "live");
+export const held = (s, u) =>
+  s.orders.reduce(
+    (n, o) =>
+      n + (o.u === u && o.state === "live" && !o.sell ? o.left * o.limit : 0),
+    0,
+  );
+export const free = (s, u) => s.accounts[u].cash - held(s, u);
+export const sellable = (s, u, i, d) =>
+  s.accounts[u].positions[i][d][0] -
+  active(s, i).reduce(
+    (n, o) => n + (o.u === u && o.sell && o.d === d ? o.left : 0),
+    0,
+  );
+export const marginal = (m, k = 0) =>
+  1000 / (1 + (1000 / m.base - 1) * Math.exp(-(m.x + k) * 0.01));
+export const price = (m, k = 0) =>
+  (k > 0 ? Math.ceil : k < 0 ? Math.floor : Math.round)(marginal(m, k));
+export const bid = (o) => Boolean(o.d) === o.sell;
+const lim = (o) => (o.d ? 1000 - o.limit : o.limit);
+function check(ok, code = "INVALID") {
+  if (!ok) throw Error(code);
+}
+export function totals(s, i) {
+  const m = s.markets[i],
+    [y, n] = [0, 1].map((d) =>
+      users.reduce((a, u) => a + s.accounts[u].positions[i][d][0] * 1000, 0),
+    );
+  return {
+    y,
+    n,
+    worst: Math.max(y, n) - m.r,
+    edge: m.r - [y, n, (y + n) / 2][m.result ?? 2],
+  };
+}
+export function audit(s) {
+  let total = 0,
+    locked = 0;
+  for (const u of users) {
+    const a = s.accounts[u];
+    total += a.cash;
+    check(
+      a.cash + a.positions.flat().reduce((n, p) => n + p[1], 0) ===
+        100000 + a.realized,
+      "BASIS",
+    );
+    check(Number.isSafeInteger(a.cash) && free(s, u) >= 0, "CASH");
+    s.markets.forEach((m, i) =>
+      [0, 1].forEach((d) => check(sellable(s, u, i, d) >= 0, "SHARES")),
+    );
+  }
+  for (const m of s.markets) {
+    const { y, n, worst } = totals(s, m.id);
+    check(
+      y - n === 1000 * m.x && Math.abs(m.x) <= 50 && worst <= m.reserve,
+      "RESERVE",
+    );
+    if (m.phase !== "final") locked += m.reserve;
+    total += m.r;
+  }
+  check(total === users.length * 100000 && locked <= 500000, "LEDGER");
+  return true;
+}
+export function clear(m, orders) {
+  // Maker candidate prices come only from post-trade inventory.
+  let best = { k: 0, p: price(m), b: 0, a: 0, volume: 0 };
+  // P2P crosses can clear away from the inventory curve. Only limit breakpoints
+  // and the previous local mark are needed, since eligibility is constant between them.
+  const mark = m.history.at(-1)?.p ?? price(m);
+  const candidates = [...new Set([mark, ...orders.map(lim)])]
+    .sort((a, b) => Math.abs(a - mark) - Math.abs(b - mark) || a - b)
+    .map((p) => [0, p]);
+  if (!m.reopening && Math.abs(price(m) - m.ref) <= 80)
+    for (let k = -m.cap; k <= m.cap; k++)
+      if (k) candidates.push([k, price(m, k)]);
+  for (const [k, p] of candidates) {
+    if (Math.abs(m.x + k) > 50) continue;
+    if (k && Math.abs(p - price(m)) > 30) continue;
+    let B = 0,
+      A = 0;
+    for (const o of orders) {
+      if (bid(o)) {
+        if (lim(o) >= p) B += o.left;
+      } else if (lim(o) <= p) A += o.left;
+    }
+    const b = Math.min(B, A + k),
+      a = b - k;
+    if (a < 0 || b < 0) continue;
+    const volume = b + a;
+    if (
+      volume > best.volume ||
+      (volume === best.volume && Math.abs(k) < Math.abs(best.k))
+    )
+      best = { k, p, b, a, volume };
+  }
+  const fills = {};
+  for (const side of [true, false]) {
+    let need = side ? best.b : best.a;
+    const book = orders.filter(
+      (o) => bid(o) === side && (side ? lim(o) >= best.p : lim(o) <= best.p),
+    );
+    const levels = [...new Set(book.map(lim))].sort((a, b) =>
+      side ? b - a : a - b,
+    );
+    for (const l of levels) {
+      if (!need) break;
+      const group = book.filter((o) => lim(o) === l),
+        sum = group.reduce((n, o) => n + o.left, 0),
+        take = Math.min(need, sum);
+      let rest = take;
+      for (const o of group) {
+        fills[o.id] = Math.floor((take * o.left) / sum);
+        rest -= fills[o.id];
+      }
+      const ids = group.map((o) => o.u).sort();
+      const rank = (o) => (ids.indexOf(o.u) + m.round) % group.length;
+      group.sort(
+        (a, b) =>
+          ((take * b.left) % sum) - ((take * a.left) % sum) ||
+          rank(a) - rank(b),
+      );
+      for (const o of group.slice(0, rest)) fills[o.id]++;
+      need -= take;
+    }
+    check(!need);
+  }
+  return { ...best, fills };
+}
+function record(s, i, kind, data = {}) {
+  s.log.unshift({ seq: ++s.seq, i, kind, time: s.now, ...data });
+}
+function changePhase(s, m, phase, reason) {
+  m.phase = phase;
+  m.reason = reason;
+  m.epoch++;
+  delete m.due;
+  delete m.resume;
+  for (const o of active(s, m.id)) {
+    o.state = "cancel";
+    record(s, m.id, "cancel", {
+      u: o.u,
+      id: o.id,
+      release: o.sell ? 0 : o.left * o.limit,
+    });
+  }
+  record(s, m.id, phase, { reason });
+}
+export function submit(s, i, u, o) {
+  const m = s.markets[i];
+  check(
+    m.phase === "open" && s.now < m.deadline && o.epoch === m.epoch,
+    "STALE",
+  );
+  check(
+    Number.isInteger(o.left) &&
+      o.left >= 1 &&
+      o.left <= 100 &&
+      Number.isInteger(o.limit) &&
+      o.limit >= 1 &&
+      o.limit <= 999 &&
+      [0, 1].includes(o.d) &&
+      typeof o.sell === "boolean",
+  );
+  check(!active(s, i).some((t) => t.u === u), "DUP");
+  if (o.sell) check(sellable(s, u, i, o.d) >= o.left, "SHARES");
+  else check(o.limit * o.left <= free(s, u), "CASH");
+  const id = s.seq + 1;
+  s.orders.unshift({
+    ...o,
+    i,
+    u,
+    id,
+    size: o.left,
+    state: "live",
+    spent: 0,
+    fills: [],
+    expiry: s.now + 300,
+  });
+  record(s, i, "live", { u, id, hold: o.sell ? 0 : o.limit * o.left });
+  if (active(s, i).length === 1) m.due = Date.now() + 3000;
+}
+export function batch(s, i) {
+  const m = s.markets[i],
+    orders = active(s, i);
+  check(m.phase === "open" && orders.length, "STALE");
+  const { k, p, volume, fills } = clear(m, orders);
+  if (volume && Math.abs(p - m.ref) > 80) {
+    changePhase(s, m, "halt", "risk");
+    return;
+  }
+  m.round++;
+  m.x += k;
+  m.reopening = false;
+  for (const o of orders) {
+    const q = fills[o.id] || 0,
+      unit = o.d ? 1000 - p : p;
+    if (q) {
+      check(o.sell ? unit >= o.limit : unit <= o.limit);
+      const a = s.accounts[o.u],
+        pos = a.positions[i][o.d],
+        value = unit * q * (o.sell ? -1 : 1);
+      const cost = o.sell ? Math.round((pos[1] * q) / pos[0]) : 0;
+      if (o.sell) a.realized += -value - cost;
+      pos[1] += o.sell ? -cost : value;
+      pos[0] += o.sell ? -q : q;
+      a.cash -= value;
+      m.r += value;
+      o.left -= q;
+      o.spent += value;
+      o.fills.push({ round: m.round, q, unit });
+      record(s, i, "fill", {
+        u: o.u,
+        id: o.id,
+        delta: -value,
+        unit,
+        q,
+        balance: a.cash,
+      });
+    }
+    if (!o.left) o.state = "filled";
+    else if (!o.keep || o.expiry <= s.now) {
+      o.state = "expired";
+      record(s, i, "expired", {
+        u: o.u,
+        id: o.id,
+        release: o.sell ? 0 : o.left * o.limit,
+      });
+    }
+  }
+  if (volume) m.history.push({ p, k, volume, round: m.round, time: s.now });
+  m.due = Date.now() + 3000;
+  if (!active(s, i).length) delete m.due;
+  m.alarms =
+    Math.abs(k) === 10 && Math.sign(k) === m.lastSign
+      ? m.alarms + 1
+      : Math.abs(k) === 10
+        ? 1
+        : 0;
+  m.lastSign = Math.sign(k);
+  if (m.alarms >= 2 || (k && Math.abs(price(m) - m.ref) > 80))
+    changePhase(s, m, "halt", "risk");
+}
+export function tick(s, seconds) {
+  s.now += seconds;
+  for (const m of s.markets) {
+    if (["open", "halt"].includes(m.phase) && s.now >= m.deadline)
+      changePhase(s, m, "closed", "deadline");
+    for (const o of active(s, m.id))
+      if (o.expiry <= s.now) {
+        o.state = "expired";
+        record(s, m.id, "expired", {
+          u: o.u,
+          id: o.id,
+          release: o.sell ? 0 : o.left * o.limit,
+        });
+      }
+  }
+}
+export function action(s, i, u, cmd, v) {
+  const m = s.markets[i],
+    a = s.accounts[u];
+  switch (cmd) {
+    case "place":
+      submit(s, i, u, v);
+      break;
+    case "crowd":
+      submit(s, i, "crowd", {
+        left: 100,
+        d: v,
+        sell: false,
+        limit: 999,
+        keep: false,
+        epoch: m.epoch,
+      });
+      break;
+    case "batch":
+      tick(s, 3);
+      if (active(s, i).length) batch(s, i);
+      break;
+    case "cancel": {
+      const o = active(s, i).find((o) => o.u === u && o.id === v);
+      check(o, "STALE");
+      o.state = "cancel";
+      record(s, i, cmd, { id: v, u, release: o.sell ? 0 : o.left * o.limit });
+      break;
+    }
+    case "pick":
+      check(
+        s.missions &&
+          m.phase === "open" &&
+          !a.picks[i] &&
+          Number.isInteger(v) &&
+          v >= 0 &&
+          v <= 100,
+      );
+      a.picks[i] = v;
+      record(s, i, cmd, { u });
+      break;
+    case "halt":
+    case "delay":
+    case "jump":
+    case "leak":
+      check(m.phase === "open");
+      if (cmd === "jump") m.ref += 100;
+      changePhase(s, m, "halt", cmd);
+      break;
+    case "health":
+      check(m.phase === "halt" && m.reason !== "leak");
+      if (m.reason !== "jump") m.ref = m.base;
+      m.resume = s.now + 60;
+      record(s, i, cmd);
+      break;
+    case "resume":
+      check(m.phase === "halt" && s.now >= m.resume);
+      m.alarms = 0;
+      m.reopening = true;
+      changePhase(s, m, "open", "resume");
+      break;
+    case "close":
+      check(["open", "halt"].includes(m.phase));
+      changePhase(s, m, "closed", "close");
+      break;
+    case "propose":
+      check(m.phase === "closed" && [0, 1, 2].includes(v));
+      m.proposal = v;
+      m.phase = "review";
+      record(s, i, cmd, { v });
+      break;
+    case "approve":
+      check(m.phase === "review");
+      m.phase = "pending";
+      m.until = s.now + 86400;
+      record(s, i, cmd, { v: m.proposal });
+      break;
+    case "appeal":
+      check(m.phase === "pending" && s.now < m.until);
+      m.phase = "dispute";
+      s.cases.unshift({ i, u, type: cmd });
+      record(s, i, cmd, { u });
+      break;
+    case "uphold":
+      check(m.phase === "dispute");
+      m.phase = "pending";
+      record(s, i, cmd);
+      break;
+    case "return":
+      check(["review", "dispute"].includes(m.phase));
+      m.phase = "closed";
+      delete m.proposal;
+      record(s, i, cmd);
+      break;
+    case "settle": {
+      check(m.phase === "pending" && s.now >= m.until, "STALE");
+      m.result = m.proposal;
+      for (const user of users) {
+        const acc = s.accounts[user],
+          pos = acc.positions[i],
+          amount =
+            pos[0][0] * [1000, 0, 500][m.result] +
+            pos[1][0] * [0, 1000, 500][m.result];
+        acc.realized += amount - pos[0][1] - pos[1][1];
+        acc.cash += amount;
+        m.r -= amount;
+        if (pos[0][0] + pos[1][0])
+          record(s, i, "payout", { u: user, delta: amount, balance: acc.cash });
+        acc.positions[i] = [
+          [0, 0],
+          [0, 0],
+        ];
+      }
+      m.x = 0;
+      changePhase(s, m, "final", "settle");
+      break;
+    }
+    case "advance":
+      check([60, 3600, 86400].includes(v));
+      tick(s, v);
+      break;
+    case "featured":
+      s.featured = i;
+      record(s, i, cmd);
+      break;
+    case "missions":
+    case "auto":
+      s[cmd] = !s[cmd];
+      record(s, i, cmd);
+      break;
+    case "case":
+      s.cases.unshift({ i, u, type: "case" });
+      record(s, i, cmd, { u });
+      break;
+    case "resolve":
+      check(s.cases[v]?.type === "case");
+      s.cases[v].done = true;
+      record(s, i, cmd);
+      break;
+    case "cap":
+      check(
+        [1, 5, 10].includes(v) && !active(s, i).length && m.phase === "open",
+      );
+      m.cap = v;
+      m.epoch++;
+      record(s, i, cmd, { v });
+      break;
+    default:
+      throw Error("INVALID");
+  }
+  audit(s);
+}
+export async function save(site, version, mutate) {
+  if (!navigator.locks) throw Error("LOCK");
+  return navigator.locks.request(key(site), () => {
+    let s = load(site);
+    if (s.version !== version) throw Error("STALE");
+    s = mutate(s) || s;
+    audit(s);
+    s.version = version + 1;
+    localStorage.setItem(key(site), JSON.stringify(s));
+    return s;
+  });
+}

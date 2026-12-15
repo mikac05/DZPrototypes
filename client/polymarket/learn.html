@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>預測市場產品說明中心｜NGSS3 PM-V3 Demo</title>
+    <style>
+      :root {
+        --navy: #102541;
+        --mint: #6af2cf;
+        --blue: #135dc6;
+        --ink: #1b2b40;
+        --sub: #52637a;
+        --line: #d8e1ec;
+        --soft: #f4f8fc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 120px;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font:
+          16px/1.75 "Noto Sans TC",
+          "PingFang TC",
+          "Microsoft JhengHei",
+          system-ui,
+          sans-serif;
+      }
+      .w {
+        width: min(1120px, 100% - 32px);
+        margin: auto;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--navy);
+        color: #fff;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2px 20px;
+        padding: 10px 0 4px;
+      }
+      .top b {
+        font-size: 17px;
+      }
+      nav {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      header a {
+        color: #fff;
+        text-decoration: none;
+        white-space: nowrap;
+        font-size: 14px;
+        padding: 7px 9px;
+        border-radius: 6px;
+      }
+      header a:hover {
+        background: #ffffff1f;
+      }
+      .toc {
+        border-top: 1px solid #ffffff26;
+      }
+      .toc a {
+        color: var(--mint);
+      }
+      :focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      header :focus-visible {
+        outline-color: var(--mint);
+        outline-offset: -3px;
+      }
+      section {
+        padding: 52px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        font-size: clamp(28px, 5vw, 44px);
+        line-height: 1.25;
+        margin: 10px 0 14px;
+        color: var(--navy);
+      }
+      h2 {
+        font-size: clamp(22px, 3vw, 30px);
+        line-height: 1.35;
+        margin: 0 0 8px;
+        color: var(--navy);
+      }
+      h3 {
+        font-size: 18px;
+        margin: 0 0 6px;
+        color: var(--navy);
+      }
+      p {
+        margin: 0 0 14px;
+        max-width: 70ch;
+      }
+      .sub {
+        color: var(--sub);
+      }
+      .tag {
+        display: inline-block;
+        background: var(--mint);
+        color: var(--navy);
+        font-weight: 700;
+        font-size: 13px;
+        padding: 3px 10px;
+        border-radius: 4px;
+      }
+      .btn,
+      button {
+        font: inherit;
+        font-weight: 700;
+        min-height: 44px;
+        padding: 8px 18px;
+        border-radius: 8px;
+        border: 1px solid var(--blue);
+        background: #fff;
+        color: var(--blue);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .pri {
+        background: var(--blue);
+        color: #fff;
+      }
+      button[aria-pressed="true"] {
+        background: var(--navy);
+        border-color: var(--navy);
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .g {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+        margin-top: 22px;
+      }
+      .c {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .c p:last-child {
+        margin: 0;
+      }
+      figure {
+        margin: 24px 0 0;
+        background: var(--soft);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      figure svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      figcaption {
+        color: var(--sub);
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      svg text {
+        font-size: 19px;
+        fill: var(--navy);
+        font-family: inherit;
+      }
+      svg .b {
+        font-weight: 700;
+      }
+      svg .i {
+        fill: #fff;
+      }
+      svg .s {
+        font-size: 16px;
+      }
+      .m {
+        display: none;
+        margin: 0;
+        padding-left: 22px;
+      }
+      .m li {
+        margin-bottom: 10px;
+      }
+      .lab {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        margin-top: 24px;
+      }
+      .lab > div {
+        padding: 24px;
+      }
+      .wal {
+        background: var(--navy);
+        color: #fff;
+      }
+      .wal h3 {
+        color: var(--mint);
+      }
+      dl {
+        margin: 0;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid #ffffff2b;
+      }
+      dd {
+        margin: 0;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .msg {
+        background: var(--soft);
+        border-left: 4px solid var(--blue);
+        padding: 12px 14px;
+        min-height: 82px;
+        margin: 14px 0;
+      }
+      .flow {
+        list-style: none;
+        counter-reset: n;
+        padding: 0;
+        margin: 22px 0 0;
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .flow li {
+        counter-increment: n;
+        border-top: 4px solid var(--blue);
+        background: var(--soft);
+        padding: 14px;
+        border-radius: 0 0 10px 10px;
+      }
+      .flow li:before {
+        content: counter(n);
+        display: block;
+        font-weight: 700;
+        color: var(--blue);
+        font-size: 22px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 16px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      input[type="range"] {
+        width: 100%;
+        height: 44px;
+        accent-color: var(--blue);
+      }
+      .bar {
+        height: 14px;
+        background: #e3ebf4;
+        border-radius: 7px;
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--blue);
+      }
+      .bar .r {
+        background: #7a8ca3;
+      }
+      ol.st {
+        padding-left: 22px;
+        margin: 0;
+      }
+      ol.st li {
+        margin-bottom: 8px;
+      }
+      .idea {
+        border-style: dashed;
+        background: #fbfdff;
+      }
+      footer {
+        padding: 28px 0 44px;
+        color: var(--sub);
+        font-size: 14px;
+      }
+      @media (max-width: 760px) {
+        figure svg {
+          display: none;
+        }
+        .m {
+          display: block;
+        }
+        .lab {
+          grid-template-columns: 1fr;
+        }
+        .flow {
+          grid-template-columns: 1fr 1fr;
+        }
+        section {
+          padding: 38px 0;
+        }
+      }
+      @media (max-width: 420px) {
+        .flow {
+          grid-template-columns: 1fr;
+        }
+        .lab > div {
+          padding: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="w">
+        <div class="top">
+          <b>NGSS3 預測市場說明</b>
+          <nav aria-label="Demo 頁面">
+            <a data-p href="./self.html">玩家端</a
+            ><a data-p href="../../backoffice/polymarket/self.html">管理後台</a
+            ><a data-p href="./ngss3.html?mode=self-v3&amp;category=prediction"
+              >預測分類</a
+            ><a data-p href="./backend.html">工程說明</a>
+          </nav>
+        </div>
+        <nav class="toc" aria-label="本頁章節">
+          <a href="#basic">份額</a><a href="#try">試買</a
+          ><a href="#match">撮合與造市</a><a href="#risk">風險</a
+          ><a href="#free">免費預測</a><a href="#tour">走一輪</a
+          ><a href="#next">延伸構想</a>
+        </nav>
+      </div>
+    </header>
+    <main class="w">
+      <section>
+        <span class="tag">合成資料 Demo，無兌現</span>
+        <h1>第一次接觸預測市場，從一份「是」開始</h1>
+        <p>
+          玩家針對一個會定時公告結果的題目，買進「是」或「否」的份額。價格介於 0
+          到 1 U，可以讀成市場目前估計的機率。
+        </p>
+        <p class="sub">
+          Demo
+          共有三題，全部使用本地合成資料。產品設計只讀取外部議題行情，不送出外部交易，也不依外部資料自動判定勝負。
+        </p>
+        <div class="row">
+          <a class="btn pri" href="#try">試買一次</a
+          ><a class="btn" data-p href="./self.html">開啟玩家端</a>
+        </div>
+      </section>
+
+      <section id="basic">
+        <h2>一份「是」加一份「否」，合計 1 U</h2>
+        <p>
+          甲出 0.60 U 買「是」，乙出 0.40 U 買「否」，兩人湊成一組。公告後，這 1
+          U 依結果分配。
+        </p>
+        <figure>
+          <svg viewBox="0 0 960 310" role="img" aria-labelledby="t1">
+            <title id="t1">
+              甲出 0.60、乙出 0.40 湊成 1 U，再依是、否、無效三種結果分配
+            </title>
+            <defs>
+              <marker
+                id="a"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path d="M0 0 10 5 0 10z" fill="#135dc6" />
+              </marker>
+            </defs>
+            <text x="30" y="30" class="b">買進時</text>
+            <text x="430" y="30" class="b">公告後</text>
+            <rect
+              x="30"
+              y="50"
+              width="200"
+              height="144"
+              rx="8"
+              fill="#135dc6"
+            />
+            <text x="130" y="118" text-anchor="middle" class="b i">甲買是</text>
+            <text x="130" y="146" text-anchor="middle" class="i">0.60 U</text>
+            <rect
+              x="30"
+              y="198"
+              width="200"
+              height="92"
+              rx="8"
+              fill="#6af2cf"
+            />
+            <text x="130" y="240" text-anchor="middle" class="b">乙買否</text>
+            <text x="130" y="267" text-anchor="middle">0.40 U</text>
+            <path
+              d="M245 170H400"
+              stroke="#135dc6"
+              stroke-width="3"
+              marker-end="url(#a)"
+            />
+            <text x="320" y="155" text-anchor="middle" class="b">1 U 鎖定</text>
+            <text x="430" y="86">結果為是</text>
+            <rect
+              x="540"
+              y="50"
+              width="390"
+              height="60"
+              rx="8"
+              fill="#135dc6"
+            />
+            <text x="735" y="87" text-anchor="middle" class="i b">
+              甲收 1 U，乙收 0
+            </text>
+            <text x="430" y="176">結果為否</text>
+            <rect
+              x="540"
+              y="140"
+              width="390"
+              height="60"
+              rx="8"
+              fill="#6af2cf"
+            />
+            <text x="735" y="177" text-anchor="middle" class="b">
+              乙收 1 U，甲收 0
+            </text>
+            <text x="430" y="266">題目無效</text>
+            <rect
+              x="540"
+              y="230"
+              width="193"
+              height="60"
+              rx="8"
+              fill="#135dc6"
+            />
+            <rect
+              x="737"
+              y="230"
+              width="193"
+              height="60"
+              rx="8"
+              fill="#6af2cf"
+            />
+            <text x="636" y="267" text-anchor="middle" class="i b">
+              甲收 0.5
+            </text>
+            <text x="833" y="267" text-anchor="middle" class="b">乙收 0.5</text>
+          </svg>
+          <ol class="m">
+            <li>甲出 0.60 U 買「是」，乙出 0.40 U 買「否」，合計鎖定 1 U。</li>
+            <li>結果為「是」，甲收 1 U。</li>
+            <li>結果為「否」，乙收 1 U。</li>
+            <li>題目無效，兩人各收 0.5 U。</li>
+          </ol>
+          <figcaption>
+            無效時按每份 0.5 U 結算，不退回買入成本。此例中甲少 0.10 U，乙多
+            0.10 U。
+          </figcaption>
+        </figure>
+        <div class="g">
+          <div class="c">
+            <h3>下單單位</h3>
+            <p>10 份起，每 10 份為一手。</p>
+          </div>
+          <div class="c">
+            <h3>限價</h3>
+            <p>你願意接受的最差價格，每份以 0.001 U 為一個刻度。</p>
+          </div>
+          <div class="c">
+            <h3>唯一錢包</h3>
+            <p>
+              沿用 NGSS3
+              原錢包。可用餘額等於總額減去委託保留，賣單則先鎖住份額。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="try">
+        <h2>試買一次，看錢包怎麼變</h2>
+        <p>
+          首題由 0.5 開始，假設沒有其他玩家下單。你以限價 0.60
+          買「是」，份數越多，成交價越高。本例不收費用。
+        </p>
+        <div class="lab">
+          <div>
+            <h3>選擇份數</h3>
+            <div class="row" id="qty">
+              <button data-n="10" aria-pressed="true">10 份</button
+              ><button data-n="50" aria-pressed="false">50 份</button
+              ><button data-n="100" aria-pressed="false">100 份</button>
+            </div>
+            <button class="pri" id="go">送出委託</button>
+            <div class="msg" id="msg" role="status"></div>
+            <h3>模擬初判</h3>
+            <div class="row" id="out">
+              <button data-v="1" data-l="是">是</button
+              ><button data-v="0" data-l="否">否</button
+              ><button data-v=".5" data-l="無效">無效</button>
+            </div>
+            <div class="row">
+              <button id="fin">略過 24 小時異議期</button
+              ><button id="rst">重新開始</button>
+            </div>
+          </div>
+          <div class="wal">
+            <h3>示範錢包</h3>
+            <dl>
+              <div>
+                <dt>總額</dt>
+                <dd id="tot"></dd>
+              </div>
+              <div>
+                <dt>委託保留</dt>
+                <dd id="hold"></dd>
+              </div>
+              <div>
+                <dt>可用</dt>
+                <dd id="av"></dd>
+              </div>
+              <div>
+                <dt>持有「是」</dt>
+                <dd id="sh"></dd>
+              </div>
+              <div>
+                <dt>相對初始</dt>
+                <dd id="pl"></dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section id="match">
+        <h2>委託先集中 3 秒，再一起成交</h2>
+        <p>
+          同一批委託在結束前互不公開。系統比較玩家互撮和造市補量，優先讓最多玩家份額成交。同量選擇造市較少的方案，優價優先，同價依數量分配整手。
+        </p>
+        <figure>
+          <svg viewBox="0 0 960 330" role="img" aria-labelledby="t2">
+            <title id="t2">
+              玩家委託進入三秒密封批次，比較玩家互撮及造市補量，餘量撤回或掛單五分鐘
+            </title>
+            <g
+              fill="none"
+              stroke="#135dc6"
+              stroke-width="3"
+              marker-end="url(#a)"
+            >
+              <path d="M180 165H222" />
+              <path d="M390 145 442 95" />
+              <path d="M545 125V208" />
+              <path d="M650 80H732" />
+              <path d="M650 235 732 120" />
+              <path d="M650 260H732" />
+            </g>
+            <rect
+              x="20"
+              y="115"
+              width="160"
+              height="100"
+              rx="10"
+              fill="#fff"
+              stroke="#135dc6"
+              stroke-width="2"
+            />
+            <text x="100" y="158" text-anchor="middle" class="b">玩家委託</text>
+            <text x="100" y="186" text-anchor="middle" class="s">
+              買進或賣出
+            </text>
+            <rect
+              x="230"
+              y="115"
+              width="160"
+              height="100"
+              rx="10"
+              fill="#102541"
+            />
+            <text x="310" y="158" text-anchor="middle" class="b i">
+              密封批次
+            </text>
+            <text x="310" y="186" text-anchor="middle" class="s i">
+              收單 3 秒
+            </text>
+            <rect
+              x="450"
+              y="35"
+              width="200"
+              height="90"
+              rx="10"
+              fill="#135dc6"
+            />
+            <text x="550" y="74" text-anchor="middle" class="b i">
+              1　玩家互撮
+            </text>
+            <text x="550" y="102" text-anchor="middle" class="s i">
+              優價先成交
+            </text>
+            <text x="560" y="174" class="s">仍有缺口</text>
+            <rect
+              x="450"
+              y="215"
+              width="200"
+              height="90"
+              rx="10"
+              fill="#6af2cf"
+            />
+            <text x="550" y="254" text-anchor="middle" class="b">
+              2　造市池補量
+            </text>
+            <text x="550" y="282" text-anchor="middle" class="s">
+              單批上限 100 份
+            </text>
+            <rect
+              x="740"
+              y="35"
+              width="200"
+              height="90"
+              rx="10"
+              fill="#fff"
+              stroke="#102541"
+              stroke-width="2"
+            />
+            <text x="840" y="74" text-anchor="middle" class="b">成交</text>
+            <text x="840" y="102" text-anchor="middle" class="s">
+              可能只成交一部分
+            </text>
+            <rect
+              x="740"
+              y="215"
+              width="200"
+              height="90"
+              rx="10"
+              fill="#fff"
+              stroke="#102541"
+              stroke-width="2"
+              stroke-dasharray="7 5"
+            />
+            <text x="840" y="254" text-anchor="middle" class="b">
+              未成交份數
+            </text>
+            <text x="840" y="282" text-anchor="middle" class="s">
+              撤回或掛 5 分鐘
+            </text>
+          </svg>
+          <ol class="m">
+            <li>玩家送出委託，進入本站 3 秒密封批次。</li>
+            <li>玩家可以互相撮合，價格較優者優先。</li>
+            <li>仍有缺口時，造市池補量，單批上限 100 份。</li>
+            <li>未成交份數依設定撤回，或掛單 5 分鐘。</li>
+          </ol>
+          <figcaption>同價委託依數量比例分配，分配單位為一整手。</figcaption>
+        </figure>
+        <div class="g">
+          <div class="c">
+            <h3>造市池如何定價</h3>
+            <p>
+              採用 LMSR 公式，深度參數 b 固定為
+              1000。造市池淨賣出「是」，「是」的價格就上升，「否」同步下降。
+            </p>
+          </div>
+          <div class="c">
+            <h3>站方承擔多少</h3>
+            <p>
+              首題由站方另鎖 693.15 U，對應模型從 0.5
+              開始時的理論最大損失。淨倉上限為 500 份。
+            </p>
+          </div>
+        </div>
+        <h3 style="margin-top: 28px">
+          案例　造市池賣出 100 份「是」，每份 0.525 U
+        </h3>
+        <table>
+          <thead>
+            <tr>
+              <th>結果</th>
+              <th>收入</th>
+              <th>支付</th>
+              <th>造市池損益</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>是</td>
+              <td>52.50</td>
+              <td>100.00</td>
+              <td>−47.50 U</td>
+            </tr>
+            <tr>
+              <td>否</td>
+              <td>52.50</td>
+              <td>0.00</td>
+              <td>+52.50 U</td>
+            </tr>
+            <tr>
+              <td>無效</td>
+              <td>52.50</td>
+              <td>50.00</td>
+              <td>+2.50 U</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="risk">
+        <h2>行情異常時，先停下來</h2>
+        <p>外部價格突然跳動或更新延遲時，該盤全面暫停。</p>
+        <ol class="flow">
+          <li>
+            <h3>偵測異常</h3>
+            外盤跳價或行情延遲。
+          </li>
+          <li>
+            <h3>全盤暫停</h3>
+            停止成交，撤回剩餘委託並釋放保留。
+          </li>
+          <li>
+            <h3>復盤首批</h3>
+            只允許玩家互撮，造市池不參與。
+          </li>
+          <li>
+            <h3>檢查偏離</h3>
+            行情與模型差距在範圍內，才恢復造市。
+          </li>
+        </ol>
+        <div class="g">
+          <div class="c">
+            <h3>連續單邊買入</h3>
+            <p>
+              兩批同方向都吃滿 100
+              份，會觸發暫停。這能限制造市池在短時間內累積單邊部位。
+            </p>
+          </div>
+          <div class="c">
+            <h3>想賣卻賣不掉</h3>
+            <p>
+              你持有 100 份，但買方和造市額度只夠接 30 份，其餘 70
+              份可能留到終局。深度不足時不保證能退出。
+            </p>
+          </div>
+          <div class="c">
+            <h3>買對方向也要看成本</h3>
+            <p>以 0.90 買「是」，答對每份賺 0.10 U，答錯每份損失 0.90 U。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="free">
+        <h2>免費預測，練習表達信心</h2>
+        <p>
+          填入你認為結果為「是」的機率，送出後鎖定答案。預測與交易完全分離，不動用錢包。
+        </p>
+        <div class="g">
+          <div class="c">
+            <label for="q"
+              ><b>我認為「是」的機率為 <span id="qv"></span></b></label
+            ><input type="range" id="q" min="0" max="100" value="70" />
+            <div>結果為是，得 <b id="s1"></b> 分</div>
+            <div class="bar"><i id="b1"></i></div>
+            <div>結果為否，得 <b id="s0"></b> 分</div>
+            <div class="bar"><i id="b0"></i></div>
+            <div>開盤參考 0.50，得 75 分</div>
+            <div class="bar"><i class="r" style="width: 75%"></i></div>
+          </div>
+          <div class="c">
+            <h3>計分方式</h3>
+            <p>得分 = 100 × (1 − (q − y)²)</p>
+            <p>
+              q 是你填的機率。結果為「是」時 y 為 1，為「否」時 y 為
+              0。信心越高，答錯時扣分越多。
+            </p>
+            <p>
+              得分會與凍結的開盤參考比較。雙帳對決讓兩個示範帳號比同一題，徽章只作紀錄，兩者都沒有經濟價值。無效題不計分。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tour">
+        <h2>從玩家到管理端，走完一輪</h2>
+        <div class="g">
+          <div class="c">
+            <h3>玩家端</h3>
+            <ol class="st">
+              <li>選一題，閱讀判定條件與公告時間。</li>
+              <li>送出一次免費預測。</li>
+              <li>以限價 0.60 買 10 份「是」。</li>
+              <li>等待 3 秒批次，核對成交價與釋放金額。</li>
+              <li>查看持倉，再試著賣出一手。</li>
+            </ol>
+            <div class="row">
+              <a class="btn pri" data-p href="./self.html">前往玩家端</a>
+            </div>
+          </div>
+          <div class="c">
+            <h3>管理端</h3>
+            <ol class="st">
+              <li>找到同一題，查看成交與造市部位。</li>
+              <li>對照風險額度與暫停狀態。</li>
+              <li>依公告內容提出初判。</li>
+              <li>經過 24 小時異議期，再確認終局。</li>
+              <li>回到玩家端核對錢包。</li>
+            </ol>
+            <div class="row">
+              <a
+                class="btn pri"
+                data-p
+                href="../../backoffice/polymarket/self.html"
+                >前往管理後台</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="next">
+        <span class="tag">尚未納入本 Demo</span>
+        <h2 style="margin-top: 10px">延伸構想</h2>
+        <p>以下項目僅供產品討論，均不含真實獎勵。</p>
+        <div class="g">
+          <div class="c idea">
+            <h3>預測回顧</h3>
+            <p>整理長期信心與實際結果的差距，協助玩家校準判斷。</p>
+          </div>
+          <div class="c idea">
+            <h3>主題賽季</h3>
+            <p>以同一組題目累計免費預測得分。</p>
+          </div>
+          <div class="c idea">
+            <h3>情境重播</h3>
+            <p>重播跳價與暫停過程，供營運人員練習。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="w">
+      本頁說明 PM-V3 合成 Demo
+      的設計規則。所有餘額、行情與結果均為示範資料。技術細節請見<a
+        data-p
+        href="./backend.html"
+        >工程說明</a
+      >。
+    </footer>
+    <script>
+      (() => {
+        const $ = (i) => document.getElementById(i),
+          qs = new URLSearchParams(location.search);
+        document.querySelectorAll("a[data-p]").forEach((a) => {
+          const [path, q = ""] = a.getAttribute("href").split("?"),
+            p = new URLSearchParams(q);
+          ["site", "user", "lang"].forEach((k) => {
+            const v = qs.get(k);
+            if (v && /^[\w-]{1,40}$/.test(v)) p.set(k, v);
+          });
+          const s = p.toString();
+          a.setAttribute("href", path + (s ? "?" + s : ""));
+        });
+        const price = { 10: 0.503, 50: 0.513, 100: 0.525 },
+          f = (x) => x.toFixed(2) + " U";
+        const Q = [...$("qty").children],
+          O = [...$("out").children];
+        let n = 10,
+          step,
+          total,
+          hold,
+          shares,
+          pick,
+          timer;
+        function draw(t) {
+          $("tot").textContent = f(total);
+          $("hold").textContent = f(hold);
+          $("av").textContent = f(total - hold);
+          $("sh").textContent = shares + " 份";
+          const d = total - 1000;
+          $("pl").textContent =
+            step === 4 ? (d < 0 ? "−" : "+") + f(Math.abs(d)) : "待結算";
+          Q.forEach((b) => {
+            b.disabled = step > 0;
+            b.setAttribute("aria-pressed", +b.dataset.n === n);
+          });
+          O.forEach((b) => {
+            b.disabled = step !== 2 && step !== 3;
+            b.setAttribute("aria-pressed", b === pick);
+          });
+          $("go").disabled = step > 0;
+          $("fin").disabled = step !== 3;
+          $("msg").textContent = t;
+        }
+        const intro = () =>
+          `買 ${n} 份，限價 0.60，送出後會先保留 ${f(n * 0.6)}。`;
+        function reset() {
+          clearTimeout(timer);
+          step = 0;
+          total = 1000;
+          hold = 0;
+          shares = 0;
+          pick = null;
+          draw(intro());
+        }
+        Q.forEach(
+          (b) =>
+            (b.onclick = () => {
+              n = +b.dataset.n;
+              draw(intro());
+            }),
+        );
+        $("go").onclick = () => {
+          step = 1;
+          hold = n * 0.6;
+          draw(`已保留 ${f(hold)}，等待 3 秒密封批次。`);
+          timer = setTimeout(() => {
+            const c = n * price[n],
+              r = hold - c;
+            step = 2;
+            total -= c;
+            hold = 0;
+            shares = n;
+            draw(
+              `${n} 份以 ${price[n].toFixed(3)} 成交，支付 ${f(c)}，釋放差額 ${f(r)}。接著選擇初判結果。`,
+            );
+          }, 3000);
+        };
+        O.forEach(
+          (b) =>
+            (b.onclick = () => {
+              pick = b;
+              step = 3;
+              draw(
+                `初判為「${b.dataset.l}」，進入 24 小時異議期。錢包尚未變動。`,
+              );
+            }),
+        );
+        $("fin").onclick = () => {
+          const g = shares * pick.dataset.v;
+          total += g;
+          step = 4;
+          draw(`終局為「${pick.dataset.l}」，${shares} 份共收回 ${f(g)}。`);
+          shares = 0;
+          $("sh").textContent = "0 份";
+        };
+        $("rst").onclick = reset;
+        reset();
+        function score() {
+          const q = $("q").value / 100;
+          $("qv").textContent = q.toFixed(2);
+          [1, 0].forEach((y) => {
+            const s = 100 * (1 - (q - y) ** 2);
+            $("s" + y).textContent = s.toFixed(1);
+            $("b" + y).style.width = s + "%";
+          });
+        }
+        $("q").oninput = score;
+        score();
+      })();
+    </script>
+  </body>
+</html>
