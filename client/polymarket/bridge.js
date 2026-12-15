@@ -2,6 +2,14 @@ import { localePicker, readLocale, saveLocale } from "./locale.js";
 const host = document.querySelector("body[data-pm-in-host] #app");
 const rootCard = document.querySelector("#pm-index-card");
 if (host) {
+    if (document.body.dataset.theme === "IN" && !document.getElementById('v2-in')) {
+        const entry = document.createElement('a');
+        entry.id = 'v2-in';
+        entry.href = '../polymarket/route.html?from=in&lang=' + readLocale(new URL(location.href));
+        entry.textContent = 'NGSS3 · PM-V2';
+        entry.style.cssText = 'display:block;text-align:center;padding:14px;color:#ffcf70;background:#101e35';
+        document.body.append(entry);
+    }
     document.body.toggleAttribute("data-pm-standalone", window === window.top);
     const reconcile = async () => {
         if (document.body.dataset.theme !== "IN" || !host.querySelector(".games"))
@@ -19,7 +27,7 @@ if (host) {
 if (rootCard) {
     const url = new URL(location.href);
     let locale = readLocale(url);
-    const link = rootCard.querySelector("a");
+    const link = rootCard.querySelector("a:has(h3)");
     const direct = rootCard.querySelector("[data-pm-direct]");
     const picker = localePicker(next => {
         locale = next;
@@ -45,7 +53,7 @@ if (rootCard) {
             link.querySelector("p").textContent = "瀏覽遊戲，進入預測市場。";
             direct.textContent = "進入預測市場";
         }
-        for (const entry of [link, direct, scenes, native]) {
+        for (const entry of [link, direct, scenes, native, ...rootCard.querySelectorAll("a[href*=route-v2]")]) {
             const href = new URL(entry.href);
             href.searchParams.set("lang", locale);
             entry.href = href.href;

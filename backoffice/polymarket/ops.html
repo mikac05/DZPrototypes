@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    值班工作台 · PM-V2
+  </title>
+  <link rel="stylesheet" href="../../client/polymarket/route.css" /><style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f6fa;
+      --panel: white;
+      --ink: #172745;
+      --accent: #075ac4;
+      --on: white;
+      --line: #dce3ef;
+      --muted: #526580;
+    }
+    body {
+      min-width: 1180px;
+      font-size: 14px;
+      padding-left: 210px;
+    }
+    aside {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 210px;
+      overflow: auto;
+      background: #12233d;
+      color: white;
+      padding: 18px 12px;
+    }
+    aside button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      min-height: 38px;
+    }
+    aside strong {
+      color: white;
+    }
+    aside small {
+      display: block;
+      color: #91b2dd;
+      margin: 12px;
+    }
+    header,
+    main {
+      width: 96%;
+      padding: 14px 0;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    textarea {
+      width: 100%;
+    }
+    .hero {
+      background: white;
+    }
+    .panel,
+    .card {
+      border-radius: 10px;
+    }
+    td:last-child {
+      max-width: 440px;
+    }
+    td button {
+      margin: 2px;
+    }
+    .metric {
+      display: block;
+    }
+  </style>
+  <aside></aside>
+  <header></header>
+  <main></main>
+  <dialog></dialog>
+  <output role="status"></output>
+  <script type="module" src="../../client/polymarket/components/ops/app.js"></script>
+</html>
