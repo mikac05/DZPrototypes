@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PM-V3 · 後端交付</title>
+    <link rel="stylesheet" href="self.css" />
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <b>NGSS3　/　PM-V3</b><a href="learn.html">回說明中心 ↗</a>
+      </div>
+    </header>
+    <main class="guide">
+      <p class="eyebrow">Engineering · Proposed contracts</p>
+      <h1>後端需要交付什麼？</h1>
+      <p>
+        沿用會員、站點、權限與原錢包。以下是建議契約。Demo
+        全部在瀏覽器模擬，尚未串接正式服務。外部只讀議題和行情，不送單、不取勝負、不轉帳。
+      </p>
+      <section>
+        <h2>沿用並確認</h2>
+        <p>
+          身分與站別由伺服器授權。每站每資產共用可用額。對照現有錢包的保留、消耗、釋放、分錄、沖正與查單。缺少的動作要補齊。彩金、打碼、有效投注、VIP、返佣與精度未核定前，不把模擬成交送入正式統計。
+        </p>
+        <div class="hint">
+          1000 U → 限價 0.60 × 100 份保留 60 → 成交 0.525 × 100 扣 52.50、釋放
+          7.50 → 可用 947.50。無效派 50 後為 997.50。
+        </div>
+      </section>
+      <section>
+        <h2>自建介面與必要回傳</h2>
+        <p>
+          每筆帶站別、資產、追蹤碼、資料時間和版本。寫入帶冪等鍵，同鍵異參拒絕。查詢按角色與會員隔離。
+        </p>
+        <div class="line">
+          <b>GET /markets/{id} · /book · /history</b
+          ><br />契約版、來源與方向、判定證據規則、停售
+          UTC、外盤時間／狀態、本站成交、造市階梯、價格帶、停盤原因與序號。
+        </div>
+        <div class="line">
+          <b>POST /previews · /orders · /orders/{id}/cancel</b
+          ><br />方向、買賣、整手、限價、期限 →
+          預估量價、最差扣款、可售深度、勝敗／無效分配。收單回保留識別、委託號與狀態。撤銷只釋放未成部分。
+        </div>
+        <div class="line">
+          <b>GET /orders/by-client-id/{id} · /fills · /positions · /ledger</b
+          ><br />批次、逐筆成交、撤餘原因、成本、可售、已實現損益、帳變前後額與保留。未知先查原單，不自動重送。
+        </div>
+        <div class="line">
+          <b>POST /ops/halt · /resume · /proposals · /reviews · /appeals</b
+          ><br />停盤版本與撤單明細、證據快照、雙人覆核、異議期限、結果、每人應付與實付、差額案號。按站／盤／終局版／持有人／資產唯一派付。
+        </div>
+        <div class="line">
+          <b>PUT /predictions/{id} · GET /recaps · /ops/risk</b
+          ><br />鎖答與開盤基準、比分、徽章。風控另回庫存、準備金、三結果損益、雙邊退出量與異常。免費玩法只能訂閱母題終局，不能改帳或改判。
+        </div>
+      </section>
+      <section>
+        <h2>撮合與帳務底線</h2>
+        <p>
+          10 份一手、價格千分位、金額整數分。每盤有序寫入，每 3
+          秒封批。比較玩家互撮和固定深度 LMSR
+          補量候選，限價優先、同價按量分配。控管單批量、累積淨倉、最壞負債及外價異常。保留與提款互斥，成交、扣款、持倉、釋放與事件匣一致提交。
+        </p>
+        <p>
+          每批核對玩家淨付款 R 與是、否未平倉 Y、N。最壞缺口 max(Y,N) − R
+          不得超過站方另鎖準備金。帳差或快照缺口就停寫，逐筆重放，已派不可重派。
+        </p>
+        <p>
+          正式上線前另驗資料權利、准入與責任限制、風險群組、實際併發、監控、復原與跨站隔離。公開頁的角色切換沒有授權效力。
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
