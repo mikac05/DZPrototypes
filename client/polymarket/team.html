@@ -1,0 +1,1519 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PM-V3 團隊手冊</title>
+    <style>
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 68px;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        color: #1b2b42;
+        font:
+          16px/1.75 "Noto Sans TC",
+          "PingFang TC",
+          "Microsoft JhengHei",
+          system-ui,
+          sans-serif;
+      }
+      .tm-w {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      .tm-head {
+        background: #102541;
+        color: #fff;
+        padding: 22px 0 52px;
+      }
+      .tm-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 22px;
+        font-size: 14px;
+      }
+      .tm-links a {
+        color: #d5e2f3;
+        padding: 8px 0;
+      }
+      .tm-kick {
+        color: #6af2cf;
+        font-size: 14px;
+        margin: 44px 0 8px;
+      }
+      .tm-head h1 {
+        font-size: clamp(30px, 5.4vw, 54px);
+        line-height: 1.25;
+        margin: 0 0 18px;
+        max-width: 17em;
+      }
+      .tm-lead {
+        max-width: 44em;
+        color: #d5e2f3;
+        margin: 0;
+      }
+      .tm-facts {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+        margin: 38px 0 0;
+      }
+      .tm-facts div {
+        border-top: 2px solid #6af2cf;
+        padding-top: 12px;
+      }
+      .tm-facts dt {
+        font-size: 14px;
+        color: #b9cbe2;
+      }
+      .tm-facts dd {
+        margin: 2px 0 0;
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1.5;
+      }
+      .tm-toc {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #fff;
+        border-bottom: 1px solid #d6dfeb;
+      }
+      .tm-toc .tm-w {
+        display: flex;
+        gap: 24px;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      .tm-toc a {
+        color: #102541;
+        text-decoration: none;
+        padding: 13px 0;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .tm a:hover {
+        text-decoration: underline;
+      }
+      .tm a:focus-visible {
+        outline: 3px solid #6af2cf;
+        outline-offset: 3px;
+        box-shadow: 0 0 0 3px #102541;
+      }
+      .tm-sec {
+        padding: 64px 0;
+        border-bottom: 1px solid #d6dfeb;
+      }
+      .tm-sec h2 {
+        font-size: clamp(24px, 3.4vw, 36px);
+        line-height: 1.35;
+        margin: 0 0 14px;
+        color: #102541;
+        max-width: 22em;
+      }
+      .tm-sec h3 {
+        font-size: 20px;
+        line-height: 1.45;
+        margin: 38px 0 8px;
+        color: #102541;
+      }
+      .tm-p {
+        max-width: 45em;
+        margin: 0 0 16px;
+      }
+      .tm-fig {
+        margin: 30px 0 12px;
+      }
+      .tm-fig svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .tm-fig figcaption {
+        font-size: 14px;
+        color: #4c5f79;
+        margin-top: 10px;
+      }
+      .tm-s {
+        display: none !important;
+      }
+      .tm-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 18px 0;
+        font-size: 15px;
+      }
+      .tm-tbl th,
+      .tm-tbl td {
+        text-align: left;
+        vertical-align: top;
+        padding: 14px 16px 14px 0;
+        border-bottom: 1px solid #d6dfeb;
+      }
+      .tm-tbl thead th {
+        color: #4c5f79;
+        font-size: 14px;
+        border-bottom: 2px solid #102541;
+      }
+      .tm-tbl tbody th {
+        width: 21%;
+        color: #102541;
+      }
+      .tm-ex {
+        background: #edf4fd;
+        padding: 20px 24px;
+        margin: 24px 0;
+      }
+      .tm-ex p {
+        margin: 0 0 10px;
+        max-width: 48em;
+      }
+      .tm-ex p:last-child {
+        margin: 0;
+      }
+      .tm-two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 44px;
+      }
+      .tm-steps {
+        padding-left: 1.4em;
+        margin: 12px 0;
+        max-width: 46em;
+      }
+      .tm-steps li {
+        margin-bottom: 9px;
+        padding-left: 4px;
+      }
+      .tm-roles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        list-style: none;
+        padding: 14px 0;
+        margin: 20px 0;
+        border-block: 1px solid #d6dfeb;
+        font-size: 14px;
+      }
+      .tm-roles b,
+      .tm-a {
+        color: #135dc6;
+        font-weight: 700;
+      }
+      .tm-phase {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 24px;
+        padding: 22px 0;
+        border-bottom: 1px solid #d6dfeb;
+      }
+      .tm-phase h3 {
+        margin: 0;
+      }
+      .tm-phase ul {
+        margin: 0;
+        padding-left: 1.2em;
+      }
+      .tm-phase li {
+        margin-bottom: 7px;
+      }
+      .tm-note {
+        display: inline-block;
+        background: #6af2cf;
+        color: #102541;
+        font-weight: 700;
+        font-size: 14px;
+        padding: 3px 10px;
+        margin: 0 0 14px;
+      }
+      .tm-foot {
+        background: #102541;
+        color: #d5e2f3;
+        padding: 46px 0;
+      }
+      .tm-foot h2 {
+        color: #fff;
+        font-size: 24px;
+        margin: 0 0 12px;
+      }
+      @media (max-width: 760px) {
+        .tm-facts,
+        .tm-two {
+          grid-template-columns: 1fr;
+        }
+        .tm-facts {
+          gap: 16px;
+        }
+        .tm-sec {
+          padding: 46px 0;
+        }
+        .tm-l {
+          display: none !important;
+        }
+        .tm-fig .tm-s {
+          display: block !important;
+          max-width: 420px;
+          margin: auto;
+        }
+        .tm-phase {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .tm-tbl thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        .tm-tbl,
+        .tm-tbl tbody,
+        .tm-tbl tr,
+        .tm-tbl th,
+        .tm-tbl td {
+          display: block;
+        }
+        .tm-tbl tbody th {
+          width: auto;
+          border: 0;
+          padding: 16px 0 2px;
+          font-size: 17px;
+        }
+        .tm-tbl td {
+          border: 0;
+          padding: 5px 0;
+        }
+        .tm-tbl tr {
+          border-bottom: 1px solid #d6dfeb;
+          padding-bottom: 12px;
+        }
+        .tm-tbl td::before {
+          content: attr(data-th);
+          display: block;
+          font-size: 13px;
+          color: #4c5f79;
+        }
+        .tm-ex {
+          padding: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+    <style>
+      .tm * {
+        box-sizing: border-box;
+      }
+      .pm-box,
+      .pm-note {
+        background: #f2f7fb;
+        border: 1px solid #d6e3ef;
+        border-radius: 18px;
+        margin: 22px 0;
+        padding: clamp(14px, 3vw, 30px);
+        color: #152f4e;
+        scroll-margin-top: 125px;
+      }
+      .pm-box h3 {
+        font-size: clamp(20px, 3vw, 25px);
+        margin: 12px 0;
+        line-height: 1.4;
+      }
+      .pm-box p,
+      .pm-note p {
+        margin: 12px 0;
+        line-height: 1.8;
+      }
+      .pm-kicker {
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        color: #00685b;
+        font-weight: 750;
+      }
+      .pm-flex {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin: 16px 0;
+      }
+      .pm-box button {
+        font: inherit;
+        font-size: 15px;
+        font-weight: 650;
+        border: 1px solid #aec4da;
+        background: white;
+        color: #124778;
+        padding: 9px 13px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .pm-box button[aria-pressed="true"],
+      .pm-box button:hover {
+        background: #135dc6;
+        color: white;
+      }
+      .pm-cols,
+      .pm-grid,
+      .pm-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin: 18px 0;
+      }
+      .pm-cols strong {
+        float: right;
+      }
+      .pm-box input {
+        display: block;
+        width: 100%;
+        accent-color: #087967;
+        min-height: 30px;
+        cursor: pointer;
+      }
+      .pm-metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .pm-metrics.outcomes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .pm-metrics div,
+      .pm-grid article {
+        background: white;
+        padding: 15px;
+        border-radius: 12px;
+        overflow-wrap: anywhere;
+      }
+      .pm-metrics strong {
+        display: block;
+        font-size: clamp(17px, 2vw, 22px);
+        color: #123a66;
+        font-variant-numeric: tabular-nums;
+      }
+      .pm-box small {
+        font-size: 14px;
+        line-height: 1.65;
+        color: #495f74;
+      }
+      .pm-grid b {
+        color: #135399;
+        font-size: 17px;
+      }
+      .pm-call {
+        background: #d6f6ef;
+        padding: 14px;
+        border-radius: 10px;
+        color: #12493f;
+      }
+      .pm-box details {
+        background: white;
+        border-radius: 10px;
+        margin-top: 10px;
+        padding: 12px 16px;
+      }
+      .pm-box summary,
+      .pm-note summary {
+        font-weight: 700;
+        cursor: pointer;
+        line-height: 1.65;
+        color: #123a66;
+      }
+      @media (max-width: 760px) {
+        .pm-grid,
+        .pm-cols,
+        .pm-metrics.outcomes {
+          grid-template-columns: 1fr;
+        }
+        .pm-metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .pm-metrics div {
+          padding: 10px;
+        }
+        .pm-metrics.outcomes div {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+        }
+      }
+      @media (max-width: 405px) {
+        .pm-metrics {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        .pm-grid,
+        .pm-box,
+        .pm-metrics {
+          break-inside: auto;
+        }
+        .pm-grid article,
+        .pm-box details {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body class="tm">
+    <header class="tm-head">
+      <div class="tm-w">
+        <nav class="tm-links" aria-label="相關頁面">
+          <a href="./learn.html">玩家說明</a><a href="./self.html">玩家頁面</a
+          ><a href="../../backoffice/polymarket/self.html">營運後台</a
+          ><a href="./backend.html">後端文件</a>
+        </nav>
+        <p class="tm-kick">
+          PM-V3 團隊手冊，供產品、設計、開發、財務與營運使用
+        </p>
+        <h1>自營預測市場的設計理由與經營方式</h1>
+        <p class="tm-lead">
+          站方自己開題、撮合、裁定並承擔有限的造市風險。外部市場只供我們找議題和看行情。本頁的題目、價格、會員與金額都是合成資料。
+        </p>
+        <dl class="tm-facts">
+          <div>
+            <dt>外部資料規劃</dt>
+            <dd>只讀，不送單</dd>
+          </div>
+          <div>
+            <dt>成交節奏</dt>
+            <dd>每 3 秒一批</dd>
+          </div>
+          <div>
+            <dt>造市淨倉上限</dt>
+            <dd>500 份</dd>
+          </div>
+          <div>
+            <dt>初判異議期</dt>
+            <dd>24 小時</dd>
+          </div>
+        </dl>
+      </div>
+    </header>
+    <nav class="tm-toc" aria-label="本頁章節">
+      <div class="tm-w">
+        <a href="#why">決策</a><a href="#maker">造市與資金</a
+        ><a href="#lab">損益試算</a><a href="#ops">日常營運</a
+        ><a href="#incidents">風控演練</a><a href="#campaign">造勢與活動</a
+        ><a href="#acceptance">開發驗收</a>
+      </div>
+    </nav>
+    <main>
+      <section class="tm-sec" id="why">
+        <div class="tm-w">
+          <h2>外部資訊進得來，資金和裁定留在站內</h2>
+          <p class="tm-p">
+            外部行情能告訴我們大家在關心什麼，也能提醒造市人員站內價格可能落後。它不會替我們成交，也不會替我們判定輸贏。我們不在外部對沖，所以站內造市部位的盈虧由站方承擔，必須先設上限。
+          </p>
+          <figure class="tm-fig">
+            <svg
+              class="tm-l"
+              viewBox="0 0 1080 440"
+              role="img"
+              aria-labelledby="fl-t fl-d"
+              font-family="inherit"
+              text-anchor="middle"
+            >
+              <title id="fl-t">自營資料與資金流</title>
+              <desc id="fl-d">
+                外部議題與行情單向進入站內題目審核。原錢包與造市預算在站內批次撮合，成交寫入帳本，人工裁定後由帳本派回原錢包。
+              </desc>
+              <defs>
+                <marker
+                  id="lb"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 10 5 0 10z" fill="#135dc6" />
+                </marker>
+                <marker
+                  id="lg"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 10 5 0 10z" fill="#0b8f70" />
+                </marker>
+              </defs>
+              <rect x="10" y="20" width="240" height="410" fill="#f3f6fa" />
+              <rect
+                x="300"
+                y="20"
+                width="770"
+                height="410"
+                fill="#fff"
+                stroke="#102541"
+                stroke-width="2"
+              />
+              <g font-size="15" font-weight="700" fill="#102541">
+                <text x="130" y="50">站外，唯讀</text>
+                <text x="685" y="50">站內，資金與責任邊界</text>
+              </g>
+              <g
+                fill="none"
+                stroke="#135dc6"
+                stroke-width="2.5"
+                stroke-dasharray="7 5"
+                marker-end="url(#lb)"
+              >
+                <path d="M230 125H330" />
+                <path d="M510 125H685V170" />
+                <path d="M940 165V280" />
+              </g>
+              <g
+                fill="none"
+                stroke="#0b8f70"
+                stroke-width="3"
+                marker-end="url(#lg)"
+              >
+                <path d="M510 310H550V225H590" marker-start="url(#lg)" />
+                <path d="M685 310V260" marker-start="url(#lg)" />
+                <path d="M780 215H815V320H850" />
+                <path d="M940 360V410H420V360" />
+              </g>
+              <g fill="#fff" stroke="#102541" stroke-width="1.5">
+                <rect x="30" y="85" width="200" height="80" />
+                <rect x="330" y="85" width="180" height="80" />
+                <rect x="850" y="85" width="180" height="80" />
+                <rect x="330" y="280" width="180" height="80" />
+                <rect x="850" y="280" width="180" height="80" />
+              </g>
+              <rect x="590" y="170" width="190" height="90" fill="#102541" />
+              <rect x="590" y="310" width="190" height="80" fill="#6af2cf" />
+              <g font-size="17" font-weight="700" fill="#102541">
+                <text x="130" y="120">議題與行情</text>
+                <text x="420" y="120">題目審核</text>
+                <text x="940" y="120">公平裁定</text>
+                <text x="420" y="315">玩家原錢包</text>
+                <text x="940" y="315">帳本與派彩</text>
+                <text x="685" y="345">造市預算</text>
+                <text x="685" y="210" fill="#fff">3 秒批次撮合</text>
+              </g>
+              <g font-size="14" fill="#41536c">
+                <text x="130" y="145">Demo 使用合成資料</text>
+                <text x="420" y="145">契約與版位</text>
+                <text x="940" y="145">依契約證據人工判定</text>
+                <text x="420" y="340">先保留，再成交</text>
+                <text x="940" y="340">逐筆可對帳</text>
+                <text x="685" y="370" fill="#102541">每題設損失邊界</text>
+                <text x="685" y="235" fill="#d5e2f3">同批統一價</text>
+              </g>
+              <g font-size="16" fill="#a32634" font-weight="700">
+                <text x="130" y="265">不送外部委託</text>
+                <text x="130" y="300">不做外部對沖</text>
+                <text x="130" y="335">不取外盤結果</text>
+              </g>
+            </svg>
+            <svg
+              class="tm-s"
+              viewBox="0 0 320 690"
+              role="img"
+              aria-labelledby="fs-t fs-d"
+              font-family="inherit"
+              text-anchor="middle"
+            >
+              <title id="fs-t">自營資料與資金流，手機版</title>
+              <desc id="fs-d">
+                外部資訊單向進入題目審核。原錢包和造市預算進入撮合，經帳本與裁定後派回原錢包。
+              </desc>
+              <defs>
+                <marker
+                  id="sb"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 10 5 0 10z" fill="#135dc6" />
+                </marker>
+                <marker
+                  id="sg"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0 0 10 5 0 10z" fill="#0b8f70" />
+                </marker>
+              </defs>
+              <rect width="320" height="138" fill="#f3f6fa" />
+              <rect
+                x="1"
+                y="172"
+                width="318"
+                height="516"
+                fill="#fff"
+                stroke="#102541"
+                stroke-width="2"
+              />
+              <g
+                fill="none"
+                stroke="#135dc6"
+                stroke-width="2.5"
+                stroke-dasharray="6 4"
+                marker-end="url(#sb)"
+              >
+                <path d="M160 90V210" />
+                <path d="M160 266V390" />
+                <path d="M234 590H210" />
+              </g>
+              <g
+                fill="none"
+                stroke="#0b8f70"
+                stroke-width="3"
+                marker-end="url(#sg)"
+              >
+                <path d="M80 360V390" marker-start="url(#sg)" />
+                <path d="M240 360V390" marker-start="url(#sg)" />
+                <path d="M115 455V555" />
+                <path d="M35 590H14V330H20" />
+              </g>
+              <g fill="#fff" stroke="#102541" stroke-width="1.5">
+                <rect x="60" y="34" width="200" height="56" />
+                <rect x="60" y="210" width="200" height="56" />
+                <rect x="20" y="300" width="128" height="60" />
+                <rect x="35" y="555" width="175" height="70" />
+                <rect x="234" y="555" width="74" height="70" />
+              </g>
+              <rect x="172" y="300" width="128" height="60" fill="#6af2cf" />
+              <rect x="35" y="390" width="250" height="65" fill="#102541" />
+              <g font-size="15" font-weight="700" fill="#102541">
+                <text x="160" y="23">站外，唯讀</text>
+                <text x="160" y="58">議題與行情</text>
+                <text
+                  x="160"
+                  y="194"
+                  stroke="#fff"
+                  stroke-width="6"
+                  paint-order="stroke"
+                >
+                  站內責任邊界
+                </text>
+                <text x="160" y="234">題目審核</text>
+                <text x="84" y="326">玩家原錢包</text>
+                <text x="236" y="326">造市預算</text>
+                <text x="160" y="418" fill="#fff">3 秒批次撮合</text>
+                <text x="122" y="586">帳本與派彩</text>
+                <text x="271" y="586">裁定</text>
+              </g>
+              <g font-size="13" fill="#41536c">
+                <text x="160" y="78">Demo 使用合成資料</text>
+                <text x="160" y="254">契約與版位</text>
+                <text x="84" y="347">先保留再成交</text>
+                <text x="236" y="347" fill="#102541">損失有邊界</text>
+                <text x="160" y="441" fill="#d5e2f3">同批統一價</text>
+                <text x="122" y="608">逐筆可對帳</text>
+                <text x="271" y="608">人工</text>
+                <text x="160" y="660">派彩回到玩家原錢包</text>
+              </g>
+              <text
+                x="160"
+                y="124"
+                font-size="13"
+                font-weight="700"
+                fill="#a32634"
+                stroke="#f3f6fa"
+                stroke-width="5"
+                paint-order="stroke"
+              >
+                不送單、不對沖、不取結果
+              </text>
+            </svg>
+            <figcaption>
+              藍色虛線是資料，綠色實線是資金。沒有任何一條資金線穿過站內邊界。
+            </figcaption>
+          </figure>
+          <h3>我們放棄了什麼，換到什麼</h3>
+          <table class="tm-tbl">
+            <thead>
+              <tr>
+                <th scope="col">決策</th>
+                <th scope="col">沒選的做法與例子</th>
+                <th scope="col">目前做法與代價</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">玩家撮合加有限造市</th>
+                <td data-th="沒選的做法與例子">
+                  只靠玩家互撮時，新題第一位玩家想買 50
+                  份「是」，若沒人買「否」，畫面就一直等。
+                </td>
+                <td data-th="目前做法與代價">
+                  站方用固定 b
+                  的預算補上流動性。代價是站方可能虧損，額度用完後玩家仍可能買不到。
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">站內自行定價</th>
+                <td data-th="沒選的做法與例子">
+                  若按外盤 0.600 無限接單，消息傳出後有人買 10,000
+                  份，成立時站方要淨付 4,000。
+                </td>
+                <td data-th="目前做法與代價">
+                  價格隨站內庫存移動，並限制倉位。代價是站內價可能和外盤不同，頁面須標示來源與時間。
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">3 秒批次</th>
+                <td data-th="沒選的做法與例子">
+                  逐筆先到先得，會讓快幾毫秒的程式占走好價格。
+                </td>
+                <td data-th="目前做法與代價">
+                  同批委託一起計算。正常情況下約每 3
+                  秒處理一次。送出後先顯示「已收單，等待本批」。
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">原錢包與站內裁定</th>
+                <td data-th="沒選的做法與例子">
+                  另開預測錢包，玩家得搬錢，財務也多一套餘額。
+                </td>
+                <td data-th="目前做法與代價">
+                  下單時在原錢包保留金額。裁定者不得持有該題部位，站方須投入人力保存證據與處理異議。
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">免費預測和交易分開</th>
+                <td data-th="沒選的做法與例子">
+                  答對三題就送交易額度，會把內容參與變成下單誘因。
+                </td>
+                <td data-th="目前做法與代價">
+                  兩者分開入口、紀錄與成績。免費預測不帶入委託，短期交易轉換可能較低。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <h3>產品頁要讓玩家看懂的四件事</h3>
+          <ol class="tm-steps">
+            <li>
+              題目卡先寫成立條件和截止時間，價格放在旁邊。價格 0.620
+              是每份成本，不能寫成站方保證的勝率。
+            </li>
+            <li>
+              下單區同時列出最高支出、成立可得和最多虧損。提交後分清已保留、部分成交與已撤回。
+            </li>
+            <li>
+              外部行情標為「全球參考」，與站內可成交價分開，字級較小，也不放購買按鈕。
+            </li>
+            <li>
+              停售、初判、異議中、終局各有固定狀態，並顯示下一個時間點。狀態不能只靠顏色辨認。
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="tm-sec" id="maker">
+        <div class="tm-w">
+          <h2>造市讓新題有人接單，也把風險留在額度內</h2>
+          <p class="tm-p">
+            終局時，勝方每份拿回 1.00 U，敗方為 0。若題目無效，雙方每份拿回 0.50
+            U。委託以 10 份為一手，限價刻度 0.001，所以一手每跳一格剛好是
+            0.01。帳務全程使用整數分，不留下小數尾差。
+          </p>
+          <div class="tm-two">
+            <div>
+              <h3>一批委託怎麼成交</h3>
+              <ol class="tm-steps">
+                <li>3 秒內收單，批內不公布別人的委託。</li>
+                <li>
+                  同時比較純玩家互撮及造市補量的候選方案，僅納入符合各自限價的委託。
+                </li>
+                <li>
+                  選擇玩家成交總份數最多的方案，同量時選擇造市較少的結果。
+                </li>
+                <li>
+                  同批採統一是價，否價為 1
+                  減是價。優價優先，同價按量分整手，尾數依最大餘數輪替。
+                </li>
+                <li>
+                  未成部分依選項撤餘或續掛五分鐘。純玩家可在造市停止供給時互撮，但仍須符合風控條件。
+                </li>
+              </ol>
+            </div>
+            <div>
+              <h3>造市價怎麼來</h3>
+              <p class="tm-p">
+                LMSR
+                是依庫存調整價格的公式。站方賣出的「是」越多，下一份「是」就越貴。b
+                決定移動速度，目前固定為 1000。
+              </p>
+              <p class="tm-p">
+                候選價採交易後庫存的邊際價，再往對站方較保守的方向取到
+                0.001。首題從零庫存賣出 100 份「是」，候選價是 0.525。若再賣 100
+                份，價格是 0.550。
+              </p>
+            </div>
+          </div>
+          <div class="tm-ex">
+            <p><strong>同一批只有一組成交價格</strong></p>
+            <p>
+              第一題空倉，甲限價 0.60 買是 100 份，乙限價 0.60 買否 90
+              份。兩人合計成交 190 份，造市僅補 10 份。是價 0.503，否價
+              0.497，甲支付 50.30 U，乙支付 44.73 U。若是勝，站方淨損 4.97
+              U。若否勝則淨得 5.03 U。
+            </p>
+          </div>
+          <h3>額度到了就停止加倉</h3>
+          <p class="tm-p">
+            每題淨倉上限 500 份，單批造市最多 100
+            份。第一題空倉起連續兩批同向吃滿 100 份，站方依序收 52.50、55.00
+            U，合計 107.50 U。若是勝需支付 200 U，損失 92.50
+            U。第二批完成後即觸發暫停，不必等到淨倉上限。
+          </p>
+          <p class="tm-p">
+            若盤口仍開放但已達淨倉上限，只允許降低曝險的造市及合格玩家互撮。若已停盤，兩者都暫停。多題可能同時受同一事件影響，A04
+            還要看合計曝險，不能只看單題。
+          </p>
+          <div id="lab" class="pm-box">
+            <div class="pm-kicker">營運試算　/　第一題</div>
+            <h3>同樣有人買 100 份，站方要承擔多少？</h3>
+            <p>
+              從 50% 開盤。甲限價 0.60 買「是」，乙限價 0.60
+              買「否」。每次調整都從空倉開始，用 Demo
+              撮合引擎計算，不改動任何帳戶。
+            </p>
+            <div class="pm-flex" id="presets">
+              <button data-y="100" data-n="0">只有甲</button
+              ><button data-y="100" data-n="90">乙接 90 份</button
+              ><button data-y="100" data-n="100">雙邊平衡</button
+              ><button data-y="1000" data-n="0">單邊湧入</button
+              ><button data-y="1000" data-n="1000">大量成交後退出</button>
+            </div>
+            <div class="pm-cols">
+              <label
+                >甲買是 <strong id="yVal"></strong
+                ><input
+                  id="yQty"
+                  type="range"
+                  min="10"
+                  max="1000"
+                  step="10"
+                  value="100"
+              /></label>
+              <label
+                >乙買否 <strong id="nVal"></strong
+                ><input
+                  id="nQty"
+                  type="range"
+                  min="0"
+                  max="1000"
+                  step="10"
+                  value="0"
+              /></label>
+            </div>
+            <div id="numbers" aria-live="polite"></div>
+            <small
+              >試賣假設甲在下一批以最低限價賣出全部持倉，乙不再掛單。兩批皆無其他人、無費用、無行情異常。結果是模型演示，實際可售深度隨委託改變。</small
+            >
+          </div>
+          <details class="pm-note">
+            <summary>財務如何決定還能開幾盤？</summary>
+            <p>
+              先核准預算，再看深度。開盤機率為 p，固定深度 b 的理論造市準備金取
+              −b × ln(min(p,
+              1−p))，向上取到分。這是假設規則不變的保守預鎖，不能涵蓋系統錯帳或補償。盤中不靠改
+              b 或重設庫存消除虧損。
+            </p>
+            <p>
+              以 b = 1,000、站方總額度 5,000 U 示範。50%、60%、40% 三盤各鎖
+              693.15、916.30、916.30 U，還能配置 2,474.25 U。若再開 95%
+              的題目，同深度需 2,995.74 U，超出 521.49
+              U。該題先做免費預測，或在開盤前降低深度並重驗小單退出。不得挪用會員餘額。即使單盤通過，同一事件的相關盤也要一起估算最壞缺口。
+            </p>
+            <p>
+              已結造市損益加實收費用，再扣資料、人力、資金成本與補償才是營運結果。例：假設一個月造市淨損
+              500 U、營運成本 1,000 U，若每一玩家成交份次實收 0.01 U，需要
+              150,000 份次才打平。兩方各成交一份算兩份次。Demo
+              費用為零，並未驗證損平。
+            </p>
+          </details>
+          <script type="module">
+            import { initial, action, totals } from "./market3.js";
+            const find = (id) => document.getElementById(id);
+            const money = (c) => (c / 100).toFixed(2) + " U";
+            function simulate() {
+              const y = Number(find("yQty").value),
+                n = Number(find("nQty").value);
+              find("yVal").textContent = y + " 份";
+              find("nVal").textContent = n + " 份";
+              for (const b of document.querySelectorAll("#presets button"))
+                b.setAttribute(
+                  "aria-pressed",
+                  String(+b.dataset.y === y && +b.dataset.n === n),
+                );
+              const state = initial(),
+                m = state.markets[0];
+              function place(who, dir, qty, sell = false) {
+                if (qty)
+                  action(state, 0, who, "place", {
+                    left: qty / 10,
+                    d: dir,
+                    sell,
+                    keep: false,
+                    limit: sell ? 1 : 600,
+                    epoch: m.epoch,
+                  });
+              }
+              place("alpha", 0, y);
+              place("beta", 1, n);
+              action(state, 0, "alpha", "batch");
+              const t = totals(state, 0),
+                yes = t.y / 100,
+                no = t.n / 100,
+                net = m.r,
+                maker = m.x * 10,
+                px = m.history[0].p;
+              const paid = state.accounts.alpha.cash;
+              place("alpha", 0, yes, true);
+              if (yes) action(state, 0, "alpha", "batch");
+              const sold = yes - state.accounts.alpha.positions[0][0][0] * 10;
+              const metric = (label, v) =>
+                "<div><small>" +
+                label +
+                "</small><strong>" +
+                v +
+                "</strong></div>";
+              find("numbers").innerHTML =
+                '<div class="pm-metrics">' +
+                metric(
+                  "是 / 否成交價",
+                  (px / 1000).toFixed(3) +
+                    " / " +
+                    ((1000 - px) / 1000).toFixed(3),
+                ) +
+                metric("甲 / 乙成交份數", yes + " / " + no) +
+                metric(
+                  "造市補量",
+                  maker === 0
+                    ? "0 份"
+                    : (maker > 0 ? "是 " : "否 ") + Math.abs(maker) + " 份",
+                ) +
+                metric("第一批最壞缺口", money(Math.max(0, t.worst))) +
+                "</div>" +
+                "<p>第一批玩家合計淨付 <b>" +
+                money(net) +
+                "</b>。若持有至終局，站方收到的錢還要扣掉對應結果的應付額。</p>" +
+                '<div class="pm-metrics outcomes">' +
+                metric("是勝 · 站方損益", money(net - t.y)) +
+                metric("否勝 · 站方損益", money(net - t.n)) +
+                metric("無效 · 站方損益", money(net - (t.y + t.n) / 2)) +
+                "</div>" +
+                '<p class="pm-call"><b>若甲立即退出</b>　下一批可售 ' +
+                sold +
+                " / " +
+                yes +
+                " 份，收回 " +
+                money(state.accounts.alpha.cash - paid) +
+                "，還持有 " +
+                (yes - sold) +
+                " 份。" +
+                (sold < yes
+                  ? "退出深度不足，先停擴量並提示未售部位。"
+                  : "仍需揭露價差及可能零成交。") +
+                "</p>";
+            }
+            for (const id of ["yQty", "nQty"])
+              find(id).addEventListener("input", simulate);
+            find("presets").addEventListener("click", (e) => {
+              const b = e.target.closest("button");
+              if (!b) return;
+              find("yQty").value = b.dataset.y;
+              find("nQty").value = b.dataset.n;
+              simulate();
+            });
+            simulate();
+          </script>
+
+          <h3>財務看哪一個數字</h3>
+          <table class="tm-tbl">
+            <thead>
+              <tr>
+                <th scope="col">項目</th>
+                <th scope="col">認列方式</th>
+                <th scope="col">常見誤讀</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">成交額</th>
+                <td data-th="認列方式">只描述市場活動量</td>
+                <td data-th="常見誤讀">
+                  玩家互撮 10,000 不代表站方收入 10,000
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">造市損益</th>
+                <td data-th="認列方式">終局後計入已實現，盤中另列未實現</td>
+                <td data-th="常見誤讀">
+                  收到的買入金額仍有派彩義務，不能先當收入
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">手續費</th>
+                <td data-th="認列方式">契約明列並實收才計入，未設定就是零</td>
+                <td data-th="常見誤讀">不可用預估費率填補造市虧損</td>
+              </tr>
+              <tr>
+                <th scope="row">營運淨額</th>
+                <td data-th="認列方式">
+                  已實現造市損益加實收費用，再扣活動與營運成本
+                </td>
+                <td data-th="常見誤讀">玩家本金和錢包保留不屬於營收</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tm-sec" id="ops">
+        <div class="tm-w">
+          <h2>每個時段都有負責人和交接點</h2>
+          <p class="tm-p">
+            下列為正式營運建議，A 編號對照後台頁面。Demo
+            使用預審樣本，沒有正式審批、行銷投放及跨盤監控。執行時同一題的造市與裁定必須分開，調帳由另一人覆核。
+          </p>
+          <ul class="tm-roles">
+            <li><b>A01</b> 值班</li>
+            <li><b>A02</b> 契約</li>
+            <li><b>A03</b> 版位</li>
+            <li><b>A04</b> 行情造市</li>
+            <li><b>A05</b> 會員</li>
+            <li><b>A06</b> 錢包保留</li>
+            <li><b>A07</b> 委託成交</li>
+            <li><b>A08</b> 裁定</li>
+            <li><b>A09</b> 對帳</li>
+            <li><b>A10</b> 預測</li>
+            <li><b>A11</b> 分析</li>
+            <li><b>A12</b> 損益</li>
+            <li><b>A13</b> 政策</li>
+            <li><b>A14</b> 稽核</li>
+            <li><b>A15</b> 案件</li>
+          </ul>
+          <div class="tm-phase">
+            <h3>開盤前</h3>
+            <ul>
+              <li>
+                <span class="tm-a">A02</span>
+                寫明成立條件、證據來源、時區、截止與無效條件，交另一人試判三種結果。
+              </li>
+              <li>
+                <span class="tm-a">A13</span> 確認題材可開，<span class="tm-a"
+                  >A05</span
+                >
+                核對會員資格與限制。
+              </li>
+              <li>
+                <span class="tm-a">A04</span> 檢查行情時間、初始價、b
+                與額度，<span class="tm-a">A03</span> 最後才排上版位。
+              </li>
+            </ul>
+          </div>
+          <div class="tm-phase">
+            <h3>盤中</h3>
+            <ul>
+              <li>
+                <span class="tm-a">A01</span> 看批次延遲與異常，<span
+                  class="tm-a"
+                  >A04</span
+                >
+                看淨倉與合計曝險。
+              </li>
+              <li>
+                <span class="tm-a">A07</span> 查委託與成交，<span class="tm-a"
+                  >A06</span
+                >
+                確認保留金額相符。查不清就先停該題。
+              </li>
+              <li>
+                有定時公告的題目提前 15 分鐘停售。20:00 公布就於 19:45
+                停止，未成交委託撤回並釋放保留。
+              </li>
+              <li>
+                <span class="tm-a">A15</span>
+                接玩家案件，附上委託編號後轉給對應職責。
+              </li>
+            </ul>
+          </div>
+          <div class="tm-phase">
+            <h3>結算</h3>
+            <ul>
+              <li>
+                <span class="tm-a">A08</span> 依契約保存證據並發布初判，開始 24
+                小時異議期。
+              </li>
+              <li>
+                <span class="tm-a">A15</span>
+                收異議，由未參與初判的人複核。期滿且案件處理完才進入終局。
+              </li>
+              <li>
+                <span class="tm-a">A08</span> 財務依終局持倉派回原錢包，再到 A06
+                核對。判定無效時，「是」與「否」每份各得
+                0.5，結算與原買價無關。以 0.700 買入 100 份付 70，無效時得到
+                50。
+              </li>
+            </ul>
+          </div>
+          <div class="tm-phase">
+            <h3>日結</h3>
+            <ul>
+              <li>
+                <span class="tm-a">A09</span> 核對成交、持倉、保留與派彩，差 1
+                分也要開案件。
+              </li>
+              <li>
+                <span class="tm-a">A12</span> 分列已實現、未實現與活動成本。
+              </li>
+              <li>
+                <span class="tm-a">A01</span>
+                交接未終局題目、未結案件和隔日停售時間。
+              </li>
+            </ul>
+          </div>
+          <div class="tm-phase">
+            <h3>每週</h3>
+            <ul>
+              <li>
+                <span class="tm-a">A10</span>
+                檢查免費預測的題目品質與信心校準，<span class="tm-a">A11</span>
+                檢查流動性、異議率和回訪。
+              </li>
+              <li>
+                <span class="tm-a">A12</span> 提出預算用量，<span class="tm-a"
+                  >A13</span
+                >
+                決定題材與限制是否調整。
+              </li>
+              <li>
+                <span class="tm-a">A14</span>
+                抽查權限、改價、裁定與調帳紀錄，缺少理由的操作退回補件。
+              </li>
+            </ul>
+          </div>
+          <div class="pm-box" id="incidents">
+            <div class="pm-kicker">值班演練　/　先判斷能否繼續交易</div>
+            <h3>玩家已知道答案，行情還沒變</h3>
+            <p>
+              假設公告提早在 12:00:00 公開，玩家 12:00:01 送單，本站 12:00:03
+              完成撮合，外盤 12:00:05 才跳動。即使 API 傳輸只需 100
+              毫秒，這一批也可能發生損失。選題時就要排除可隨時揭曉、難以驗證的事件。三秒批次無法消除消息先後差。
+            </p>
+            <p>
+              點開情境查看處置。<b>Demo</b> 可用後台模擬，<b>上線要求</b>
+              尚須由正式服務落實。
+            </p>
+            <details open>
+              <summary>01　提前揭曉，還有未成交委託</summary>
+              <p>
+                <b>Demo</b>　值班在 A04
+                選「提前揭曉」。該盤停止撮合、撤餘並解鎖，持倉保留。不可用新報價復盤。到
+                A08 截止，按既有契約判定。
+              </p>
+              <p>
+                <b>上線要求</b
+                >　同事件的其他盤和挑戰一併鎖定，停止投放。保存公告、接收、封批、提交時間和受影響單號。已成交不可選擇性撤銷；站方事故由
+                A15 另案覆核及補償。
+              </p>
+            </details>
+            <details>
+              <summary>02　延遲、缺序或外盤跳價</summary>
+              <p>
+                <b>Demo</b>　A04 選「模擬延遲」或「外盤跳升 10 pp」→ 核對新快照
+                → 觀察 60 秒 →
+                切財務覆核復盤。首批只允許玩家互撮，舊委託不復活。模型中心與參考差超過
+                8 個百分點時仍不造市。候選成交價偏離參考逾 8
+                個百分點，整批停止提交。
+              </p>
+              <p>
+                <b>上線要求</b
+                >　檢查來源時間、接收時間、缺序與完整快照。不要用其他盤的連線心跳當作本盤新報價。無法證明行情恢復或消息仍未公開，就繼續停盤。介面保留查倉、原因及客服入口。
+              </p>
+            </details>
+            <details>
+              <summary>03　流量暴增，只有同方向買單</summary>
+              <p>
+                <b>Demo</b>　空倉首題切手動。A04 用測試群買是 1,000
+                份，按下一批，再做一次。預設每批只補 100
+                份，第二批成交後觸發同向滿量暫停。A07 查未成數量，A12
+                查三種損益。另有 500 份淨倉上限，並非允許虧損 500 U。
+              </p>
+              <p>
+                <b>上線要求</b
+                >　先停導流。依受益人及事件群查連續掃單、拆帳與對敲，不能因共用
+                IP
+                直接認定違規。降低後續供給前要重測退出品質，不以更改庫存或補貼重開掩蓋損失。
+              </p>
+            </details>
+            <details>
+              <summary>04　帳變比成交多一筆，或扣款結果不明</summary>
+              <p>
+                <b>Demo</b>　用 A06 的保留、A07 的逐筆成交和 A09
+                的總額核對。起始會員合計 3,000 U，包含測試群。站方造市預算另列。
+              </p>
+              <p>
+                <b>上線要求</b
+                >　財務先停受影響的寫入，依站、資產、原單及成交識別查證。逾時不能直接重扣或退款。從最後一致快照重放，差額歸零、重送不重記、第二人覆核後才恢復。共用帳本有問題才擴大停用。
+              </p>
+            </details>
+            <details>
+              <summary>05　證據矛盾，有人要求作廢退本</summary>
+              <p>
+                <b>Demo</b>　A08
+                初判後玩家可提異議。覆核維持或退回重判，爭議中不可派付。終局無效時每份支付
+                0.50 U。買價 0.90 的持有人每份損失 0.40，買價 0.05
+                的持有人反而得到 0.45 差額。
+              </p>
+              <p>
+                <b>上線要求</b
+                >　作廢有利害誘因，不由投訴多寡決定。開盤前公布主備來源、修訂口徑及無效條件。裁定不得看到站方損益，覆核不得自批。公示判定證據與期限，已轉售的部位不追溯退本。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="tm-sec" id="campaign">
+        <div class="tm-w">
+          <p class="tm-note">營運建議，尚未上線</p>
+          <h2>用三個題目辦一次免費內容活動</h2>
+          <p class="tm-p">
+            活動暫名「週末三題」。目標是讓會員讀懂題目並在結果出爐後回來，不以交易額作為成效。三題可選週五指定測站雨量是否達
+            20 毫米、週六虛構決賽是否進入延長賽、週日合成電影票房是否達 5,000
+            萬。
+          </p>
+          <div class="tm-two">
+            <div>
+              <h3>玩法</h3>
+              <p class="tm-p">
+                會員為每題填寫 0% 到 100%
+                的「是」機率。終局後看自己的判斷是否過度自信。也可邀一位站內好友做雙人對決，兩人回答同一組題目，截止後才看見彼此答案。
+              </p>
+              <p class="tm-p">
+                完成、校準進步與對決各有徽章。徽章不能兌換、轉讓或抵用。活動成績不讀交易紀錄，也不影響錢包、額度或
+                VIP。
+              </p>
+            </div>
+            <div>
+              <h3>受眾與入口</h3>
+              <p class="tm-p">
+                合資格者為近 30
+                天看過體育、天氣或娛樂內容的會員。排除已自我限制、帳號受限與相關案件未結的人。
+              </p>
+              <p class="tm-p">
+                首頁放一張題目卡，活動中心保留完整規則，相關內容頁放單題入口，「我的」顯示進度與結果。站內通知每階段最多一則，會員可關閉。
+              </p>
+            </div>
+          </div>
+          <h3>從預熱到回訪</h3>
+          <table class="tm-tbl">
+            <thead>
+              <tr>
+                <th scope="col">時間</th>
+                <th scope="col">站內內容</th>
+                <th scope="col">負責與放行條件</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">前 7 至 4 天</th>
+                <td data-th="站內內容">活動中心介紹三題背景與判定來源</td>
+                <td data-th="負責與放行條件">A02、A10 完成試判，A13 核准</td>
+              </tr>
+              <tr>
+                <th scope="row">前 3 天至截止</th>
+                <td data-th="站內內容">首頁開放作答，顯示各題截止時間</td>
+                <td data-th="負責與放行條件">
+                  A03 上版，A11 確認分流與曝光紀錄
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">公布前 15 分鐘</th>
+                <td data-th="站內內容">該題停止收答，提醒查看公告時間</td>
+                <td data-th="負責與放行條件">A01 確認鎖定</td>
+              </tr>
+              <tr>
+                <th scope="row">初判至終局</th>
+                <td data-th="站內內容">先顯示初判與異議期，終局後才算成績</td>
+                <td data-th="負責與放行條件">A08 發布，A15 清完異議</td>
+              </tr>
+              <tr>
+                <th scope="row">終局後 7 天</th>
+                <td data-th="站內內容">「我的」提供三題回顧與下一期主題</td>
+                <td data-th="負責與放行條件">A10、A11 提交復盤</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3>怎麼判斷有沒有用</h3>
+          <p class="tm-p">
+            依會員編號固定分成兩組，各
+            50%。實驗組看到「週末三題」，對照組看到同版位的一般內容。主要指標是三題全部終局後
+            7
+            天內的回訪率。分子是期間內至少重新造訪一次首頁的不重複會員。分母為活動期間到過首頁的合資格會員，每人只算一次，沒點入口的人也留在分母。
+          </p>
+          <p class="tm-p">
+            另看作答完成率，分母是開始第一題的人。客訴率的分母是看過指定版位的人。交易額只作風險觀察，不列入成功條件。開跑前由
+            A11 寫定樣本數與最小可辨差異，樣本未滿前不因短期數字上升就宣告成功。
+          </p>
+          <div class="tm-ex">
+            <strong>什麼時候才值得擴大？</strong>
+            <p>
+              例如兩組各 1,000 人，實驗組回來 320 人，對照組 290 人，差距是 3
+              個百分點。先檢查樣本是否達標、差異是否可靠，再核對客訴、退訂和造市成本。這是示例，沒有實測成長數據。
+            </p>
+            <p>
+              若同步推薦交易題，另以 10、50、100
+              份分組，統計正常開盤時兩批內全數賣出的試單數 ÷
+              同量試賣總數。候選門檻為 10 份組至少
+              95%。同時公布含停盤的全時段結果。若退出惡化，先撤推薦、查深度，不能因首頁點擊上升就繼續投放。
+            </p>
+          </div>
+          <h3>遇到這些情況就停推</h3>
+          <ul class="tm-steps">
+            <li>
+              證據來源失效，或題意出現兩種合理解讀。先撤下該題，再更新說明。
+            </li>
+            <li>
+              分流偏離預定比例，或曝光紀錄缺漏。暫停投放，該段資料不做成效結論。
+            </li>
+            <li>
+              建議試行門檻為客訴率比對照組高 0.5
+              個百分點以上，或通知關閉率異常上升。A01 停推並交 A15 查因。
+            </li>
+            <li>
+              文案把徽章說成獎金，或向虧損會員暗示下一題可以補回。立即下架並由
+              A13 重審。
+            </li>
+          </ul>
+          <p class="tm-p">
+            參與人數只顯示去重後的真實數字，尚未累積就寫「剛開放」。不放機器人留言、不買量灌榜，也不以連輸、差一點或限時補回催促會員。
+          </p>
+        </div>
+      </section>
+
+      <section class="tm-sec" id="acceptance">
+        <div class="tm-w">
+          <h2>設計、開發與驗收使用同一份條件</h2>
+          <p class="tm-p">
+            設計確認玩家看得懂狀態，開發確認重送與中斷不會多扣款，財務確認帳務能逐筆追回。任何一項未通過，都不能用另一項的進度代替。
+          </p>
+          <div class="pm-box" id="build">
+            <div class="pm-kicker">交付檢查　/　產品、設計、工程</div>
+            <h3>用同一筆單驗收四個畫面</h3>
+            <p>
+              在同一瀏覽器開玩家端和管理端，選同一站。使用全新示範資料，切到手動批次。先看玩家理解了什麼，再用後台查同一筆數字。以下數值只適用於第一題空倉、零費用、沒有其他委託的案例。
+            </p>
+            <div class="pm-grid">
+              <article>
+                <b>01　詳情與確認單</b>
+                <p>
+                  甲以限價 0.60 買是 100
+                  份。把全球參考、本站最近成交、這筆預估分開。初始沒有成交紀錄就顯示空值。送單前列出最多保留
+                  60 U、失敗可能損失及無效分配。
+                </p>
+                <small
+                  >工程驗收　免費答題、看卡片及預覽都不建單。若風控版本改變，舊預覽失效，須重新確認。</small
+                >
+              </article>
+              <article>
+                <b>02　委託與餘額</b>
+                <p>
+                  收單後可用 940 U。按下一批，以 0.525 成交 100 份，扣
+                  52.50、釋放差額 7.50，可用 947.50
+                  U。畫面要區分「已收到」和「已成交」。
+                </p>
+                <small
+                  >工程驗收　A06 保留和 A07
+                  成交能追到原單。額度已被委託使用時，提款和其他遊戲不得再次使用。</small
+                >
+              </article>
+              <article>
+                <b>03　賣出與剩餘持倉</b>
+                <p>
+                  賣出 10 份，以 0.522 成交後，可用 952.72 U，仍持有 90
+                  份。賣出要鎖份額，不能再鎖一次買入資金。手機也須看得到可售量與未售部分。
+                </p>
+                <small
+                  >工程驗收　同一份額不得重賣。另測撤單與成交同時發生、只售出部分，以及無深度時的零成交。</small
+                >
+              </article>
+              <article>
+                <b>04　終局與帳變</b>
+                <p>
+                  A08 選擇無效證據，覆核公示後快轉 24 小時，財務派付。剩餘 90
+                  份各收 0.50，入帳 45 U。原錢包、首頁及帳變最終都應為 997.72
+                  U。
+                </p>
+                <small
+                  >工程驗收　A09 對帳，A12 站方本題淨得 2.28
+                  U。重送同一派付不能再入帳。快轉會推進該站所有題目。</small
+                >
+              </article>
+            </div>
+            <h3>哪些能共用，哪些由我們負責？</h3>
+            <p>
+              <b>沿用並核對</b>　NGSS3
+              會員、站點、錢包、帳變、提款、活動、權限和客服。保留轉扣能力、資產精度、彩金資格、打碼、代理返佣與費率需個別確認。不得直接把交易額當成有效投注。
+            </p>
+            <p>
+              <b>必須自建</b
+              >　契約和行情版本、撮合、造市預算、庫存、持倉、裁定與派付、案件和差額追蹤。每站每資產獨立核對。後端回傳欄位見<a
+                href="./backend.html"
+                >工程需求</a
+              >。
+            </p>
+            <p>
+              <b>保留擴充空間</b
+              >　預測包、雙人對決與徽章共用母題識別、規則版本及終局事件。未來聯賽或區間題另算分，不另開交易池。獎勵若有成本另鎖固定預算，不能動用造市準備金。
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="tm-foot">
+      <div class="tm-w">
+        <h2>這是靜態合成 Demo，距離正式上線還有工作</h2>
+        <p class="tm-p">
+          頁面可以檢查流程、文案與計算方式，不能證明真實撮合、錢包、派彩或權限已可使用。正式版本仍需完成後端交易與冪等處理、錢包對接、持久帳本、權限分離、資安與壓力測試、監控備援，以及適用地區的法務審查與許可確認。造市額度和人力排班也須由負責人另行核准。
+        </p>
+        <nav class="tm-links" aria-label="頁尾連結">
+          <a href="./learn.html">玩家說明</a><a href="./self.html">玩家頁面</a
+          ><a href="../../backoffice/polymarket/self.html">營運後台</a
+          ><a href="./backend.html">後端文件</a>
+        </nav>
+      </div>
+    </footer>
+    <script>
+      const url = new URL(location.href);
+      for (const a of document.querySelectorAll('a[href$=".html"]')) {
+        const target = new URL(a.href);
+        for (const [k, values] of Object.entries({
+          site: ["A", "B"],
+          user: ["alpha", "beta"],
+          lang: ["zh-TW", "zh-CN", "en"],
+        })) {
+          const value = url.searchParams.get(k);
+          if (values.includes(value)) target.searchParams.set(k, value);
+        }
+        a.href = target.href;
+      }
+    </script>
+  </body>
+</html>

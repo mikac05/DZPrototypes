@@ -2,7 +2,7 @@
 
 2026-12-15 · Prototype-only · 本文件優先於 [初始設計](README.md)、[工作分解](WORKPLAN.md) 和 V2。外部僅可讀取議題與行情。本站自建造市、撮合與判定，使用 NGSS3 原錢包。以下為靜態合成 Demo，沒有任何外部 API、支付或正式身分驗證。
 
-[分類](../../../client/polymarket/ngss3.html?mode=self-v3&category=prediction&lang=zh-TW) · [玩家](../../../client/polymarket/self.html) · [Claude 圖解與試算](../../../client/polymarket/learn.html) · [管理](../../../backoffice/polymarket/self.html) · [工程需求](../../../client/polymarket/backend.html)
+[分類](../../../client/polymarket/ngss3.html?mode=self-v3&category=prediction&lang=zh-TW) · [玩家](../../../client/polymarket/self.html) · [團隊手冊與造市試算](../../../client/polymarket/team.html) · [Claude 玩家圖解與試算](../../../client/polymarket/learn.html) · [管理](../../../backoffice/polymarket/self.html) · [工程需求](../../../client/polymarket/backend.html)
 
 ## 驗收路徑
 
