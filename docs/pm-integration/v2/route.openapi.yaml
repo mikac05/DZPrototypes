@@ -1,0 +1,1673 @@
+openapi: 3.0.3
+info:
+  title: NGSS3 PM route-v2 BFF (proposal)
+  version: 0.2.0-proposal
+  description: |
+    Proposed S1-S13 contract. All paths are relative to /api/v2/pm and are NEW (擬新增).
+    This is a prototype proposal. It is not evidence that production services exist.
+    The demo uses synthetic TypeScript data and virtual time. It uses no real money,
+    no private keys and no production endpoints.
+
+    Legacy routes stay unchanged for regression and are not redefined here:
+    /api/v1/pm/* (categories, events, positions, cashout, wallet, orders/quote, orders/place),
+    /api/v2/pm/trades/quote, /api/v2/pm/trades/execute, /api/v2/pm/transactions and /ws/pm/quotes.
+    Legacy execute never routes to an external venue. The old single-wallet demo and
+    route-v2 are fully isolated and never double-write.
+
+    Conventions
+    - Lists accept cursor, limit, from, to, status and site. They return data, nextCursor,
+      asOf, version and traceId.
+    - Site and role come from the auth context. A site parameter or body field that
+      disagrees with the auth context returns 403 SITE_MISMATCH.
+    - Every write (POST/PUT/PATCH/DELETE) requires Idempotency-Key. The server stores the
+      request digest and the operator. The same key with the same digest replays the original
+      response with Idempotent-Replayed set to true. The same key with a different digest
+      returns 409 IDEMPOTENCY_CONFLICT.
+    - Updates to a versioned resource require If-Match (expected version). A stale version
+      returns 412 VERSION_CONFLICT with action REREAD. When updates on one site run
+      concurrently, exactly one succeeds.
+    - High-impact admin writes require X-Change-Reason. Reviewers must differ from
+      requesters (409 SELF_APPROVAL).
+    - Money is a decimal string with an explicit asset and scale, and is never a float.
+      Original precision is kept; values are rounded only for display.
+    - On rejection the client must not show success first.
+    - The main-wallet ledger is the only writer of the main wallet. The external asset
+      mirror is read-only and never adds to the spendable balance.
+servers:
+  - url: /api/v2/pm
+    description: Relative placeholder only. No real server is defined.
+security:
+  - ngss3Sso: []
+tags:
+  - {name: S1-Sites, description: "Sites, roles, settings and connections (A13-A14)"}
+  - {name: S2-Catalog, description: "Event sync, mapping, translation and review (A02, P01-P03)"}
+  - {name: S3-Market, description: "Book, history, health and moderation (A04)"}
+  - {name: S4-Placements, description: "Placement slots and previews (A03, P01)"}
+  - {name: S5-Picks, description: "Member picks, recaps and watches (P04, P08)"}
+  - {name: S6-Accounts, description: "Personal trading account link and balances (P06, A05)"}
+  - {name: S7-Transfers, description: "Funding channel transfers and verification (P06, A06)"}
+  - {name: S8-Route, description: "Signed order routing, query and positions (P05, P07, A07)"}
+  - {name: S9-Resolution, description: "Resolution and redemption (P08, A08)"}
+  - {name: S10-Recon, description: "Daily reconciliation and statements (A09, A12)"}
+  - {name: S11-Campaigns, description: "Campaigns, preferences and notifications (A10, P09)"}
+  - {name: S12-Analytics, description: "Analytics events, overview, reports and exports (A01, A11)"}
+  - {name: S13-Cases, description: "Cases, review decisions and audit (A14-A15)"}
+x-outbox-events:
+  description: Events are written in the same transaction as the command and the ledger entries (outbox). Consumers deduplicate them through an inbox. Each event is keyed by site, entity, seq, eventId, at and traceId. Private events are pushed only to the authorized member.
+  names: [market.changed, placement.published, book.stale, transfer.updated, order.updated, fill.updated, resolution.final, case.opened]
+paths:
+  /capabilities:
+    get:
+      tags: [S1-Sites]
+      operationId: getCapabilities
+      summary: Effective switches, asset precision, limits and stale thresholds for the caller's site, role and region.
+      parameters: [{$ref: '#/components/parameters/Site'}]
+      responses:
+        '200':
+          description: Effective capabilities.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}, X-Trace-Id: {$ref: '#/components/headers/TraceId'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Capabilities'}}}]}}}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/settings:
+    get:
+      tags: [S1-Sites]
+      operationId: getSettings
+      parameters: [{$ref: '#/components/parameters/Site'}]
+      responses:
+        '200':
+          description: Site settings with version.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Settings'}}}]}}}
+        '403': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      tags: [S1-Sites]
+      operationId: putSettings
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Settings'}}}
+      responses:
+        '200':
+          description: Settings saved; new version.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}, Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Settings'}}}]}}}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        '428': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/roles:
+    get:
+      tags: [S1-Sites]
+      operationId: getRoles
+      parameters: [{$ref: '#/components/parameters/Site'}]
+      responses:
+        '200':
+          description: Role bindings.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/RoleSet'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      tags: [S1-Sites]
+      operationId: putRoles
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RoleSet'}}}
+      responses:
+        '200':
+          description: Roles saved.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/RoleSet'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/connections/test:
+    post:
+      tags: [S1-Sites]
+      operationId: testConnection
+      description: In the demo this returns a synthetic result only. It never contacts a production endpoint.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ConnectionTestRequest'}}}
+      responses:
+        '200':
+          description: Test result.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/ConnectionTestResult'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /catalog:
+    get:
+      tags: [S2-Catalog]
+      operationId: listCatalog
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}, {$ref: '#/components/parameters/Locale'}]
+      responses:
+        '200':
+          description: Normalized markets visible to the caller.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Market'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /markets/{id}:
+    get:
+      tags: [S2-Catalog]
+      operationId: getMarket
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/Locale'}]
+      responses:
+        '200':
+          description: Market with explicit per-outcome token mapping.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Market'}}}]}}}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/imports:
+    post:
+      tags: [S2-Catalog]
+      operationId: createImport
+      description: Stores the external snapshot source text and its hash. A scheduled pull with incremental repair continues in the background.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ImportRequest'}}}
+      responses:
+        '202': {$ref: '#/components/responses/JobAccepted'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/events/{id}:
+    get:
+      tags: [S2-Catalog]
+      operationId: getAdminEvent
+      parameters: [{$ref: '#/components/parameters/IdPath'}]
+      responses:
+        '200':
+          description: Event with mapping, translations and rule diff.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/AdminEvent'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      tags: [S2-Catalog]
+      operationId: putAdminEvent
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AdminEvent'}}}
+      responses:
+        '200':
+          description: Saved; review state returns to PENDING if mapping changed.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/AdminEvent'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/events/{id}/review:
+    post:
+      tags: [S2-Catalog]
+      operationId: reviewAdminEvent
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DecisionRequest'}}}
+      responses:
+        '200':
+          description: Review receipt.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/DecisionReceipt'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /markets/{id}/book:
+    get:
+      tags: [S3-Market]
+      operationId: getBook
+      description: Returns a snapshot that ordered deltas continue from. When the server detects a sequence gap it disables submission and returns 503 BOOK_GAP until a fresh snapshot arrives.
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {name: depth, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 10}}]
+      responses:
+        '200':
+          description: Book snapshot.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Book'}}}]}}}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /markets/{id}/history:
+    get:
+      tags: [S3-Market]
+      operationId: getHistory
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {name: interval, in: query, schema: {type: string, enum: [1m, 1h, 1d], default: 1h}}]
+      responses:
+        '200':
+          description: Price history points.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/HistoryPoint'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/health:
+    get:
+      tags: [S3-Market]
+      operationId: getHealth
+      parameters: [{$ref: '#/components/parameters/Site'}]
+      responses:
+        '200':
+          description: Source and worker health.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/SourceHealth'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/markets/{id}/moderation:
+    post:
+      tags: [S3-Market]
+      operationId: moderateMarket
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ModerationRequest'}}}
+      responses:
+        '200':
+          description: Receipt listing affected open orders.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/ModerationReceipt'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /placements:
+    get:
+      tags: [S4-Placements]
+      operationId: listPlacements
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Locale'}, {name: device, in: query, schema: {type: string, enum: [MOBILE, DESKTOP]}}, {name: source, in: query, schema: {type: string, maxLength: 64}}]
+      responses:
+        '200':
+          description: Visible cards per slot, with fallbacks and ordering version. Expired items are excluded.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Placement'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/placements/preview:
+    post:
+      tags: [S4-Placements]
+      operationId: previewPlacement
+      description: Has no side effects. Idempotency-Key is still required for write-shaped calls.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PlacementPreviewRequest'}}}
+      responses:
+        '200':
+          description: Resolved cards for the given context.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Placement'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/placements/{slot}:
+    get:
+      tags: [S4-Placements]
+      operationId: getAdminPlacement
+      parameters: [{$ref: '#/components/parameters/SlotPath'}, {$ref: '#/components/parameters/Site'}]
+      responses:
+        '200':
+          description: Placement configuration.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Placement'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      tags: [S4-Placements]
+      operationId: putAdminPlacement
+      parameters: [{$ref: '#/components/parameters/SlotPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Placement'}}}
+      responses:
+        '200':
+          description: Saved; emits placement.published when live.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Placement'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /picks:
+    get:
+      tags: [S5-Picks]
+      operationId: listPicks
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200':
+          description: Caller's picks.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Pick'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /picks/{market}:
+    put:
+      tags: [S5-Picks]
+      operationId: putPick
+      description: The server decides the cutoff and returns 409 CUTOFF_PASSED after it. If-Match is required when changing an existing pick.
+      parameters: [{$ref: '#/components/parameters/MarketPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatchOptional'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PickRequest'}}}
+      responses:
+        '200':
+          description: Pick revision with server time and reference snapshot.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Pick'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [S5-Picks]
+      operationId: withdrawPick
+      description: Withdraws the pick as a new revision. Earlier revisions stay in history.
+      parameters: [{$ref: '#/components/parameters/MarketPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}]
+      responses:
+        '200':
+          description: Withdrawn revision.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Pick'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /recaps/{event}:
+    get:
+      tags: [S5-Picks]
+      operationId: getRecap
+      parameters: [{$ref: '#/components/parameters/EventPath'}]
+      responses:
+        '200':
+          description: Recap of the caller's picks against the resolution.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Recap'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /watches/{event}:
+    put:
+      tags: [S5-Picks]
+      operationId: putWatch
+      parameters: [{$ref: '#/components/parameters/EventPath'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [enabled], properties: {enabled: {type: boolean}}}}}
+      responses:
+        '200':
+          description: Watch state.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Watch'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /accounts/challenge:
+    post:
+      tags: [S6-Accounts]
+      operationId: createAccountChallenge
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ChallengeRequest'}}}
+      responses:
+        '200':
+          description: One-time challenge bound to the domain and a short expiry.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Challenge'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /accounts/link:
+    post:
+      tags: [S6-Accounts]
+      operationId: linkAccount
+      description: Verifies the challenge domain, expiry and one-time use, then the account, signature type and asset. Linking invalidates the caller's open quotes.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/LinkRequest'}}}
+      responses:
+        '200':
+          description: Linked account.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/AccountLink'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /accounts/create:
+    post:
+      tags: [S6-Accounts]
+      operationId: createEmbeddedAccount
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [network], properties: {network: {type: string, maxLength: 32}}}}}
+      responses:
+        '201':
+          description: Embedded personal account created (synthetic in demo).
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/AccountLink'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /accounts/unlink:
+    post:
+      tags: [S6-Accounts]
+      operationId: unlinkAccount
+      description: Rejected with 409 OPEN_EXPOSURE while open orders, in-transit transfers or unredeemed positions exist.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/UnlinkRequest'}}}
+      responses:
+        '200':
+          description: Unlinked; quotes invalidated.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/AccountLink'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /balances:
+    get:
+      tags: [S6-Accounts]
+      operationId: listBalances
+      parameters: [{$ref: '#/components/parameters/Site'}, {name: account, in: query, schema: {type: string, maxLength: 128}}]
+      responses:
+        '200':
+          description: Ledger and mirror balances are listed separately and are never summed.
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Balance'}}}}]}
+              examples:
+                T05:
+                  summary: Synthetic site A, player beta, account demo-beta.
+                  value:
+                    data:
+                      - {accountRef: demo-beta, source: MIRROR, spendable: false, network: demo-net, asset: U, scale: 6, available: '86.510000', reserved: '63.490000', inTransit: '0.000000', syncedAt: '2027-01-01T12:00:00Z'}
+                    nextCursor: null
+                    asOf: '2027-01-01T12:00:00Z'
+                    version: '7'
+                    traceId: T05
+        default: {$ref: '#/components/responses/Error'}
+  /admin/accounts/{id}:
+    get:
+      tags: [S6-Accounts]
+      operationId: getAdminAccount
+      parameters: [{$ref: '#/components/parameters/IdPath'}]
+      responses:
+        '200':
+          description: Account link with balances and sync state.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/AccountLink'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /transfers/quote:
+    post:
+      tags: [S7-Transfers]
+      operationId: quoteTransfer
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/TransferQuoteRequest'}}}
+      responses:
+        '200':
+          description: Estimated fee and net amount.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/TransferQuote'}}}]}}}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /transfers:
+    post:
+      tags: [S7-Transfers]
+      operationId: createTransfer
+      description: Background workers verify the transfer by its original identifier. An UNKNOWN transfer is never auto-returned on timeout.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/TransferRequest'}}}
+      responses:
+        '202':
+          description: Transfer accepted.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Transfer'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /transfers/{id}:
+    get:
+      tags: [S7-Transfers]
+      operationId: getTransfer
+      parameters: [{$ref: '#/components/parameters/IdPath'}]
+      responses:
+        '200':
+          description: Transfer.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Transfer'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/transfers:
+    get:
+      tags: [S7-Transfers]
+      operationId: listAdminTransfers
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200':
+          description: Transfers.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Transfer'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/transfers/{id}/verify:
+    post:
+      tags: [S7-Transfers]
+      operationId: verifyTransfer
+      description: Returning funds requires verified rejection or return evidence and a main-ledger receipt. Without them the server returns 422 EVIDENCE_REQUIRED.
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/TransferVerifyRequest'}}}
+      responses:
+        '200':
+          description: Verified transfer.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Transfer'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /route/quotes:
+    post:
+      tags: [S8-Route]
+      operationId: createRouteQuote
+      description: Fees are computed per fill level and never from an average price. The modeled total uses 2 decimals. In production each value comes from the receipt, asset and precision.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RouteQuoteRequest'}
+            examples:
+              T05:
+                summary: Synthetic site A, player beta, account demo-beta.
+                value: {site: A, market: M1, token: M1-Y, side: BUY, type: FOK, maxSpend: '63.49', account: demo-beta, ruleVersion: 3}
+      responses:
+        '200':
+          description: Quote bound to bookSeq, account and ruleVersion.
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/RouteQuote'}}}]}
+              examples:
+                T05:
+                  value:
+                    data: {quote: Q1, site: A, player: beta, account: demo-beta, market: M1, token: M1-Y, side: BUY, type: FOK, ruleVersion: 3, bookSeq: 81, qty: '100', price: '0.62', worstPrice: '0.62', principal: '62.00', marketFee: '1.18', builderFee: '0.31', maxDebit: '63.49', asset: U, expiresAt: '2027-01-01T12:00:05Z'}
+                    asOf: '2027-01-01T12:00:00Z'
+                    version: '81'
+                    traceId: T05
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /route/orders:
+    post:
+      tags: [S8-Route]
+      operationId: createRouteOrder
+      description: |
+        Before submitting, the server re-checks the trading switch, quote context, funds and rules.
+        The response can be QUOTE_CHANGED, QUOTE_EXPIRED, TRADING_DISABLED, INSUFFICIENT_FUNDS or BOOK_GAP.
+        Idempotency-Key must equal clientOrderId. If the external state is unknown after submission,
+        the order is UNKNOWN and is resolved by querying. Never resend under a new key.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RouteOrderRequest'}
+            examples:
+              T05:
+                summary: Synthetic signed intent ref only; Idempotency-Key = O1.
+                value: {site: A, clientOrderId: O1, quote: Q1, account: demo-beta, signedIntentRef: demo-O1}
+      responses:
+        '202':
+          description: Order accepted for routing.
+          headers: {Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}}
+          content:
+            application/json:
+              schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/RouteOrder'}}}]}
+              examples:
+                T05:
+                  value:
+                    data: {order: O1, clientOrderId: O1, quote: Q1, site: A, player: beta, account: demo-beta, market: M1, token: M1-Y, side: BUY, type: FOK, state: SUBMITTED, filledQty: '0', remainingQty: '100', externalOrderId: null, fills: [], updatedAt: '2027-01-01T12:00:01Z'}
+                    asOf: '2027-01-01T12:00:01Z'
+                    version: '1'
+                    traceId: T05
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    get:
+      tags: [S8-Route]
+      operationId: listRouteOrders
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}, {name: account, in: query, schema: {type: string, maxLength: 128}}]
+      responses:
+        '200':
+          description: Caller's orders.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/RouteOrder'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /route/orders/{id}:
+    get:
+      tags: [S8-Route]
+      operationId: getRouteOrder
+      description: Accepts the server order id or the clientOrderId. Fills are rebuilt from source order and evidence, and reconnects pull an overlapping range.
+      parameters: [{$ref: '#/components/parameters/IdPath'}]
+      responses:
+        '200':
+          description: Order with fills.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/RouteOrder'}}}]}}}
+        '404': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /route/orders/{id}/cancel:
+    post:
+      tags: [S8-Route]
+      operationId: cancelRouteOrder
+      description: Cancels only the unfilled remainder. A late fill never revives a canceled order. When the venue is unavailable, success cannot be promised.
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '202':
+          description: Cancel pending.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/CancelReceipt'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /route/positions:
+    get:
+      tags: [S8-Route]
+      operationId: listPositions
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Status'}, {name: account, in: query, schema: {type: string, maxLength: 128}}]
+      responses:
+        '200':
+          description: Positions; pending or disputed results are not counted as gains.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Position'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/orders:
+    get:
+      tags: [S8-Route]
+      operationId: listAdminOrders
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}, {name: market, in: query, schema: {type: string, maxLength: 128}}]
+      responses:
+        '200':
+          description: Orders across members of the authorized site.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/RouteOrder'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /resolutions/{market}:
+    get:
+      tags: [S9-Resolution]
+      operationId: getResolution
+      parameters: [{$ref: '#/components/parameters/MarketPath'}]
+      responses:
+        '200':
+          description: Resolution state with evidence and version history.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Resolution'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /redemptions:
+    post:
+      tags: [S9-Resolution]
+      operationId: createRedemption
+      description: Allowed only when the state is FINAL and REDEEMABLE. When the venue redeems automatically, the server only reconciles.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RedemptionRequest'}}}
+      responses:
+        '202':
+          description: Redemption accepted.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Redemption'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/resolutions:
+    get:
+      tags: [S9-Resolution]
+      operationId: listAdminResolutions
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200':
+          description: Resolutions.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Resolution'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/resolutions/{id}/verify:
+    post:
+      tags: [S9-Resolution]
+      operationId: verifyResolution
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/EvidenceDecision'}}}
+      responses:
+        '200':
+          description: Verified resolution; a correction keeps the prior version.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Resolution'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/recon/runs:
+    post:
+      tags: [S10-Recon]
+      operationId: runRecon
+      description: Can be re-run for an open day. A closed day only receives appended corrections.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [day], properties: {day: {type: string, format: date}, sources: {type: array, items: {type: string, maxLength: 64}}}}}}
+      responses:
+        '202': {$ref: '#/components/responses/JobAccepted'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/recon/{day}:
+    get:
+      tags: [S10-Recon]
+      operationId: getReconDay
+      parameters: [{$ref: '#/components/parameters/DayPath'}, {$ref: '#/components/parameters/Site'}]
+      responses:
+        '200':
+          description: Reconciliation result for the ledger day.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/ReconDay'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/diffs/{id}/resolve:
+    post:
+      tags: [S10-Recon]
+      operationId: resolveDiff
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DiffResolveRequest'}}}
+      responses:
+        '200':
+          description: Diff resolved; any correction posts reversing entries.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Diff'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/statements:
+    get:
+      tags: [S10-Recon]
+      operationId: listStatements
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200':
+          description: Statements.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Statement'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/statements/{id}/close:
+    post:
+      tags: [S10-Recon]
+      operationId: closeStatement
+      description: Returns 409 OPEN_DIFFS while unresolved diffs or unknown amounts remain.
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      responses:
+        '200':
+          description: Closed statement.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Statement'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/campaigns/preview:
+    post:
+      tags: [S11-Campaigns]
+      operationId: previewCampaign
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Campaign'}}}
+      responses:
+        '200':
+          description: Eligibility and rendered templates; nothing is sent.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/CampaignPreview'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/campaigns/{id}:
+    get:
+      tags: [S11-Campaigns]
+      operationId: getCampaign
+      parameters: [{$ref: '#/components/parameters/IdPath'}]
+      responses:
+        '200':
+          description: Campaign.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Campaign'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      tags: [S11-Campaigns]
+      operationId: putCampaign
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatchOptional'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Campaign'}}}
+      responses:
+        '200':
+          description: Saved campaign.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Campaign'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /preferences:
+    get:
+      tags: [S11-Campaigns]
+      operationId: getPreferences
+      responses:
+        '200':
+          description: Caller's notification preferences.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Preferences'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      tags: [S11-Campaigns]
+      operationId: putPreferences
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Preferences'}}}
+      responses:
+        '200':
+          description: Saved preferences.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Preferences'}}}]}}}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /notifications:
+    get:
+      tags: [S11-Campaigns]
+      operationId: listNotifications
+      parameters: [{$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}]
+      responses:
+        '200':
+          description: Deduplicated notifications and badges.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Notification'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /analytics/events:
+    post:
+      tags: [S12-Analytics]
+      operationId: ingestAnalytics
+      description: Accepts browser events only. Server-side fills are recorded separately and never accepted here.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [events], properties: {events: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/AnalyticsEvent'}}}}}}
+      responses:
+        '202':
+          description: Accepted count; duplicates by eventId are ignored.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {type: object, properties: {accepted: {type: integer}, duplicates: {type: integer}}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/overview:
+    get:
+      tags: [S12-Analytics]
+      operationId: getOverview
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}]
+      responses:
+        '200':
+          description: Headline metrics.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/MetricValue'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/reports/{metric}:
+    get:
+      tags: [S12-Analytics]
+      operationId: getReport
+      parameters: [{$ref: '#/components/parameters/MetricPath'}, {$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {name: dims, in: query, style: form, explode: false, schema: {type: array, items: {type: string, maxLength: 32}, maxItems: 4}}]
+      responses:
+        '200':
+          description: Read-only projection.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/MetricValue'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/exports:
+    post:
+      tags: [S12-Analytics]
+      operationId: createExport
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ExportRequest'}}}
+      responses:
+        '202': {$ref: '#/components/responses/JobAccepted'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/cases:
+    get:
+      tags: [S13-Cases]
+      operationId: listCases
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {$ref: '#/components/parameters/Status'}, {name: assignee, in: query, schema: {type: string, maxLength: 128}}]
+      responses:
+        '200':
+          description: Cases.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/Case'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [S13-Cases]
+      operationId: createCase
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CaseCreate'}}}
+      responses:
+        '201':
+          description: Case opened; emits case.opened.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Case'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/cases/{id}:
+    get:
+      tags: [S13-Cases]
+      operationId: getCase
+      parameters: [{$ref: '#/components/parameters/IdPath'}]
+      responses:
+        '200':
+          description: Case.
+          headers: {ETag: {$ref: '#/components/headers/ETag'}}
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Case'}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      tags: [S13-Cases]
+      operationId: patchCase
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}, {$ref: '#/components/parameters/ChangeReason'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CasePatch'}}}
+      responses:
+        '200':
+          description: Updated case.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Case'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/reviews/{id}/decision:
+    post:
+      tags: [S13-Cases]
+      operationId: decideReview
+      description: The backend checks that the reviewer is not the requester and returns 409 SELF_APPROVAL otherwise. It responds with a synchronous receipt.
+      parameters: [{$ref: '#/components/parameters/IdPath'}, {$ref: '#/components/parameters/IdempotencyKey'}, {$ref: '#/components/parameters/IfMatch'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DecisionRequest'}}}
+      responses:
+        '200':
+          description: Decision receipt.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/DecisionReceipt'}}}]}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /admin/audit:
+    get:
+      tags: [S13-Cases]
+      operationId: listAudit
+      parameters: [{$ref: '#/components/parameters/Site'}, {$ref: '#/components/parameters/Cursor'}, {$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/From'}, {$ref: '#/components/parameters/To'}, {name: entity, in: query, schema: {type: string, maxLength: 128}}, {name: actor, in: query, schema: {type: string, maxLength: 128}}, {name: traceId, in: query, schema: {type: string, maxLength: 64}}]
+      responses:
+        '200':
+          description: Append-only audit entries.
+          content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/PageMeta'}, {properties: {data: {type: array, items: {$ref: '#/components/schemas/AuditEntry'}}}}]}}}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    ngss3Sso:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: NGSS3 SSO adapter (not yet mapped). It carries the site, role and member, which the server cross-checks against every site parameter and body field.
+  parameters:
+    Site: {name: site, in: query, required: false, schema: {$ref: '#/components/schemas/SiteId'}}
+    Cursor: {name: cursor, in: query, schema: {type: string, maxLength: 512}}
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+    From: {name: from, in: query, schema: {type: string, format: date-time}}
+    To: {name: to, in: query, schema: {type: string, format: date-time}}
+    Status: {name: status, in: query, schema: {type: string, maxLength: 32}}
+    Locale: {name: locale, in: query, schema: {type: string, maxLength: 16, example: zh-TW}}
+    IdPath: {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    MarketPath: {name: market, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    EventPath: {name: event, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    SlotPath: {name: slot, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    MetricPath: {name: metric, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+    DayPath: {name: day, in: path, required: true, schema: {type: string, format: date}}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Same key with the same digest replays the result. Same key with a different digest returns 409 IDEMPOTENCY_CONFLICT.
+      schema: {type: string, minLength: 2, maxLength: 128, pattern: '^[A-Za-z0-9._:-]+$'}
+    IfMatch: {name: If-Match, in: header, required: true, description: Expected resource version (ETag)., schema: {type: string, maxLength: 64}}
+    IfMatchOptional: {name: If-Match, in: header, required: false, description: Required when the resource already exists., schema: {type: string, maxLength: 64}}
+    ChangeReason: {name: X-Change-Reason, in: header, required: true, description: Reason for a high-impact change. It is written to the audit log., schema: {type: string, minLength: 3, maxLength: 500}}
+  headers:
+    ETag: {description: Current resource version., schema: {type: string}}
+    TraceId: {description: Trace identifier., schema: {type: string}}
+    IdempotentReplayed: {description: true when the response is a replay of an earlier identical request., schema: {type: boolean}}
+  responses:
+    Error:
+      description: Error envelope. Rejections never imply success.
+      headers: {X-Trace-Id: {$ref: '#/components/headers/TraceId'}}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            versionConflict: {value: {code: VERSION_CONFLICT, field: null, retryable: true, action: REREAD, traceId: T05, message: Resource changed.}}
+            quoteChanged: {value: {code: QUOTE_CHANGED, field: quote, retryable: true, action: REQUOTE, traceId: T05}}
+            bookGap: {value: {code: BOOK_GAP, field: null, retryable: true, action: WAIT_SNAPSHOT, traceId: T05}}
+            evidenceRequired: {value: {code: EVIDENCE_REQUIRED, field: evidenceRefs, retryable: false, action: ATTACH_EVIDENCE, traceId: T05}}
+    JobAccepted:
+      description: Background job accepted.
+      content: {application/json: {schema: {allOf: [{$ref: '#/components/schemas/Meta'}, {properties: {data: {$ref: '#/components/schemas/Job'}}}]}}}
+  schemas:
+    Id: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9._:-]+$'}
+    SiteId: {type: string, minLength: 1, maxLength: 32, example: A}
+    Decimal: {type: string, pattern: '^-?\d+(\.\d+)?$', description: Decimal string with original precision., example: '63.49'}
+    Asset: {type: string, maxLength: 16, example: U}
+    Meta:
+      type: object
+      required: [asOf, version, traceId]
+      properties:
+        asOf: {type: string, format: date-time}
+        version: {type: string}
+        traceId: {type: string}
+    PageMeta:
+      allOf:
+        - $ref: '#/components/schemas/Meta'
+        - type: object
+          properties:
+            nextCursor: {type: string, nullable: true}
+    ErrorCode:
+      type: string
+      enum: [VALIDATION, UNAUTHENTICATED, FORBIDDEN, SITE_MISMATCH, NOT_FOUND, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_CONFLICT, PRECONDITION_REQUIRED, VERSION_CONFLICT, QUOTE_CHANGED, QUOTE_EXPIRED, BOOK_GAP, TRADING_DISABLED, INSUFFICIENT_FUNDS, CUTOFF_PASSED, OPEN_EXPOSURE, OPEN_DIFFS, EVIDENCE_REQUIRED, SELF_APPROVAL, CHALLENGE_INVALID, STATE_UNKNOWN, PERIOD_CLOSED, RATE_LIMITED, UPSTREAM_UNAVAILABLE, INTERNAL]
+    Error:
+      type: object
+      required: [code, retryable, action, traceId]
+      properties:
+        code: {$ref: '#/components/schemas/ErrorCode'}
+        field: {type: string, nullable: true}
+        retryable: {type: boolean}
+        action: {type: string, enum: [NONE, REREAD, REQUOTE, WAIT_SNAPSHOT, ATTACH_EVIDENCE, QUERY_STATUS, RETRY_LATER, FIX_INPUT, CONTACT_SUPPORT]}
+        traceId: {type: string}
+        message: {type: string}
+        details: {type: object, additionalProperties: true}
+    Switch:
+      type: object
+      required: [mode]
+      properties:
+        mode: {type: string, enum: [INHERIT, SET, OFF]}
+        value: {type: boolean}
+    AssetSpec:
+      type: object
+      required: [asset, scale]
+      properties:
+        asset: {$ref: '#/components/schemas/Asset'}
+        network: {type: string}
+        scale: {type: integer, minimum: 0, maximum: 18}
+    Settings:
+      type: object
+      required: [site]
+      properties:
+        site: {$ref: '#/components/schemas/SiteId'}
+        region: {type: string}
+        switches: {type: object, additionalProperties: {$ref: '#/components/schemas/Switch'}}
+        limits: {type: object, additionalProperties: {$ref: '#/components/schemas/Decimal'}}
+        assets: {type: array, items: {$ref: '#/components/schemas/AssetSpec'}}
+        staleThresholdMs: {type: integer, minimum: 0}
+        version: {type: string, readOnly: true}
+    Capabilities:
+      type: object
+      properties:
+        site: {$ref: '#/components/schemas/SiteId'}
+        role: {type: string}
+        region: {type: string}
+        effective: {type: object, additionalProperties: {type: boolean}}
+        assets: {type: array, items: {$ref: '#/components/schemas/AssetSpec'}}
+        limits: {type: object, additionalProperties: {$ref: '#/components/schemas/Decimal'}}
+        staleThresholdMs: {type: integer}
+        version: {type: string}
+    RoleSet:
+      type: object
+      required: [site, bindings]
+      properties:
+        site: {$ref: '#/components/schemas/SiteId'}
+        bindings:
+          type: array
+          items:
+            type: object
+            required: [principal, role]
+            properties:
+              principal: {type: string}
+              role: {type: string, enum: [VIEWER, OPERATOR, REVIEWER, FINANCE, ADMIN]}
+              scopes: {type: array, items: {type: string}}
+        version: {type: string, readOnly: true}
+    ConnectionTestRequest:
+      type: object
+      required: [connector]
+      properties:
+        connector: {type: string, enum: [SSO, MARKET_DATA, CLOB, SIGNING_ADAPTER, FUNDING_CHANNEL, LEDGER, MESSAGING]}
+    ConnectionTestResult:
+      type: object
+      properties:
+        connector: {type: string}
+        ok: {type: boolean}
+        synthetic: {type: boolean}
+        latencyMs: {type: integer}
+        checkedAt: {type: string, format: date-time}
+        detail: {type: string}
+    Outcome:
+      type: object
+      required: [outcomeTokenId, sourceLabel]
+      description: Explicit outcome mapping. Never inferred from array order, translation or appearance.
+      properties:
+        outcomeTokenId: {type: string}
+        sourceLabel: {type: string}
+        label: {type: string}
+        mappingState: {type: string, enum: [OPEN, PROPOSED, APPROVED]}
+    Market:
+      type: object
+      required: [marketId, eventId, conditionId, outcomes, ruleVersion]
+      properties:
+        eventId: {type: string}
+        marketId: {type: string}
+        conditionId: {type: string}
+        outcomes: {type: array, items: {$ref: '#/components/schemas/Outcome'}}
+        timezone: {type: string}
+        sourceText: {type: string}
+        sourceHash: {type: string}
+        title: {type: string}
+        resolutionSource: {type: string}
+        ruleVersion: {type: integer}
+        tick: {$ref: '#/components/schemas/Decimal'}
+        minSize: {$ref: '#/components/schemas/Decimal'}
+        feeParams: {type: object, additionalProperties: true}
+        tradingState: {type: string, enum: [OPEN, HALT_BUY, HALTED, CLOSED]}
+        closesAt: {type: string, format: date-time}
+        status: {type: string}
+    ImportRequest:
+      type: object
+      required: [mode]
+      properties:
+        mode: {type: string, enum: [SNAPSHOT, INCREMENTAL, REPAIR]}
+        externalEventIds: {type: array, items: {type: string}, maxItems: 500}
+        cursor: {type: string}
+    AdminEvent:
+      type: object
+      properties:
+        eventId: {type: string}
+        markets: {type: array, items: {$ref: '#/components/schemas/Market'}}
+        translations: {type: object, additionalProperties: {type: string}}
+        ruleDiff: {type: array, items: {type: object, properties: {field: {type: string}, before: {type: string}, after: {type: string}}}}
+        reviewState: {type: string, enum: [PENDING, APPROVED, REJECTED], readOnly: true}
+        version: {type: string, readOnly: true}
+    BookLevel:
+      type: object
+      properties:
+        price: {$ref: '#/components/schemas/Decimal'}
+        size: {$ref: '#/components/schemas/Decimal'}
+    Book:
+      type: object
+      required: [marketId, token, bookSeq, asOf]
+      properties:
+        marketId: {type: string}
+        token: {type: string}
+        bookSeq: {type: integer, format: int64}
+        asOf: {type: string, format: date-time}
+        bids: {type: array, items: {$ref: '#/components/schemas/BookLevel'}}
+        asks: {type: array, items: {$ref: '#/components/schemas/BookLevel'}}
+        feeSchedule: {type: object, additionalProperties: true}
+        tradingState: {type: string, enum: [OPEN, HALT_BUY, HALTED, CLOSED]}
+        stale: {type: boolean}
+    HistoryPoint:
+      type: object
+      properties:
+        at: {type: string, format: date-time}
+        token: {type: string}
+        price: {$ref: '#/components/schemas/Decimal'}
+    SourceHealth:
+      type: object
+      properties:
+        source: {type: string}
+        lastSuccessAt: {type: string, format: date-time}
+        lagMs: {type: integer}
+        backlog: {type: integer}
+        failures: {type: integer}
+        unknownAmount: {$ref: '#/components/schemas/Decimal'}
+        cursor: {type: string}
+    ModerationRequest:
+      type: object
+      required: [action]
+      properties:
+        action: {type: string, enum: [HALT_BUY, HALT_ALL, RESUME]}
+        cancelOpenOrders: {type: boolean, default: false}
+    ModerationReceipt:
+      type: object
+      properties:
+        marketId: {type: string}
+        tradingState: {type: string}
+        appliedAt: {type: string, format: date-time}
+        affectedOrders: {type: array, items: {type: string}}
+    PlacementCard:
+      type: object
+      properties:
+        marketId: {type: string}
+        rank: {type: integer}
+        fallback: {type: boolean}
+    Placement:
+      type: object
+      required: [slot, site]
+      properties:
+        slot: {type: string}
+        site: {$ref: '#/components/schemas/SiteId'}
+        device: {type: string, enum: [MOBILE, DESKTOP, ANY]}
+        locale: {type: string}
+        source: {type: string}
+        window: {type: object, properties: {from: {type: string, format: date-time}, to: {type: string, format: date-time}}}
+        cards: {type: array, items: {$ref: '#/components/schemas/PlacementCard'}}
+        fallbacks: {type: array, items: {$ref: '#/components/schemas/PlacementCard'}}
+        orderingVersion: {type: string}
+        state: {type: string, enum: [DRAFT, SCHEDULED, LIVE, EXPIRED], readOnly: true}
+        version: {type: string, readOnly: true}
+    PlacementPreviewRequest:
+      type: object
+      required: [slot]
+      properties:
+        slot: {type: string}
+        device: {type: string}
+        locale: {type: string}
+        source: {type: string}
+        at: {type: string, format: date-time}
+    PickRequest:
+      type: object
+      required: [side, ruleVersion]
+      properties:
+        side: {type: string, description: outcomeTokenId.}
+        ruleVersion: {type: integer}
+    Pick:
+      type: object
+      properties:
+        market: {type: string}
+        side: {type: string}
+        ruleVersion: {type: integer}
+        revision: {type: integer}
+        serverAt: {type: string, format: date-time}
+        withdrawn: {type: boolean}
+        referenceSnapshot: {type: object, properties: {price: {$ref: '#/components/schemas/Decimal'}, bookSeq: {type: integer}, asOf: {type: string, format: date-time}}}
+        history: {type: array, items: {type: object, properties: {revision: {type: integer}, side: {type: string}, withdrawn: {type: boolean}, serverAt: {type: string, format: date-time}}}}
+    Recap:
+      type: object
+      properties:
+        event: {type: string}
+        picks: {type: array, items: {$ref: '#/components/schemas/Pick'}}
+        resolutionState: {type: string}
+        correct: {type: integer}
+        total: {type: integer}
+    Watch:
+      type: object
+      properties:
+        event: {type: string}
+        enabled: {type: boolean}
+        updatedAt: {type: string, format: date-time}
+    ChallengeRequest:
+      type: object
+      required: [purpose, network]
+      properties:
+        purpose: {type: string, enum: [LINK, UNLINK]}
+        network: {type: string}
+        accountRef: {type: string}
+    Challenge:
+      type: object
+      properties:
+        challengeId: {type: string}
+        domain: {type: string}
+        nonce: {type: string}
+        message: {type: string}
+        issuedAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time}
+    LinkRequest:
+      type: object
+      required: [challengeId, accountRef, signatureType, signatureRef, asset]
+      properties:
+        challengeId: {type: string}
+        accountRef: {type: string}
+        signatureType: {type: string, enum: [EOA, PROXY, SAFE, EMBEDDED]}
+        signatureRef: {type: string, description: Synthetic reference in the demo. Never a private key.}
+        asset: {$ref: '#/components/schemas/Asset'}
+    UnlinkRequest:
+      type: object
+      required: [accountRef, challengeId, signatureRef]
+      properties:
+        accountRef: {type: string}
+        challengeId: {type: string}
+        signatureRef: {type: string}
+    AccountLink:
+      type: object
+      properties:
+        accountRef: {type: string}
+        network: {type: string}
+        signatureType: {type: string}
+        assets: {type: array, items: {$ref: '#/components/schemas/Asset'}}
+        state: {type: string, enum: [LINKED, UNLINKED]}
+        linkedAt: {type: string, format: date-time}
+        quotesInvalidated: {type: boolean}
+        balances: {type: array, items: {$ref: '#/components/schemas/Balance'}}
+    Balance:
+      type: object
+      required: [accountRef, source, asset, available]
+      properties:
+        accountRef: {type: string}
+        source: {type: string, enum: [LEDGER, MIRROR], description: The LEDGER source is authoritative. MIRROR is read-only and never deducted again.}
+        spendable: {type: boolean}
+        network: {type: string}
+        asset: {$ref: '#/components/schemas/Asset'}
+        scale: {type: integer}
+        available: {$ref: '#/components/schemas/Decimal'}
+        reserved: {$ref: '#/components/schemas/Decimal'}
+        inTransit: {$ref: '#/components/schemas/Decimal'}
+        syncedAt: {type: string, format: date-time}
+    TransferQuoteRequest:
+      type: object
+      required: [source, destination, amount, asset]
+      properties:
+        source: {type: string}
+        destination: {type: string}
+        amount: {$ref: '#/components/schemas/Decimal'}
+        asset: {$ref: '#/components/schemas/Asset'}
+    TransferQuote:
+      type: object
+      properties:
+        transferQuote: {type: string}
+        channel: {type: string}
+        amount: {$ref: '#/components/schemas/Decimal'}
+        estimatedFee: {$ref: '#/components/schemas/Decimal'}
+        netAmount: {$ref: '#/components/schemas/Decimal'}
+        asset: {$ref: '#/components/schemas/Asset'}
+        expiresAt: {type: string, format: date-time}
+    TransferRequest:
+      allOf:
+        - $ref: '#/components/schemas/TransferQuoteRequest'
+        - type: object
+          required: [transferQuote]
+          properties:
+            transferQuote: {type: string}
+    Transfer:
+      type: object
+      properties:
+        transfer: {type: string}
+        state: {type: string, enum: [REQUESTED, HELD, IN_TRANSIT, UNKNOWN, CREDITED, RETURNED]}
+        source: {type: string}
+        destination: {type: string}
+        amount: {$ref: '#/components/schemas/Decimal'}
+        fee: {$ref: '#/components/schemas/Decimal'}
+        netAmount: {$ref: '#/components/schemas/Decimal'}
+        asset: {$ref: '#/components/schemas/Asset'}
+        receiptRef: {type: string, nullable: true}
+        ledgerEntryRefs: {type: array, items: {type: string}}
+        evidenceRefs: {type: array, items: {type: string}}
+        updatedAt: {type: string, format: date-time}
+        version: {type: string}
+    TransferVerifyRequest:
+      type: object
+      required: [outcome, evidenceRefs]
+      properties:
+        outcome: {type: string, enum: [CREDITED, RETURNED]}
+        evidenceRefs: {type: array, minItems: 1, items: {type: string}}
+        ledgerReceiptRef: {type: string}
+    RouteQuoteRequest:
+      type: object
+      required: [market, token, side, type, account, ruleVersion]
+      properties:
+        site: {$ref: '#/components/schemas/SiteId'}
+        market: {type: string}
+        token: {type: string}
+        side: {type: string, enum: [BUY, SELL]}
+        type: {type: string, enum: [FOK, FAK, GTC, GTD], description: Mapped to each market's capabilities.}
+        maxSpend: {$ref: '#/components/schemas/Decimal'}
+        qty: {$ref: '#/components/schemas/Decimal'}
+        limitPrice: {$ref: '#/components/schemas/Decimal'}
+        account: {type: string}
+        ruleVersion: {type: integer}
+    RouteQuote:
+      type: object
+      properties:
+        quote: {type: string}
+        site: {$ref: '#/components/schemas/SiteId'}
+        player: {type: string, readOnly: true}
+        account: {type: string}
+        market: {type: string}
+        token: {type: string}
+        side: {type: string}
+        type: {type: string}
+        ruleVersion: {type: integer}
+        bookSeq: {type: integer, format: int64}
+        qty: {$ref: '#/components/schemas/Decimal'}
+        price: {$ref: '#/components/schemas/Decimal'}
+        worstPrice: {$ref: '#/components/schemas/Decimal'}
+        principal: {$ref: '#/components/schemas/Decimal'}
+        marketFee: {$ref: '#/components/schemas/Decimal'}
+        builderFee: {$ref: '#/components/schemas/Decimal'}
+        maxDebit: {$ref: '#/components/schemas/Decimal'}
+        asset: {$ref: '#/components/schemas/Asset'}
+        expiresAt: {type: string, format: date-time}
+    RouteOrderRequest:
+      type: object
+      required: [clientOrderId, quote, account, signedIntentRef]
+      properties:
+        site: {$ref: '#/components/schemas/SiteId'}
+        clientOrderId: {type: string}
+        quote: {type: string}
+        account: {type: string}
+        signedIntentRef: {type: string, description: "The demo uses a synthetic reference only. In production the signing adapter verifies the account, token, price and size, expiry, network, fees and routing parameters."}
+    ChainReceipt:
+      type: object
+      properties:
+        chain: {type: string}
+        txHash: {type: string}
+        logIndex: {type: integer}
+        blockHash: {type: string}
+    Fill:
+      type: object
+      description: Deduplicated by venue+account+externalOrderId+tradeId+legId. Status events also carry sourceRevision.
+      properties:
+        venue: {type: string}
+        account: {type: string}
+        externalOrderId: {type: string}
+        tradeId: {type: string}
+        legId: {type: string}
+        sourceRevision: {type: string}
+        state: {type: string, enum: [MATCHED, CONFIRMING, CONFIRMED, FAILED, REVERSED]}
+        qty: {$ref: '#/components/schemas/Decimal'}
+        price: {$ref: '#/components/schemas/Decimal'}
+        marketFee: {$ref: '#/components/schemas/Decimal'}
+        builderFee: {$ref: '#/components/schemas/Decimal'}
+        receipt: {$ref: '#/components/schemas/ChainReceipt'}
+        matchedAt: {type: string, format: date-time}
+    RouteOrder:
+      type: object
+      properties:
+        order: {type: string}
+        clientOrderId: {type: string}
+        quote: {type: string}
+        site: {$ref: '#/components/schemas/SiteId'}
+        player: {type: string, readOnly: true}
+        account: {type: string}
+        market: {type: string}
+        token: {type: string}
+        side: {type: string}
+        type: {type: string}
+        state: {type: string, enum: [DRAFT, SIGNING, SUBMITTED, UNKNOWN, OPEN, PARTIAL, FILLED, CANCEL_PENDING, CANCELED, EXPIRED, REJECTED]}
+        filledQty: {$ref: '#/components/schemas/Decimal'}
+        remainingQty: {$ref: '#/components/schemas/Decimal'}
+        externalOrderId: {type: string, nullable: true}
+        fills: {type: array, items: {$ref: '#/components/schemas/Fill'}}
+        updatedAt: {type: string, format: date-time}
+    CancelReceipt:
+      type: object
+      properties:
+        order: {type: string}
+        state: {type: string, enum: [CANCEL_PENDING, CANCELED, FILLED]}
+        remainingQty: {$ref: '#/components/schemas/Decimal'}
+        requestedAt: {type: string, format: date-time}
+    Position:
+      type: object
+      properties:
+        account: {type: string}
+        market: {type: string}
+        token: {type: string}
+        qty: {$ref: '#/components/schemas/Decimal'}
+        costBasis: {$ref: '#/components/schemas/Decimal'}
+        confirmedQty: {$ref: '#/components/schemas/Decimal'}
+        pendingQty: {$ref: '#/components/schemas/Decimal'}
+        realized: {$ref: '#/components/schemas/Decimal'}
+        asset: {$ref: '#/components/schemas/Asset'}
+        quarantined: {type: boolean, description: true when a conflict or negative position is under verification.}
+    Resolution:
+      type: object
+      properties:
+        id: {type: string}
+        market: {type: string}
+        state: {type: string, enum: [OPEN, CLOSED, PROPOSED, DISPUTED, FINAL, REDEEMABLE, REDEEMED_VERIFIED]}
+        payouts: {type: object, additionalProperties: {$ref: '#/components/schemas/Decimal'}}
+        evidenceRefs: {type: array, items: {type: string}}
+        resolutionVersion: {type: integer}
+        priorVersions: {type: array, items: {type: object, additionalProperties: true}}
+        version: {type: string}
+    RedemptionRequest:
+      type: object
+      required: [market, account, resolutionVersion]
+      properties:
+        market: {type: string}
+        account: {type: string}
+        resolutionVersion: {type: integer}
+    Redemption:
+      type: object
+      properties:
+        redemption: {type: string}
+        market: {type: string}
+        account: {type: string}
+        state: {type: string, enum: [REQUESTED, SUBMITTED, UNKNOWN, CONFIRMED, CREDITED_VERIFIED, FAILED]}
+        amount: {$ref: '#/components/schemas/Decimal'}
+        asset: {$ref: '#/components/schemas/Asset'}
+        redeemRef: {type: string, nullable: true}
+        receipt: {$ref: '#/components/schemas/ChainReceipt'}
+    EvidenceDecision:
+      type: object
+      required: [decision, evidenceRefs]
+      properties:
+        decision: {type: string, enum: [CONFIRM, CORRECT, REJECT]}
+        evidenceRefs: {type: array, minItems: 1, items: {type: string}}
+        payouts: {type: object, additionalProperties: {$ref: '#/components/schemas/Decimal'}}
+    Diff:
+      type: object
+      properties:
+        id: {type: string}
+        day: {type: string, format: date}
+        entity: {type: string}
+        expected: {$ref: '#/components/schemas/Decimal'}
+        actual: {$ref: '#/components/schemas/Decimal'}
+        difference: {$ref: '#/components/schemas/Decimal'}
+        asset: {$ref: '#/components/schemas/Asset'}
+        reason: {type: string}
+        state: {type: string, enum: [OPEN, RESOLVED]}
+        evidenceRefs: {type: array, items: {type: string}}
+        correctionEntryRefs: {type: array, items: {type: string}}
+        version: {type: string}
+    ReconDay:
+      type: object
+      properties:
+        day: {type: string, format: date}
+        site: {$ref: '#/components/schemas/SiteId'}
+        sourceCursors: {type: object, additionalProperties: {type: string}}
+        entries: {type: integer}
+        difference: {$ref: '#/components/schemas/Decimal'}
+        unknownAmount: {$ref: '#/components/schemas/Decimal'}
+        diffs: {type: array, items: {$ref: '#/components/schemas/Diff'}}
+        lastRunAt: {type: string, format: date-time}
+    DiffResolveRequest:
+      type: object
+      required: [resolution, evidenceRefs]
+      properties:
+        resolution: {type: string, enum: [EXPLAINED, CORRECTION_POSTED, WRITE_OFF_PROPOSED]}
+        evidenceRefs: {type: array, minItems: 1, items: {type: string}}
+        correctionEntryRefs: {type: array, items: {type: string}}
+    Statement:
+      type: object
+      properties:
+        id: {type: string}
+        site: {$ref: '#/components/schemas/SiteId'}
+        period: {type: object, properties: {from: {type: string, format: date}, to: {type: string, format: date}}}
+        state: {type: string, enum: [OPEN, CLOSED]}
+        totals: {type: object, additionalProperties: {$ref: '#/components/schemas/Decimal'}}
+        corrections: {type: array, items: {type: string}, description: Append-only after close.}
+        closedAt: {type: string, format: date-time, nullable: true}
+        version: {type: string}
+    Campaign:
+      type: object
+      properties:
+        id: {type: string}
+        marketSet: {type: array, items: {type: string}}
+        eligibility: {type: object, additionalProperties: true}
+        templates: {type: object, additionalProperties: {type: string}}
+        schedule: {type: object, properties: {from: {type: string, format: date-time}, to: {type: string, format: date-time}}}
+        state: {type: string, enum: [DRAFT, SCHEDULED, LIVE, ENDED], readOnly: true}
+        version: {type: string, readOnly: true}
+    CampaignPreview:
+      type: object
+      properties:
+        eligibleCount: {type: integer}
+        rendered: {type: object, additionalProperties: {type: string}}
+        dedupeKeys: {type: array, items: {type: string}}
+    Preferences:
+      type: object
+      properties:
+        channels: {type: object, additionalProperties: {type: boolean}}
+        unsubscribed: {type: array, items: {type: string}}
+        version: {type: string, readOnly: true}
+    Notification:
+      type: object
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [RESOLUTION_FINAL, RESOLUTION_CHANGED, ORDER_UPDATED, TRANSFER_UPDATED, CAMPAIGN]}
+        entity: {type: string}
+        dedupeKey: {type: string}
+        read: {type: boolean}
+        createdAt: {type: string, format: date-time}
+    AnalyticsEvent:
+      type: object
+      required: [eventId, name, metricVersion, clientAt]
+      properties:
+        eventId: {type: string}
+        name: {type: string}
+        metricVersion: {type: string}
+        clientAt: {type: string, format: date-time}
+        dims: {type: object, additionalProperties: {type: string}}
+    MetricValue:
+      type: object
+      properties:
+        metric: {type: string}
+        metricVersion: {type: string}
+        dims: {type: object, additionalProperties: {type: string}}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        numerator: {$ref: '#/components/schemas/Decimal'}
+        denominator: {$ref: '#/components/schemas/Decimal'}
+        sample: {type: integer}
+        asOf: {type: string, format: date-time}
+    ExportRequest:
+      type: object
+      required: [metric, from, to, format]
+      properties:
+        metric: {type: string}
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        format: {type: string, enum: [CSV, JSON]}
+    Job:
+      type: object
+      properties:
+        jobId: {type: string}
+        kind: {type: string}
+        state: {type: string, enum: [QUEUED, RUNNING, SUCCEEDED, FAILED, MANUAL_QUEUE]}
+        resultRef: {type: string, nullable: true}
+    CaseCreate:
+      type: object
+      required: [kind, traceId, reason]
+      properties:
+        kind: {type: string, enum: [DIFF, ORDER_UNKNOWN, TRANSFER_UNKNOWN, RESOLUTION_DISPUTE, MAPPING, OTHER]}
+        traceId: {type: string}
+        entity: {type: string}
+        reason: {type: string}
+        evidenceRefs: {type: array, items: {type: string}}
+    CasePatch:
+      type: object
+      properties:
+        assignee: {type: string}
+        state: {type: string, enum: [OPEN, IN_PROGRESS, PENDING_REVIEW, CLOSED]}
+        evidenceRefs: {type: array, items: {type: string}}
+        after: {type: object, additionalProperties: true}
+    Case:
+      type: object
+      properties:
+        id: {type: string}
+        kind: {type: string}
+        traceId: {type: string}
+        entity: {type: string}
+        assignee: {type: string, nullable: true}
+        state: {type: string}
+        evidenceRefs: {type: array, items: {type: string}}
+        before: {type: object, additionalProperties: true}
+        after: {type: object, additionalProperties: true}
+        reason: {type: string}
+        requester: {type: string}
+        reviewer: {type: string, nullable: true}
+        version: {type: string}
+    DecisionRequest:
+      type: object
+      required: [decision, reason]
+      properties:
+        decision: {type: string, enum: [APPROVE, REJECT]}
+        reason: {type: string, minLength: 3, maxLength: 500}
+        evidenceRefs: {type: array, items: {type: string}}
+    DecisionReceipt:
+      type: object
+      properties:
+        id: {type: string}
+        decision: {type: string}
+        requester: {type: string}
+        reviewer: {type: string}
+        decidedAt: {type: string, format: date-time}
+        auditRef: {type: string}
+    AuditEntry:
+      type: object
+      properties:
+        id: {type: string}
+        at: {type: string, format: date-time}
+        site: {$ref: '#/components/schemas/SiteId'}
+        actor: {type: string}
+        action: {type: string}
+        entity: {type: string}
+        before: {type: object, additionalProperties: true}
+        after: {type: object, additionalProperties: true}
+        reason: {type: string}
+        reviewer: {type: string, nullable: true}
+        idempotencyKey: {type: string}
+        requestDigest: {type: string}
+        traceId: {type: string}

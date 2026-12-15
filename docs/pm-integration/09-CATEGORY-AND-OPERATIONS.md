@@ -2,6 +2,10 @@
 
 2026-12-14 · poly · 起點 0002cd7 · Prototype-only
 
+## 2026-12-15 · 並行展示
+
+[PM-V2](v2/README.md) 另有免費看法、外部路由合成帳戶與桌面值班流程。可用同站的 route.html 和 ops.html 交叉操作。沿用下列原型時請勿將兩版餘額合併。發布只包含靜態執行檔案。
+
 ## 本機檢視
 
 同一瀏覽器開啟 [NGSS3 首頁](http://127.0.0.1:8767/client/polymarket/ngss3.html?lang=zh-TW) 與[桌面管理頁](http://127.0.0.1:8767/backoffice/polymarket/)。兩頁須共用相同站點與連接埠。管理頁採用現有 [NGSS 管理系統原型](../../backoffice/personalization/index.html) 的「游戏管理 → 预测市场」（Game Management → Prediction Markets）入口。這是原型中的導覽提案，正式站台選單和管理權限尚未核實。管理端只支援桌面，玩家端兼顧手機。

@@ -61,7 +61,10 @@ const games = [
 ];
 const node = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const currentUrl = () => new URL(location.href);
-const service = await browserDemoService();
+const v2=currentUrl().searchParams.get('mode')==='route-v2'
+const routeSite=currentUrl().searchParams.get('site')==='B'?'B':'A'
+const routeUser=currentUrl().searchParams.get('user')==='alpha'?'alpha':'beta'
+const service = v2 ? null : await browserDemoService();
 let locale: PmLocale = readLocale(currentUrl());
 let category: Category = currentUrl().searchParams.get("category") === "prediction" ? "prediction" : "popular";
 let dialogIsWallet = false;
@@ -83,6 +86,15 @@ const picker = localePicker(next => {
 node("ng-language").append(picker.element);
 
 function refreshWallet() {
+  if(!service){
+    const a=read(routeSite).accounts[routeUser]
+    const amount=(a.cash/100).toFixed(2)+' U'
+    walletButton.querySelector("b")!.textContent=amount
+    walletButton.setAttribute("aria-label",words[locale].wallet+' · '+amount)
+    walletButton.disabled=false;walletButton.removeAttribute('aria-busy')
+    if(dialogIsWallet&&dialog.open)node('ng-dialog-copy').textContent='NGSS3 · '+amount+' / PM-V2 · '+(a.available/100).toFixed(2)+' U'
+    return
+  }
   if (walletIsBlocked(service)) return;
   const wallet = service.getWallet();
   const amount = displayWallet(wallet, locale);
@@ -121,7 +133,7 @@ function renderGrid() {
     const item = document.createElement(opensMarket ? "a" : "button");
     item.className = "ng-card";
     item.dataset.game = game.id;
-    if (item instanceof HTMLAnchorElement) item.href = `./index.html?from=in&lang=${locale}`;
+    if (item instanceof HTMLAnchorElement) item.href = v2?`./route.html?from=ngss3&site=${routeSite}&user=${routeUser}&lang=${locale}`:`./index.html?from=in&lang=${locale}`;
     else item.addEventListener("click", () => {
       dialogIsWallet = false;
       node("ng-dialog-title").textContent = game.labels[locale];
@@ -173,7 +185,7 @@ function controls() {
   const disabled = track.scrollWidth <= track.clientWidth + 1 || !!search.value.trim();
   for (const [id,index] of [["ng-prev",0],["ng-next",1],["ng-play",rotating ? 2 : 3]] as const) {
     const button = node(id);
-    button.hidden = disabled;
+    button.hidden = (v2&&category==="prediction") || disabled;
     button.title = names[index];
     button.setAttribute("aria-label", names[index]);
   }
@@ -185,12 +197,17 @@ node("ng-play").onclick = () => { rotating = !rotating; controls(); };
 reduced.addEventListener("change", () => {rotating = !reduced.matches; controls();});
 new ResizeObserver(controls).observe(track);
 window.setInterval(() => {
-  if (!rotating || document.hidden || search.value.trim() || track.matches(":hover, :focus-within, :active") ||
+  if ((v2&&category==="prediction") || !rotating || document.hidden || search.value.trim() || track.matches(":hover, :focus-within, :active") ||
       drawer.open || dialog.open || node("ng-markets").hidden) return;
   rotate(1);
 }, 6500);
 
+import {events as groups,market,read,ref,book} from "./mocks/route-v2.js";
+
+import {record,observeCards} from './mocks/metrics.js'
+let stopObserving:(()=>void)|undefined
 function renderMarkets() {
+  stopObserving?.()
   const section = node("ng-markets");
   const term = search.value.trim();
   const dedicated = category === "prediction";
@@ -203,7 +220,7 @@ function renderMarkets() {
   const url = "./index.html?from=in&lang=" + locale;
   for (const link of document.querySelectorAll<HTMLAnchorElement>(".ng-market-link")) {
     link.textContent = text.prediction;
-    link.href = "./ngss3.html?category=prediction&lang=" + locale;
+    link.href = "./ngss3.html?category=prediction&lang=" + locale+(v2?'&mode=route-v2&site='+routeSite+'&user='+routeUser:'');
   }
   node("ng-market-heading").textContent = (dedicated ? {en:"Open events","zh-TW":"交易中","zh-CN":"交易中"}[locale] : text.prediction) + " · " + {en:"Demo","zh-CN":"模拟","zh-TW":"模擬"}[locale];
   const all = node<HTMLAnchorElement>("ng-all-events");
@@ -215,9 +232,35 @@ function renderMarkets() {
   all.hidden = dedicated;
   const list = track;
   track.classList.toggle("searching",!!term);
+  if(v2){
+    const site=currentUrl().searchParams.get('site')==='B'?'B':'A'
+    const s=read(site),base='./route.html?lang='+locale+'&site='+site+'&from=ngss3&user='+routeUser
+    lobby.href=all.href=base
+    if(dedicated)node<HTMLAnchorElement>('ng-hero-link').href=base
+    list.replaceChildren()
+    section.classList.toggle('route-shelf',dedicated)
+    const ids=groups.map(group=>group.find(id=>market(id).slice(0,2).join(' ').toLowerCase().includes(term.toLowerCase())&&book(s,id).mode==='open'&&s.now<market(id)[5]&&!book(s,id).result)).filter((id):id is number=>!!id)
+    ids.sort((a,b)=>Number(b===s.featured)-Number(a===s.featured))
+    for(const m of ids){
+      const info=market(m),card=document.createElement('a');card.dataset.m=String(m)
+      card.href=base+'&m='+m
+      card.className='route-card'
+      card.style.backgroundImage='linear-gradient(#08162855,#081628 74%),url(./assets/market-'+info[2]+'.jpg)'
+      const title=document.createElement('b'),price=document.createElement('strong'),time=document.createElement('small')
+      title.textContent=info[locale==='en'?1:0]
+      price.textContent=ref(s,m)?(locale==='en'?'Yes ':'會 ')+ref(s,m)+'%':(locale==='en'?'No quote':'暫無報價')
+      time.textContent=new Date(Date.UTC(2027,0,1,12)+info[5]*1000).toLocaleString(locale,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+      card.append(title,price,time);list.append(card)
+    }
+    if(!section.hidden){
+     record(site,routeUser,'eligible',0,s.now,'category')
+     stopObserving=observeCards(list,site,routeUser,s.now)
+    }
+    return
+  }
   const featured = readFeatured();
   all.href = url;
-  const events = service.listEvents({search:term}).sort((a,b) => Number(b.slug === featured) - Number(a.slug === featured));
+  const events = service!.listEvents({search:term}).sort((a,b) => Number(b.slug === featured) - Number(a.slug === featured));
   const now = Date.now();
   const running = events.filter(e=>Date.parse(e.closesAt)>now && e.markets.some(m=>!tradingNotice(m,locale)));
   window.clearTimeout(cutoffTimer);
@@ -326,9 +369,9 @@ for (const id of ["ng-drawer-nav","ng-rail-nav"]) {
   node(id).firstElementChild!.after(link);
 }
 search.addEventListener("input", () => {renderGrid(); renderMarkets();});
-window.addEventListener("storage", event => { if (event.key === featuredKey) {track.scrollLeft = 0; renderMarkets();} });
+window.addEventListener("storage", event => { if (event.key === featuredKey || (v2 && event.key?.startsWith("ngss3.pm.route-v2."))) {track.scrollLeft = 0; renderMarkets();} });
 window.addEventListener("pageshow", renderMarkets);
-service.subscribeLedger(renderMarkets);
+service?.subscribeLedger(renderMarkets);
 walletButton.addEventListener("click", () => activate("wallet"));
 menu.addEventListener("click", () => drawer.showModal());
 node("ng-drawer-close").addEventListener("click", () => drawer.close());
@@ -336,7 +379,7 @@ node("ng-done").addEventListener("click", () => dialog.close());
 window.addEventListener("pageshow", refreshWallet);
 window.addEventListener("storage", refreshWallet);
 window.addEventListener("focus", refreshWallet);
-service.subscribeLedger(refreshWallet);
-window.addEventListener("pagehide", event => { if (!event.persisted) service.close(); });
+service?.subscribeLedger(refreshWallet);
+window.addEventListener("pagehide", event => { if (!event.persisted) service?.close(); });
 render();
 

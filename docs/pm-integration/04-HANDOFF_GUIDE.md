@@ -1,5 +1,9 @@
 # 04｜預測市場 Demo 交接
 
+## PM-V2 · 2026-12-15
+
+最新合成展示請見 [PM-V2 交接](v2/README.md) 及 [驗證紀錄](v2/05-DELIVERY.md#delivery-20261215)。使用 mode=route-v2 的 NGSS3 分類頁。未帶旗標、玩法頁及以下舊帳本契約繼續保留。
+
 ## 入口與路由
 
 本機站根為 `http://127.0.0.1:8795/DZPrototypes/`。可從[玩家首頁](http://127.0.0.1:8795/DZPrototypes/client/polymarket/ngss3.html?lang=zh-TW)點「預測市場」，買入後回首頁查同一筆餘額。
@@ -53,6 +57,8 @@ node tests/polymarket/integrated-browser.mjs
 [05 逐項驗收](./05-PLAY-MODES-AND-CHARTS.md)列出瀏覽器實測、服務層測試與未涵蓋範圍。比對圖留在本機 `.agent/delivery/polymarket-20261211/host-fidelity/final/`，包括 live、local 與 native-in 在 1440×900、390×844 的各一張。玩法截圖與數據在同一 run 的 `wave3-evidence/`。8795 為本機驗收服務，8784 保留舊版；發佈主機及最終放行由 lead 處理。
 
 ## Refinement handoff (2026-12-14)
+
+Next design and assignment packet: [PM-V2](v2/README.md) (based on poly 8146ddc). Read the packet before assigning implementation. Its proposed external routing, player and operations flows are not implemented in the existing demo.
 
 Continue on the local poly branch in C:/Users/NGSS/Documents/ngss3BOPs-poly. The accepted public entry is https://mikac05.github.io/DZPrototypes/client/polymarket/ngss3.html . Published runtime commit: d71036197e2b70698bf2802b6342d347147f8cef. The feature branch holds editable TypeScript, browser modules, fixtures, tests and contracts. See 05 for accepted scenarios and Open sports mappings. Local release evidence is in .agent/delivery/polymarket-20261211/RELEASE.md; its historical shutdown instructions have been canceled.
 
