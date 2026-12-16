@@ -534,6 +534,7 @@
           首題由 0.5 開始，假設沒有其他玩家下單。你以限價 0.60
           買「是」，份數越多，成交價越高。本例不收費用。
         </p>
+<div class="c" id="curve" style="box-sizing:border-box;min-width:260px;max-width:520px;margin:0 auto;padding:16px;background:#ffffff;color:#0b2545;border:1px solid #c9d6e8;border-radius:12px;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.6"><p style="margin:0 0 4px;font-size:17px;font-weight:700">買 100 份後下一批全賣，差多少</p><p style="margin:0 0 14px;font-size:13px">首題50%，只有你一人，深度固定1000，零手續費</p><div style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:700"><span>新版 統一均價</span><span>差 0.10 U</span></div><div style="font-size:13px">買0.513付51.30 賣0.512得51.20</div><div aria-hidden="true" style="height:14px;background:#e8eef6;border-radius:7px;overflow:hidden;margin-top:4px"><div style="width:4%;height:100%;background:#2f6fb3"></div></div></div><div style="margin:0 0 14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:700"><span>舊版 最後邊際價</span><span>差 2.50 U</span></div><div style="font-size:13px">買0.525付52.50 賣0.500得50.00</div><div aria-hidden="true" style="height:14px;background:#e8eef6;border-radius:7px;overflow:hidden;margin-top:4px"><div style="width:100%;height:100%;background:#0b2545"></div></div></div><p style="margin:0;font-size:12px;color:#1d3a5f">兩列都從相同空倉起點出發，期間沒有其他人交易，行情不變。條長依差額等比。實際收回多少不保證，可先免費練習。</p></div>
         <div class="lab">
           <div>
             <h3>選擇份數</h3>
@@ -708,19 +709,19 @@
             <h3>造市池如何定價</h3>
             <p>
               採用 LMSR 公式，深度參數 b 固定為
-              1000。造市池淨賣出「是」，「是」的價格就上升，「否」同步下降。
+              1000。造市只補淨差額，以整段成本算均價。每份報價取至 0.001，買賣間可能有取整差。造市池淨賣出「是」，「是」的價格就上升，「否」同步下降。
             </p>
           </div>
           <div class="c">
             <h3>站方承擔多少</h3>
             <p>
               首題由站方另鎖 693.15 U，對應模型從 0.5
-              開始時的理論最大損失。淨倉上限為 500 份。
+              開始時的理論最大損失。常態淨倉最多 200 份。
             </p>
           </div>
         </div>
         <h3 style="margin-top: 28px">
-          案例　造市池賣出 100 份「是」，每份 0.525 U
+          案例　造市池賣出 100 份「是」，每份 0.513 U
         </h3>
         <table>
           <thead>
@@ -734,21 +735,21 @@
           <tbody>
             <tr>
               <td>是</td>
-              <td>52.50</td>
+              <td>51.30</td>
               <td>100.00</td>
-              <td>−47.50 U</td>
+              <td>−48.70 U</td>
             </tr>
             <tr>
               <td>否</td>
-              <td>52.50</td>
+              <td>51.30</td>
               <td>0.00</td>
-              <td>+52.50 U</td>
+              <td>+51.30 U</td>
             </tr>
             <tr>
               <td>無效</td>
-              <td>52.50</td>
+              <td>51.30</td>
               <td>50.00</td>
-              <td>+2.50 U</td>
+              <td>+1.30 U</td>
             </tr>
           </tbody>
         </table>
@@ -758,21 +759,21 @@
 <h2 style="color:white;margin:0 0 10px;font-size:1.35em;border-left:6px solid #ffb020;padding-left:10px">提前賣出怎麼算</h2>
 <p style="margin:0 0 14px">自動模式每3秒封一批，10份為一手。賣單可能全部成交、部分成交或落空，沒賣出的份數會照常保留。掛賣會鎖定份額。想改賣價可按「改價」，想合併鎖定的份額請先撤單。</p>
 <p>在「持倉」選「查看 / 賣出」，按比例或填整手份數，設定每份最低賣價。比例向下取整手。確認後，以該批成交價為準。預設撤回未成部分，也能續掛五分鐘。提醒只看本站成交價，不會代你下單。</p>
-<p style="margin:0 0 6px;font-weight:700">假設持有100份「是」，成本52.5</p>
+<p style="margin:0 0 6px;font-weight:700">假設持有100份「是」，成本51.30</p>
 <div style="display:flex;width:100%;border-radius:8px;overflow:hidden;font-size:.9em;font-weight:700">
 <div style="width:40%;background:#ffb020;color:#0a1a3f;padding:10px 6px">40份賣出<br>@0.55＝22</div>
-<div style="width:60%;background:#3fd0ff;color:#0a1a3f;padding:10px 6px">60份保留<br>成本31.5</div>
+<div style="width:60%;background:#3fd0ff;color:#0a1a3f;padding:10px 6px">60份保留<br>成本30.78</div>
 </div>
-<p style="margin:6px 0 14px;font-size:.95em">已實現損益為 22 − 21 ＝ <b style="color:#7dffa8">+1</b></p>
+<p style="margin:6px 0 14px;font-size:.95em">已實現損益為 22 − 20.52 ＝ <b style="color:#7dffa8">+1.48</b></p>
 <div style="overflow-x:auto">
 <table style="width:100%;border-collapse:collapse;font-size:.9em;text-align:left">
 <tr style="background:#16306b"><th style="padding:8px">結果</th><th style="padding:8px">賣40留60</th><th style="padding:8px">全部持有</th></tr>
-<tr style="border-top:1px solid #3a5291"><td style="padding:8px">是勝</td><td style="padding:8px">82，<b style="color:#7dffa8">+29.5</b></td><td style="padding:8px">100，<b style="color:#7dffa8">+47.5</b></td></tr>
-<tr style="border-top:1px solid #3a5291"><td style="padding:8px">否勝</td><td style="padding:8px">22，<b style="color:#ff9b9b">−30.5</b></td><td style="padding:8px">0，<b style="color:#ff9b9b">−52.5</b></td></tr>
-<tr style="border-top:1px solid #3a5291"><td style="padding:8px">無效（每份0.5）</td><td style="padding:8px">52，<b style="color:#ff9b9b">−0.5</b></td><td style="padding:8px">50，<b style="color:#ff9b9b">−2.5</b></td></tr>
+<tr style="border-top:1px solid #3a5291"><td style="padding:8px">是勝</td><td style="padding:8px">82，<b style="color:#7dffa8">+30.70</b></td><td style="padding:8px">100，<b style="color:#7dffa8">+48.70</b></td></tr>
+<tr style="border-top:1px solid #3a5291"><td style="padding:8px">否勝</td><td style="padding:8px">22，<b style="color:#ff9b9b">−29.30</b></td><td style="padding:8px">0，<b style="color:#ff9b9b">−51.30</b></td></tr>
+<tr style="border-top:1px solid #3a5291"><td style="padding:8px">無效（每份0.5）</td><td style="padding:8px">52，<b style="color:#7dffa8">+0.70</b></td><td style="padding:8px">50，<b style="color:#ff9b9b">−1.30</b></td></tr>
 </table>
 </div>
-<p style="margin:8px 0 16px;font-size:.95em">表中先列總收入，再列扣掉成本後的損益。只比賣出的 40 份，提前收到 22 U。若持有到「是」勝可收 40 U，差 18 U。這筆賣出本身賺了 1 U。</p>
+<p style="margin:8px 0 16px;font-size:.95em">表中先列總收入，再列扣掉成本後的損益。只比賣出的 40 份，提前收到 22 U。若持有到「是」勝可收 40 U，差 18 U。這筆賣出本身賺了 1.48 U。</p>
 <div style="background:#16306b;border-left:6px solid #3fd0ff;padding:10px 12px;border-radius:8px;margin-bottom:14px">
 <b>完整組合併</b><br>持有30份「是」和20份「否」，可手動合併2手，也就是20組，換回20U，不收手續費，剩下10份「是」。
 </div>
@@ -800,15 +801,14 @@
           </li>
           <li>
             <h3>檢查偏離</h3>
-            行情與模型差距在範圍內，才恢復造市。
+            延遲排除後，行情健康才能恢復造市。跳價復盤後，該題只開放玩家互撮至截止。
           </li>
         </ol>
         <div class="g">
           <div class="c">
             <h3>連續單邊買入</h3>
             <p>
-              兩批同方向都吃滿 100
-              份，會觸發暫停。這能限制造市池在短時間內累積單邊部位。
+              淨倉達 200 份，造市池只接能降低風險的量，玩家還是能互撮。回到界內，依原設定繼續。
             </p>
           </div>
           <div class="c">
@@ -921,7 +921,8 @@
         >工程說明</a
       >。
     </footer>
-    <script>
+    <script type="module">
+      import {initial,price as quote} from "./market3.js";
       (() => {
         const $ = (i) => document.getElementById(i),
           qs = new URLSearchParams(location.search);
@@ -935,7 +936,7 @@
           const s = p.toString();
           a.setAttribute("href", path + (s ? "?" + s : ""));
         });
-        const price = { 10: 0.503, 50: 0.513, 100: 0.525 },
+        const price = Object.fromEntries([10,50,100].map(q=>[q,quote(initial().markets[0],q/10)/1000])),
           f = (x) => x.toFixed(2) + " U";
         const Q = [...$("qty").children],
           O = [...$("out").children];

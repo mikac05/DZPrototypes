@@ -42,7 +42,7 @@ test("Depth exhaustion, bait and pure player cross beyond inventory range", () =
       { ...order(100, d, 999), id: 1 },
       { ...order(1, 1 - d, 2), id: 2 },
     ]);
-    assert.equal(r.p, d ? 475 : 525);
+    assert.equal(r.p, d ? 487 : 513);
     assert.equal(r.volume, 10);
   }
 });
@@ -53,12 +53,12 @@ test("Original wallet, partial hold, rotating priority and early exit", () => {
   assert.throws(() => place(s, order()), /DUP/);
   assert.throws(() => place(s, order(100), "alpha", 1), /CASH/);
   run(s, "batch");
-  assert.equal(free(s, "alpha"), 40750);
+  assert.equal(free(s, "alpha"), 40870);
   action(s, 0, "alpha", "cancel", 1);
-  assert.equal(free(s, "alpha"), 94750);
+  assert.equal(free(s, "alpha"), 94870);
   place(s, order(10, 0, 1, true));
   run(s, "batch");
-  assert.equal(free(s, "alpha"), 99750);
+  assert.equal(free(s, "alpha"), 99990);
   assert.throws(() => place(s, order(1, 0, 1, true)), /SHARES/);
   const x = initial();
   for (let k = 0; k < 2; k++) {
@@ -89,7 +89,7 @@ test("Halt cancels, stale epochs, recovery has one peer-only batch, leakage cann
   run(s, "batch");
   place(s, order());
   run(s, "batch");
-  assert.equal(s.markets[0].phase, "halt");
+  assert.equal(s.markets[0].phase, "open");
   const x = initial();
   run(x, "leak");
   assert.throws(() => run(x, "health"));
@@ -171,9 +171,9 @@ test("Resale, partial remainder repricing, alert and settlement review", () => {
   place(s, order(4), "beta");
   run(s, "batch");
   assert.equal(a.alerts[0].hit, 2);
-  assert.deepEqual(a.positions[0][0], [6, 3150]);
+  assert.deepEqual(a.positions[0][0], [6, 3078]);
   assert.equal(a.exits[0].net, 2200);
-  assert.equal(a.exits[0].cost, 2100);
+  assert.equal(a.exits[0].cost, 2052);
   const o = active(s, 0)[0],
     change = { id: o.id, left: 6, limit: 500, epoch: 1 };
   const edit = (v) => action(s, 0, "alpha", "replace", v);
@@ -188,7 +188,7 @@ test("Resale, partial remainder repricing, alert and settlement review", () => {
   run(s, "approve");
   run(s, "advance", 86400);
   run(s, "settle");
-  assert.equal(s.accounts.alpha.cash, 99950);
+  assert.equal(s.accounts.alpha.cash, 100070);
   assert.equal(s.accounts.alpha.exits[0].net - 500 * 4, 200);
 });
 test("Merge conserves maker exposure; locked shares and stale attempts rejected", () => {
@@ -209,8 +209,8 @@ test("Merge conserves maker exposure; locked shares and stale attempts rejected"
   assert.equal(m.x, inv);
   assert.equal(totals(s, 0).worst, before.worst);
   assert.deepEqual(s.accounts.alpha.positions[0], [
-    [9, 4725],
-    [3, 1458],
+    [9, 4617],
+    [3, 1443],
   ]);
   run(s, "halt");
   assert.throws(() => merge(1), /STALE/);
@@ -249,4 +249,145 @@ test("Hold and interrupted rehearsal retain all virtual shares", () => {
     assert.equal(x.q, 0);
     assert.equal(x.reason, hold ? "hold" : "halt");
   }
+});
+
+test("Cost difference covers every allowed inventory step without extra round-trip spread", () => {
+  for (const base of [400, 500, 600]) {
+    const f = (x) => 100000 * Math.log1p((base / 1000) * Math.expm1(x / 100));
+    for (let x = -50; x <= 50; x++)
+      for (let k = -10; k <= 10; k++) {
+        if (!k || Math.abs(x + k) > 50) continue;
+        const p = price({ base, x }, k),
+          gain = k * p - (f(x + k) - f(x));
+        assert.ok(gain >= -1e-8 && gain < Math.abs(k) - 1e-8);
+        assert.ok(Math.abs(price({ base, x: x + k }, -k) - p) <= 1);
+      }
+  }
+});
+test("Two full batches block added inventory, preserve transfers and unwind", () => {
+  const s = initial(),
+    m = s.markets[0];
+  for (let j = 0; j < 2; j++) {
+    place(s, order());
+    run(s, "batch");
+  }
+  assert.equal(m.x, 20);
+  assert.equal(m.r, 10510);
+  assert.equal(m.phase, "open");
+  place(s, order(2));
+  run(s, "batch");
+  assert.equal(m.x, 20);
+  place(s, order(1, 0, 500, true));
+  place(s, order(1), "beta");
+  run(s, "batch");
+  assert.equal(m.x, 20);
+  assert.equal(m.history.at(-1).p, 550);
+  place(s, order(10, 0, 1, true));
+  run(s, "batch");
+  assert.equal(m.x, 10);
+});
+test("New policy respects sealed batch, retained remainder, epoch and hard halt", () => {
+  const s = initial(),
+    m = s.markets[0];
+  place(s, order(30, 0, 600, false, true));
+  run(s, "cap", 1);
+  assert.equal(m.cap, 10);
+  assert.equal(m.nextMode, 1);
+  run(s, "batch");
+  assert.equal(m.x, 10);
+  assert.equal(m.cap, 1);
+  assert.equal(active(s, 0)[0].expiry, 300);
+  assert.throws(() => run(s, "place", order()), /STALE/);
+  run(s, "batch");
+  assert.equal(m.x, 11);
+  run(s, "cap", 0);
+  run(s, "delay");
+  assert.equal(active(s, 0).length, 0);
+  assert.equal(m.nextMode, undefined);
+});
+test("Reduce only never crosses zero, expiry and reprice retain the correct policy", () => {
+  const s = initial(),
+    m = s.markets[0];
+  place(s, order(4));
+  run(s, "batch");
+  run(s, "cap", 0);
+  const before = totals(s, 0).worst;
+  place(s, order(10, 1));
+  run(s, "batch");
+  assert.equal(m.x, 0);
+  assert.ok(totals(s, 0).worst < before);
+  place(s, order());
+  run(s, "batch");
+  assert.equal(m.x, 0);
+  run(s, "cap", 5);
+  place(s, order(10, 0, 600, false, true));
+  run(s, "cap", 1);
+  const old = active(s, 0)[0];
+  action(s, 0, "alpha", "replace", {
+    id: old.id,
+    left: old.left,
+    epoch: old.epoch,
+    limit: 590,
+  });
+  run(s, "batch");
+  assert.equal(m.id, 0);
+  assert.equal(s.markets[0].x, 5);
+  assert.equal(s.markets[0].cap, 1);
+});
+
+test("A verified price jump permanently closes maker supply even after later pauses", () => {
+  const s = initial(),
+    m = s.markets[0];
+  for (const cause of ["jump", "delay"]) {
+    run(s, cause);
+    run(s, "health");
+    run(s, "advance", 60);
+    run(s, "resume");
+    assert.throws(() => run(s, "cap", 1));
+    for (let j = 0; j < 2; j++) {
+      place(s, order(10, 0, 690));
+      run(s, "batch");
+      assert.equal(m.x, 0);
+    }
+    place(s, order(10, 0, 610));
+    place(s, order(10, 1, 410), "beta");
+    run(s, "batch");
+    assert.equal(m.history.at(-1).p, 590);
+    assert.equal(m.x, 0);
+    assert.equal(m.ref, 600);
+  }
+});
+test("Far prices never halt a healthy market; pure transfers use center instead of stale mark", () => {
+  const s = initial(),
+    m = s.markets[0];
+  place(s, order());
+  run(s, "batch");
+  place(s, order(1, 0, 900, true));
+  place(s, order(1, 0, 950), "beta");
+  run(s, "batch");
+  assert.equal(m.phase, "open");
+  const book = [
+    { ...order(1, 0, 510, true), u: "alpha", id: 1 },
+    { ...order(1, 0, 550), u: "beta", id: 2 },
+  ];
+  const trade = clear({ ...m, x: 10, history: [{ p: 513 }] }, book);
+  assert.equal(trade.k, 0);
+  assert.equal(trade.p, 525);
+});
+
+test("Symmetric moves clear at exactly 0.500 on both sides of zero", () => {
+  for (let x = -5; x <= 5; x++)
+    assert.equal(price({ x, base: 500 }, -2 * x), 500);
+});
+test("Only the latest scheduled setting applies when the last order cancels", () => {
+  const s = initial(),
+    m = s.markets[0];
+  place(s, order());
+  run(s, "cap", 1);
+  run(s, "cap", 5);
+  action(s, 0, "alpha", "cancel", active(s, 0)[0].id);
+  assert.equal(m.cap, 5);
+  assert.equal(m.epoch, 2);
+  assert.equal(s.log[0].from, 10);
+  assert.equal(s.log[0].v, 5);
 });

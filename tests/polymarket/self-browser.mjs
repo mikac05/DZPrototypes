@@ -109,7 +109,7 @@ try {
   await p.locator("dialog").waitFor({ state: "hidden" });
   await p.getByText("乙 · 錢包 940.00 U").first().waitFor();
   await act(p, "batch");
-  await p.getByText("乙 · 錢包 947.50 U").first().waitFor();
+  await p.getByText("乙 · 錢包 948.70 U").first().waitFor();
   await p.evaluate(() => window.scrollTo(0, 0));
   await shot(p, "trade");
   await act(p, "mine");
@@ -118,7 +118,7 @@ try {
   await act(p, "place");
   await p.locator("dialog").waitFor({ state: "hidden" });
   await act(p, "batch");
-  await p.getByText("乙 · 錢包 952.72 U").first().waitFor();
+  await p.getByText("乙 · 錢包 953.93 U").first().waitFor();
   await act(p, "play");
   await act(p, "pick:0");
   await act(p, "drill:0:0");
@@ -137,6 +137,13 @@ try {
   }
   await act(a, "tab:3");
   await shot(a, "ops");
+  await a.selectOption("#role", "財務");
+  await act(a, "tune:5");
+  await act(a, "cap:5");
+  await a.getByText("50 份 / 批", { exact: true }).first().waitFor();
+  await act(a, "tune:10");
+  await act(a, "cap:10");
+  await a.selectOption("#role", "值班");
   await act(a, "delay");
   await act(a, "health");
   await act(a, "advance:60");
@@ -156,18 +163,18 @@ try {
   await a.selectOption("#role", "財務");
   await act(a, "settle");
   await p.selectOption("#user", "beta");
-  await p.getByText("乙 · 錢包 997.72 U").first().waitFor();
+  await p.getByText("乙 · 錢包 998.93 U").first().waitFor();
   await goto(
     p,
     base + "ngss3.html?mode=self-v3&category=prediction&lang=zh-TW",
   );
-  await p.locator("#ng-wallet b").getByText("997.72 U").waitFor();
+  await p.locator("#ng-wallet b").getByText("998.93 U").waitFor();
   await goto(p, base + "self.html?site=B&m=1");
   await p.locator("#qty").waitFor();
   await p.waitForLoadState("load");
   await act(p, "preview");
   await act(p, "place");
-  await p.getByText("乙 · 錢包 993.97 U").first().waitFor({ timeout: 10000 });
+  await p.getByText("乙 · 錢包 993.98 U").first().waitFor({ timeout: 10000 });
   for (const w of [320, 375, 390, 480, 1280]) {
     for (const l of ["0", "1", "2"]) {
       await p.selectOption("#lang", l);
@@ -209,17 +216,33 @@ try {
   await shot(p, "exit");
   await goto(p, base + "team.html#exit");
   await p.locator("#exit").waitFor();
+  await p
+    .locator("#numbers")
+    .getByText("51.20 U", { exact: false })
+    .first()
+    .waitFor();
+  await p.click('[data-tier="0"]');
+  assert.match(await p.innerText("#numbers"), /空倉只降險/);
+  await p.click('[data-n="100"][data-y="100"]');
+  assert.match(await p.innerText("#numbers"), /0.500/);
+  await p.click('[data-tier="5"]');
+  await p.click('[data-n="0"][data-y="100"]');
+  assert.match(await p.innerText("#numbers"), /0.507/);
+  await p.locator("#tuning").scrollIntoViewIfNeeded();
+  await shot(p, "tuning");
   await fit(p, 320);
   await goto(p, base + "learn.html");
   for (const w of [320, 390, 1440]) {
     await fit(p, w);
     await shot(p, "guide" + w);
   }
+  await p.locator("#curve").scrollIntoViewIfNeeded();
+  await shot(p, "curve");
   await p.locator('[data-n="100"]').click();
   await p.click("#go");
   await p.locator('#out [data-v="0.5"],#out [data-v=".5"]').first().click();
   await p.click("#fin");
-  assert.match(await p.innerText("#tot"), /997.50/);
+  assert.match(await p.innerText("#tot"), /998.70/);
   await goto(p, base + "backend.html");
   await fit(p, 320);
   assert.deepEqual(errors, []);
