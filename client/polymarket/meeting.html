@@ -357,58 +357,7 @@
           transform: none;
         }
       }
-      @media (max-width: 820px) {
-        #lab .bench,
-        #lab .why {
-          grid-template-columns: 1fr;
-        }
-        #lab .rail {
-          gap: 0;
-          justify-content: space-between;
-        }
-        #lab .rail button {
-          font-size: 14px;
-        }
-        #lab .why {
-          gap: 0;
-        }
-        #lab .brand {
-          font-size: 14px;
-        }
-        #lab .bar button {
-          font-size: 13px;
-        }
-        #lab .units i {
-          height: 34px;
-        }
-        #lab .monitor {
-          gap: 16px;
-        }
-        #lab .wrap {
-          width: 94%;
-        }
-        #lab .intro p {
-          font-size: 15px;
-        }
-      }
-      @media (max-width: 420px) {
-        #lab .rail button {
-          font-size: 13px;
-        }
-        #lab .monitor,
-        #lab .control {
-          padding: 18px;
-        }
-        #lab .brand span {
-          display: none;
-        }
-        #lab .legend {
-          gap: 7px;
-        }
-        #lab .metrics div {
-          font-size: 13px;
-        }
-      }
+
       @media (prefers-reduced-motion: reduce) {
         #lab * {
           transition: none !important;
@@ -431,18 +380,7 @@
       #lab #play[aria-pressed="true"] {
         background: #c4f6e4;
       }
-      @media (max-width: 480px) {
-        #lab .intro .between {
-          gap: 4px;
-        }
-        #lab #play {
-          padding: 5px;
-          font-size: 13px;
-        }
-        #lab .eyebrow {
-          font-size: 11px;
-        }
-      }
+
       #detail table {
         font-size: clamp(13px, 2vw, 17px);
         margin: 18px 0;
@@ -712,211 +650,14 @@
       #menu button[aria-current="true"] {
         background: #cefaee;
       }
-      @media (min-width: 821px) and (max-height: 800px) {
-        #lab .intro {
-          margin: 10px 0;
-        }
-        #lab .monitor,
-        #lab .control {
-          padding: 19px 25px;
-        }
-        #lab .why {
-          padding-top: 12px;
-        }
-        #lab .why > div {
-          padding: 7px 0;
-        }
-        #lab h1 {
-          font-size: 30px;
-        }
-        #lab .why p {
-          font-size: 15px;
-        }
-        #lab .bar .wrap {
-          padding: 7px 0;
-        }
-        #lab .rail button {
-          padding: 7px 0;
-        }
-        #lab .diagram button {
-          padding: 6px;
-        }
-        #lab .control {
-          gap: 9px;
-        }
-      }
-      @media (max-width: 680px) {
-        #lab .brand span {
-          display: inline;
-        }
-        #lab .bar .wrap {
-          gap: 4px;
-        }
-        #lab .rail {
-          gap: 16px;
-        }
-        #lab .pager button {
-          font-size: 14px;
-          padding: 9px;
-        }
-        #lab .pager .wrap {
-          gap: 4px;
-        }
-        #lab #counter {
-          font-size: 12px;
-        }
-        #lab .diagram button {
-          font-size: 14px;
-        }
-        #lab .diagram button span {
-          font-size: 12px;
-        }
-        #lab .monitor,
-        #lab .control {
-          padding: 18px;
-        }
-        #lab .rail button {
-          font-size: 14px;
-        }
-        #menu {
-          grid-template-columns: 1fr;
-        }
-        #lab .why {
-          padding-top: 15px;
-        }
-        #lab .brand {
-          font-size: 13px;
-        }
-        #lab .bar button {
-          padding: 6px;
-        }
-        #lab .line b {
-          font-size: 15px;
-        }
-        #lab .line span {
-          min-width: 60px;
-        }
-      }
-      @media (max-width: 370px) {
-        #lab .brand span {
-          display: none;
-        }
-        #lab .diagram {
-          column-gap: 24px !important;
-        }
-      }
 
       #lab .diagram .wide:first-child:after {
         left: 23%;
       }
-      @media (min-width: 821px) and (max-height: 850px) {
-        #lab .monitor {
-          gap: 9px;
-        }
-        #lab .monitor,
-        #lab .control {
-          padding: 16px 24px;
-        }
-        #lab .monitor .hero {
-          font-size: 44px;
-        }
-        #lab .metrics {
-          padding-top: 9px;
-        }
-        #lab .metrics b {
-          font-size: 21px;
-        }
-        #lab .units i {
-          height: 33px;
-        }
-        #lab .line {
-          padding: 5px 0;
-        }
-        #lab .meter {
-          margin: 6px 0 9px;
-        }
-        #lab .control {
-          gap: 9px;
-        }
-        #lab .control .callout {
-          padding: 9px;
-        }
-        #lab .why p {
-          line-height: 1.55;
-        }
-        #lab #play {
-          padding: 4px 10px;
-        }
-        #lab .control .alt {
-          display: flex;
-          gap: 6px;
-        }
-        #lab .control .alt button {
-          flex: auto;
-          padding: 8px 4px;
-          font-size: 14px;
-        }
-      }
-      @media (min-width: 821px) and (max-height: 745px) {
-        #lab .pager .wrap {
-          padding: 6px 0;
-        }
-        #lab .monitor,
-        #lab .control {
-          padding: 13px 20px;
-        }
-        #lab .intro {
-          margin: 7px 0 11px;
-        }
-        #lab .why {
-          padding-top: 9px;
-        }
-        #lab .monitor .hero {
-          font-size: 38px;
-        }
-        #lab .control {
-          font-size: 15px;
-        }
-        #lab {
-          padding-bottom: 64px;
-        }
-      }
-      @media (max-width: 820px) {
-        #lab .alt {
-          display: grid;
-          gap: 8px;
-        }
-      }
-      @media (min-width: 821px) and (min-height: 851px) {
-        #lab .alt {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        #lab .alt button {
-          flex: auto;
-        }
-      }
+
       @media (prefers-reduced-motion: reduce) {
         #lab .diagram button:after {
           animation: none !important;
-        }
-      }
-      @media (min-width: 821px) and (max-height: 745px) {
-        #lab .monitor {
-          gap: 6px;
-        }
-        #lab .monitor .units i {
-          height: 27px;
-        }
-        #lab .why > div {
-          padding: 5px 0;
-        }
-        #lab .control {
-          gap: 6px;
-        }
-        #lab .legend {
-          margin-top: 6px;
         }
       }
 
@@ -1092,232 +833,171 @@
       #lab .bar .tools button {
         white-space: nowrap;
       }
-      @media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
-        #lab {
-          font-size: min(1.375vw, 2.45vh);
-          padding: 0;
-          display: flex;
-          flex-direction: column;
-          min-height: 100dvh;
-        }
-        #lab .wrap {
-          width: 94%;
-          max-width: 192vh;
-        }
-        #lab > .wrap {
-          display: flex;
-          flex-direction: column;
-          flex: 1;
-        }
-        #lab .bar .wrap {
-          padding: 0.48em 0;
-        }
-        #lab .rail {
-          justify-content: space-between;
-          gap: 0;
-        }
-        #lab .rail button {
-          padding: 0.58em 0.3em;
-          font-size: 0.94em;
-        }
-        #lab .bar button,
-        #lab .pager button {
-          font-size: 0.93em;
-          padding: 0.36em 0.95em;
-        }
-        #lab .intro {
-          margin: 0.85em 0;
-        }
-        #lab .intro h1 {
-          font-size: 2.05em;
-          line-height: 1.25;
-          margin: 0.19em 0;
-        }
-        #lab .eyebrow,
-        #lab #play,
-        #lab #counter {
-          font-size: 0.83em;
-        }
-        #lab #play {
-          padding: 0.25em 0.65em;
-        }
-        #lab #lesson {
-          display: flex;
-          flex-direction: column;
-          flex: 1;
-        }
-        #lab .bench {
-          flex: 1;
-          grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr);
-        }
-        #lab .monitor,
-        #lab .control {
-          font-size: 1em;
-          padding: 1.15em 1.5em;
-          gap: 0.7em;
-        }
-        #lab .monitor .hero {
-          font-size: 2.62em;
-        }
-        #lab .monitor h3,
-        #lab .control h3 {
-          font-size: 1.33em;
-          line-height: 1.4;
-          margin: 0;
-        }
-        #lab .monitor .note,
-        #lab .legend,
-        #lab .metrics div,
-        #lab .control .sub,
-        #lab .diagram button span,
-        #lab .line span,
-        #lab .tiles div {
-          font-size: 0.87em;
-        }
-        #lab .line b,
-        #lab .choices button,
-        #lab .control .alt button {
-          font-size: 0.96em;
-        }
-        #lab .metrics b,
-        #lab .tiles b {
-          font-size: 1.3em;
-        }
-        #lab .monitor .units i {
-          height: 2.35em;
-        }
-        #lab .control .alt {
-          display: flex;
-          gap: 0.5em;
-        }
-        #lab .control .alt button {
-          flex: 1;
-          padding: 0.4em;
-        }
-        #lab .control .callout,
-        #lab .control .action {
-          padding: 0.6em 0.8em;
-        }
-        #lab .why {
-          padding: 1em 0 0;
-          gap: 2em;
-        }
-        #lab .why > div {
-          padding: 0.7em 0;
-        }
-        #lab .why p {
-          font-size: 0.95em;
-          line-height: 1.5;
-        }
-        #lab .why b {
-          margin-bottom: 0.22em;
-        }
-        #lab .pager {
-          position: static;
-          margin-top: auto;
-        }
-        #lab .pager .wrap {
-          padding: 0.53em 0;
-        }
-        #lab .diagram button {
-          padding: 0.58em;
-        }
-        #lab .diagram button:after {
-          line-height: 30px;
-        }
-        #lab .control input[type="range"] {
-          height: 1.4em;
-        }
-        #lab .control button {
-          padding: 0.44em 0.68em;
-        }
-        #lab .meter {
-          margin: 0.4em 0 0.65em;
-        }
-        #lab .metrics {
-          padding-top: 0.6em;
-        }
-        #lab .line {
-          padding: 0.37em 0;
-        }
-        #lab .sequence li {
-          padding: 0.55em 0;
-        }
-        #lab .intro p {
-          line-height: 1.45;
-        }
-        dialog {
-          width: min(65vw, 125vh);
-          font-size: min(1.47vw, 2.6vh);
-        }
-        dialog h3 {
-          font-size: 1.34em;
-        }
-        #detail table {
-          font-size: 1em;
-        }
+      #lab {
+        font-size: max(14px, min(1.25vw, 2.22vh));
+        min-width: 980px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
       }
-      @media (max-width: 999px), (max-aspect-ratio: 4/3) {
-        #lab .rail {
-          flex-wrap: nowrap;
-          overflow: auto;
-          gap: 18px;
-        }
-        #lab .rail button {
-          white-space: nowrap;
-        }
-        #cards {
-          grid-template-columns: repeat(2, 1fr);
-          gap: 0.6em;
-        }
-        #cards button {
-          padding: 0.72em;
-          font-size: 0.92em;
-        }
-        #cards .icon {
-          width: 1.5em;
-          height: 1.5em;
-        }
-        .flow {
-          font-size: 12px;
-          gap: 0.8em;
-        }
-        .flow span:not(:last-child):after {
-          width: 0.85em;
-        }
+      #lab .wrap {
+        width: 94%;
+        max-width: max(936px, 192vh);
       }
-      @media (max-width: 650px) {
-        .badge {
-          display: none;
-        }
-        #lab .brand span {
-          font-size: 12px;
-        }
-        #lab .stamp {
-          font-size: 1.1em;
-        }
-        #lab .rail .icon {
-          display: none;
-        }
-        #lab .bar .tools {
-          gap: 4px;
-        }
-        #lab .bar .tools button {
-          font-size: 12px;
-        }
-        #cards button {
-          flex-direction: row;
-          align-items: center;
-          justify-content: start;
-          gap: 0.5em;
-        }
-        #cards small {
-          display: none;
-        }
-        #lab .monitor:has(#cards) {
-          gap: 12px;
-        }
+      #lab > .wrap {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
       }
+      #lab .bar .wrap {
+        padding: 0.48em 0;
+      }
+      #lab .rail {
+        justify-content: space-between;
+        gap: 0;
+      }
+      #lab .rail button {
+        padding: 0.58em 0.3em;
+        font-size: 0.94em;
+      }
+      #lab .bar button,
+      #lab .pager button {
+        font-size: 0.93em;
+        padding: 0.36em 0.95em;
+      }
+      #lab .intro {
+        margin: 0.85em 0;
+      }
+      #lab .intro h1 {
+        font-size: 2.05em;
+        line-height: 1.25;
+        margin: 0.19em 0;
+      }
+      #lab .eyebrow,
+      #lab #play,
+      #lab #counter {
+        font-size: 0.83em;
+      }
+      #lab #play {
+        padding: 0.25em 0.65em;
+      }
+      #lab #lesson {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+      #lab .bench {
+        flex: 1;
+        grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr);
+      }
+      #lab .monitor,
+      #lab .control {
+        font-size: 1em;
+        padding: 1.15em 1.5em;
+        gap: 0.7em;
+      }
+      #lab .monitor .hero {
+        font-size: 2.62em;
+      }
+      #lab .monitor h3,
+      #lab .control h3 {
+        font-size: 1.33em;
+        line-height: 1.4;
+        margin: 0;
+      }
+      #lab .monitor .note,
+      #lab .legend,
+      #lab .metrics div,
+      #lab .control .sub,
+      #lab .diagram button span,
+      #lab .line span,
+      #lab .tiles div {
+        font-size: 0.87em;
+      }
+      #lab .line b,
+      #lab .choices button,
+      #lab .control .alt button {
+        font-size: 0.96em;
+      }
+      #lab .metrics b,
+      #lab .tiles b {
+        font-size: 1.3em;
+      }
+      #lab .monitor .units i {
+        height: 2.35em;
+      }
+      #lab .control .alt {
+        display: flex;
+        gap: 0.5em;
+      }
+      #lab .control .alt button {
+        flex: 1;
+        padding: 0.4em;
+      }
+      #lab .control .callout,
+      #lab .control .action {
+        padding: 0.6em 0.8em;
+      }
+      #lab .why {
+        padding: 1em 0 0;
+        gap: 2em;
+      }
+      #lab .why > div {
+        padding: 0.7em 0;
+      }
+      #lab .why p {
+        font-size: 0.95em;
+        line-height: 1.5;
+      }
+      #lab .why b {
+        margin-bottom: 0.22em;
+      }
+      #lab .pager {
+        position: static;
+        margin-top: auto;
+      }
+      #lab .pager .wrap {
+        padding: 0.53em 0;
+      }
+      #lab .diagram button {
+        padding: 0.58em;
+      }
+      #lab .diagram button:after {
+        line-height: 30px;
+      }
+      #lab .control input[type="range"] {
+        height: 1.4em;
+      }
+      #lab .control button {
+        padding: 0.44em 0.68em;
+      }
+      #lab .meter {
+        margin: 0.4em 0 0.65em;
+      }
+      #lab .metrics {
+        padding-top: 0.6em;
+      }
+      #lab .line {
+        padding: 0.37em 0;
+      }
+      #lab .sequence li {
+        padding: 0.55em 0;
+      }
+      #lab .intro p {
+        line-height: 1.45;
+      }
+      dialog {
+        width: min(65vw, 125vh);
+        font-size: max(15px, min(1.28vw, 2.28vh));
+      }
+      dialog h3 {
+        font-size: 1.34em;
+      }
+      #detail table {
+        font-size: 1em;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         #lab *,
         #lab *:after {
@@ -1326,81 +1006,79 @@
         }
       }
 
-      @media (min-width: 1000px) and (min-aspect-ratio: 4/3) {
-        #lab .bar .wrap,
-        #lab .pager .wrap {
-          padding: 0.32em 0;
-        }
-        #lab .rail button {
-          padding: 0.39em 0.25em;
-        }
-        #lab .intro {
-          display: grid;
-          grid-template-columns: 1fr auto;
-          align-items: center;
-          margin: 0.62em 0 0.72em;
-          gap: 0.25em 0.5em;
-        }
-        #lab .intro .between {
-          grid-column: 2;
-          grid-row: 1;
-          justify-content: flex-end;
-        }
-        #lab .intro h1 {
-          grid-column: 1;
-          grid-row: 1;
-          margin: 0;
-          font-size: 1.93em;
-        }
-        #lab .intro p {
-          grid-column: 1/-1;
-        }
-        #lab .monitor,
-        #lab .control {
-          padding: 0.86em 1.35em;
-          gap: 0.45em;
-        }
-        #lab .monitor .hero {
-          font-size: 2.4em;
-        }
-        #lab .monitor .units i {
-          height: 1.95em;
-        }
-        #lab .diagram button {
-          padding: 0.36em;
-        }
-        #lab .why {
-          padding: 0.65em 0 0;
-        }
-        #lab .why > div {
-          padding: 0.45em 0;
-        }
-        #lab .why p {
-          line-height: 1.42;
-        }
-        #lab .line {
-          padding: 0.25em 0;
-        }
-        #lab .control {
-          line-height: 1.45;
-        }
-        #lab .line b {
-          line-height: 1.4;
-        }
-        #lab .choices button {
-          padding: 0.36em 0.6em;
-        }
-        #cards button {
-          padding: 0.65em 0.8em;
-          gap: 0.35em;
-        }
-        #cards {
-          gap: 0.7em;
-        }
-        #lab .control .callout,
-        #lab .control .action {
-          padding: 0.45em 0.7em;
-        }
+      #lab .bar .wrap,
+      #lab .pager .wrap {
+        padding: 0.32em 0;
+      }
+      #lab .rail button {
+        padding: 0.39em 0.25em;
+      }
+      #lab .intro {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        margin: 0.62em 0 0.72em;
+        gap: 0.25em 0.5em;
+      }
+      #lab .intro .between {
+        grid-column: 2;
+        grid-row: 1;
+        justify-content: flex-end;
+      }
+      #lab .intro h1 {
+        grid-column: 1;
+        grid-row: 1;
+        margin: 0;
+        font-size: 1.93em;
+      }
+      #lab .intro p {
+        grid-column: 1/-1;
+      }
+      #lab .monitor,
+      #lab .control {
+        padding: 0.86em 1.35em;
+        gap: 0.45em;
+      }
+      #lab .monitor .hero {
+        font-size: 2.4em;
+      }
+      #lab .monitor .units i {
+        height: 1.95em;
+      }
+      #lab .diagram button {
+        padding: 0.36em;
+      }
+      #lab .why {
+        padding: 0.65em 0 0;
+      }
+      #lab .why > div {
+        padding: 0.45em 0;
+      }
+      #lab .why p {
+        line-height: 1.42;
+      }
+      #lab .line {
+        padding: 0.25em 0;
+      }
+      #lab .control {
+        line-height: 1.45;
+      }
+      #lab .line b {
+        line-height: 1.4;
+      }
+      #lab .choices button {
+        padding: 0.36em 0.6em;
+      }
+      #cards button {
+        padding: 0.65em 0.8em;
+        gap: 0.35em;
+      }
+      #cards {
+        gap: 0.7em;
+      }
+      #lab .control .callout,
+      #lab .control .action {
+        padding: 0.45em 0.7em;
       }
 
       .flow .batch {
@@ -1435,21 +1113,127 @@
       #detail .icon {
         color: var(--green);
       }
-      @media (max-width: 650px) {
-        .role {
-          padding: 0.25em 0.4em;
-        }
-        #topic {
-          letter-spacing: 0;
-        }
-        #lab .eyebrow {
-          font-size: 12px;
-        }
-      }
+
       @media (prefers-reduced-motion: reduce) {
         #lab *:before {
           animation: none !important;
         }
+      }
+
+      #lab .monitor,
+      #lab .control {
+        padding: 1.4em 1.65em;
+        gap: 0.7em;
+      }
+      #lab .intro {
+        margin: 0.84em 0 0.95em;
+        gap: 0.32em 0.7em;
+      }
+      #lab .control {
+        line-height: 1.55;
+      }
+      #lab .control .callout,
+      #lab .control .action {
+        padding: 0.66em 0.9em;
+      }
+      #lab .diagram button {
+        padding: 0.64em;
+      }
+      #lab .rail button {
+        padding: 0.56em 0.28em;
+      }
+      #lab .bar .wrap,
+      #lab .pager .wrap {
+        padding: 0.5em 0;
+      }
+      #lab .bench {
+        border-radius: 0.82em;
+      }
+      #lab .control .choices {
+        gap: 0.55em;
+      }
+      #lab .monitor .units i {
+        height: 2.3em;
+      }
+      #lab .why {
+        padding: 0 0 0.65em;
+        gap: 2.3em;
+      }
+      #lab .why > div {
+        padding: 0;
+        border: 0;
+      }
+      #lab .why p {
+        font-size: 0.94em;
+        line-height: 1.5;
+      }
+      #explanation {
+        margin: 0.25em 0;
+      }
+      #explanation summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1em;
+        cursor: pointer;
+        padding: 0.78em 0;
+        list-style: none;
+      }
+      #explanation summary::-webkit-details-marker {
+        display: none;
+      }
+      #explanation summary:focus-visible {
+        outline: 3px solid #bb6a00;
+        outline-offset: 2px;
+      }
+      #keyPoint {
+        display: flex;
+        align-items: center;
+        gap: 0.7em;
+        color: var(--ink);
+        font-weight: 600;
+      }
+      #keyPoint:before {
+        content: "";
+        width: 0.27em;
+        height: 1em;
+        border-radius: 0.2em;
+        background: var(--green);
+      }
+      .toggleLabel {
+        display: flex;
+        align-items: center;
+        gap: 0.7em;
+        color: var(--green);
+        font-weight: bold;
+        font-size: 0.95em;
+      }
+      .toggleLabel:after {
+        content: "";
+        height: 0.47em;
+        width: 0.47em;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: translateY(-0.13em) rotate(45deg);
+        transition: transform 0.18s;
+      }
+      #explanation[open] .toggleLabel:after {
+        transform: translateY(0.09em) rotate(225deg);
+      }
+      #explanation summary:hover .toggleLabel {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      #lab #lesson:has(details[open]) .monitor,
+      #lab #lesson:has(details[open]) .control {
+        padding: 0.9em 1.45em;
+        gap: 0.5em;
+      }
+      #lab #lesson:has(details[open]) .diagram button {
+        padding: 0.37em;
+      }
+      #lab #lesson:has(details[open]) .intro {
+        margin: 0.56em 0 0.7em;
       }
     </style>
   </head>
@@ -1489,16 +1273,22 @@
             <div class="control" id="control"></div>
           </div>
 
-          <div class="why">
-            <div>
-              <b id="whyTitle">為什麼這樣設計？</b>
-              <p id="reason"></p>
+          <details id="explanation">
+            <summary>
+              <span id="keyPoint"></span
+              ><span class="toggleLabel">設計說明</span>
+            </summary>
+            <div class="why">
+              <div>
+                <b id="whyTitle">為什麼這樣設計？</b>
+                <p id="reason"></p>
+              </div>
+              <div>
+                <b id="take"></b>
+                <p id="proof"></p>
+              </div>
             </div>
-            <div>
-              <b id="take"></b>
-              <p id="proof"></p>
-            </div>
-          </div>
+          </details>
         </div>
       </div>
       <div class="pager">
@@ -2053,13 +1843,13 @@
       const pages = [
         [
           "一題預測，從猜結果到提前退出",
-          "以「央行這次會維持利率嗎？」為例。先選你想了解的玩法，再看看玩家與營運方各自能做什麼。",
+          "以「央行這次會維持利率嗎？」為例，點選圖示認識玩法。",
           "新手可以先練習與朋友比準度。想交易的人可選擇持有到期、提前轉售或合併雙邊份額。",
           "簡報使用合成資料與零手續費範例。免費份額不能轉進錢包，交易也不會送往外部市場。",
         ],
         [
           "看懂一筆交易的六個用語",
-          "從玩家的限價、系統怎麼撮合，到營運怎麼控制風險。點選名詞，對照同一題的數字。",
+          "點選名詞，看看一張委託如何成交、結算。",
           "份數表示持有多少，單價是每份要付多少。是否成交還要看限價、對手量、造市額度與市場狀態。",
           "行情只提供參考。成交價決定買賣金額，最後的判定結果才決定剩餘份額能領多少。",
         ],
@@ -2098,19 +1888,19 @@
         ],
         [
           "工程先把一題做完整",
-          "依序查看可沿用的能力、需要自建的服務及開放交易前的驗收。點選下方檢查項，試看缺少一項能力時可以交付到哪裡。",
+          "勾選已驗證的能力，查看下一步可交付的範圍。",
           "先驗證原錢包的保留和查單能力，能提早發現無法安全扣款的情況。免費體驗可獨立測試，交易要等權限、帳務和風控驗收。",
           "現有頁面使用合成資料。正式串接仍需確認資料授權、站別與地區資格、資安、費率、打碼返佣、對帳、備援和容量。",
         ],
         [
           "玩家下一步能做什麼，介面就要說清楚",
-          "切換同一筆委託的狀態，對照玩家看到的內容、設計要補的畫面，以及前端必須正確處理的更新。",
+          "切換獨立情境，對照玩家看到的資訊與前端應處理的狀態。",
           "預覽價、成交價與結算金額各有用途。把可用額、保留額、成交量與未成交原因分開，玩家才能知道下一步該等、改價或停止。",
-          "先完成手機與桌機的關鍵狀態、三語文案與鍵盤操作。以新手實測能否分辨練習與交易、找到退出入口、說出未成交原因，再擴大試行。",
+          "先完成關鍵操作狀態、三語文案與鍵盤操作。以新手實測能否分辨練習與交易、找到退出入口、說出未成交原因，再擴大試行。",
         ],
         [
           "從一題延伸到一季，哪些規則能共用？",
-          "從現有雙人對決，試算下一階段免費題包，再看私人聯賽和付費組合會增加哪些工作。後續方向尚未排期。",
+          "從雙人對決延伸到題包、聯賽與付費組合。後續提案尚未排期。",
           "先把已鎖定的答案和終局結果交給獨立計分服務，讓更多人能圍繞同一題互動。免開新盤，保留單題深度，也能沿用原有證據。",
           "建議先驗證免費回訪與單題退出，再試免費題包和私人聯賽。付費組合須另驗相關性、資金與整組退出能力，條件未齊就維持關閉。",
         ],
@@ -2656,7 +2446,7 @@
       function guide(isTerms = false) {
         const items = isTerms ? words : catalog;
         monitor(
-          `<div class="between"><b>${isTerms ? "交易用語速查" : "一題可以怎麼玩？"}</b><span class="note">點選圖示看例子</span></div><div id="cards">${items.map(([k, name, h]) => `<button>${icon(k)}<span>${name}${isTerms ? "" : `<small>${h}</small>`}</span></button>`).join("")}</div>`,
+          `<div class="between"><b>${isTerms ? "交易用語速查" : "一題可以怎麼玩？"}</b><span class="note">選擇項目</span></div><div id="cards">${items.map(([k, name, h]) => `<button>${icon(k)}<span>${name}${isTerms ? "" : `<small>${h}</small>`}</span></button>`).join("")}</div>`,
         );
         bind("cards", (j) => {
           const [k, t, a, b, c, n] = items[j];
@@ -2699,6 +2489,25 @@
         el.insertAdjacentHTML("beforeend", flow(steps, n));
       }
 
+      const keyPoints = [
+        "免費練習不動用錢包，交易則在本站完成。",
+        "參考行情、實際成交價、到期派付各有用途。",
+        "外部只提供議題和行情，本站負責交易、風控與裁定。",
+        "練習只用剩餘額度，試賣也可能零成交。",
+        "先保留限價所需金額，成交後釋放差額。",
+        "乙接手已售份額，甲只保留剩餘部位。",
+        "公示期間可提出異議，預計金額尚未入帳。",
+        "公示滿 24 小時且異議已解決，財務才能派付。",
+        "先比較成交量，同量時選擇站方補量較少的方案。",
+        "停盤撤回未成交委託，復盤後舊單不會自動恢復。",
+        "營運觀察退出品質，財務調整每批補量上限。",
+        "先驗證錢包與站別隔離，再測試交易和派付。",
+        "介面要讓玩家看出已成交多少、還能做什麼。",
+        "免費玩法可共用單題結果，付費組合需另驗風險與資金。",
+      ];
+      $("explanation").addEventListener("toggle", (e) => {
+        if (e.currentTarget.open && timer !== null) stopDemo(false);
+      });
       function show(n) {
         stopDemo();
         if ($("popup").open) $("popup").close();
@@ -2721,6 +2530,8 @@
         );
         $("question").textContent = q;
         $("context").textContent = c;
+        $("explanation").open = false;
+        $("keyPoint").textContent = keyPoints[page];
         $("reason").textContent = r;
         $("proof").textContent = p;
         $("take").textContent = take[page];
@@ -2816,6 +2627,11 @@
           e.target.tagName === "INPUT"
         )
           return;
+        if (e.key === "Escape" && $("explanation").open) {
+          $("explanation").open = false;
+          $("explanation").querySelector("summary").focus();
+          return;
+        }
         if (e.key.toLowerCase() === "m") return $("toc").click();
         const keys = {
           ArrowRight: page + 1,
