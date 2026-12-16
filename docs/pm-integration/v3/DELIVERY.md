@@ -2,11 +2,11 @@
 
 2026-12-16 · Prototype-only · 本文件優先於 [初始設計](README.md)、[工作分解](WORKPLAN.md) 和 V2。外部僅可讀取議題與行情。本站自建造市、撮合與判定，使用 NGSS3 原錢包。以下為靜態合成 Demo，沒有任何外部 API、支付或正式身分驗證。
 
-[分類](../../../client/polymarket/ngss3.html?mode=self-v3&category=prediction&lang=zh-TW) · [玩家](../../../client/polymarket/self.html) · [團隊手冊與造市試算](../../../client/polymarket/team.html) · [Claude 玩家圖解與試算](../../../client/polymarket/learn.html) · [管理](../../../backoffice/polymarket/self.html) · [工程需求](../../../client/polymarket/backend.html)
+[分類](../../../client/polymarket/ngss3.html?mode=self-v3&category=prediction&lang=zh-TW) · [玩家](../../../client/polymarket/self.html) · [團隊手冊與造市試算](../../../client/polymarket/team.html) · [玩家圖解與試算](../../../client/polymarket/learn.html) · [管理](../../../backoffice/polymarket/self.html) · [工程需求](../../../client/polymarket/backend.html)
 
 ## 單題交易更新
 
-[團隊共識與六組算例](SECONDARY.md) · [玩家提前退出](../../../client/polymarket/learn.html#exit) · [練習](../../../client/polymarket/self.html?practice) · [後端需求](../../../client/polymarket/backend.html#exit)
+[交易設計與六組算例](SECONDARY.md) · [玩家提前退出](../../../client/polymarket/learn.html#exit) · [練習](../../../client/polymarket/self.html?practice) · [後端需求](../../../client/polymarket/backend.html#exit)
 
 持倉可按整手比例賣出、改價或手動合併雙邊。委託餘量、鎖定、成本與到價提示在該題查看。練習使用封批後的剩餘造市額度，獨立於錢包。終局後只對照已售同量的收入差額。付費組合與跨題新賽制未開放。
 
@@ -21,7 +21,7 @@
 
 ## 最新撮合與資金
 
-Claude Opus 5.5 High 和 AGY Gemini 4 Neon High 兩輪複核均指出純庫存定價會鎖死遠端互撮，且單靠固定價格帶可能被小單抬價。現行可執行規則見 [market3.js](../../../client/polymarket/market3.js)，Python 為先前方案比較，不再作驗收標準。
+玩家互撮讓買賣雙方直接轉移持倉。雙方數量不平衡時，LMSR 造市池在額度內補足差額。將兩者放在同一批次計價，玩家可用同一組互補價格核對成交，站方也能逐批追蹤淨倉與資金缺口。驗收以 [交易引擎](../../../client/polymarket/market3.js) 為準，早期 Python 試算僅供方案比較。
 
 - 一手 10 份，每份 0.001 U 一刻度，故每手一刻度剛好一分。金額用整數分，現金保留與賣出份額鎖定互斥。模擬費用為零。每帳每盤限一筆活動單。
 - 以份為單位，x 是淨賣是，k 為本批淨補量。F(x)=1000 ln(1−p₀+p₀ exp(x/1000))。造市採 [F(x+k)−F(x)]/k，正向進位、負向捨去至千分。純互撮用當前邊際價與限價斷點。先檢查候選價，再取最多玩家成交、最少造市、最靠近當前中心，仍同距依批次奇偶輪替。優價先、同價按量與最大餘數輪替。無其他委託首題買 100 份付 51.30 U，下一批全賣回 51.20 U。
