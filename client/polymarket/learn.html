@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>預測市場產品說明中心｜NGSS3 PM-V3 Demo</title>
+    <title>預測市場產品說明中心｜NGSS3 PM-V4 Demo</title>
     <style>
       :root {
         --navy: #102541;
@@ -384,10 +384,9 @@
           </div>
         </aside>
         <span class="tag">合成資料 Demo，無兌現</span>
-        <h1>第一次接觸預測市場，從一份「是」開始</h1>
+        <h1>買「是」或「否」，誰會接單？</h1>
         <p>
-          玩家針對一個會定時公告結果的題目，買進「是」或「否」的份額。價格介於 0
-          到 1 U，可以讀成市場目前估計的機率。
+          預設由本站玩家互相成交。對手只接 70 份，你的 100 份委託最多成交 70 份。沒人接單就不成交。站方可以另行補量，仍無法保證賣得掉。
         </p>
         <p class="sub">
           Demo
@@ -531,13 +530,17 @@
       <section id="try">
         <h2>試買一次，看錢包怎麼變</h2>
         <p>
-          首題由 0.5 開始，假設沒有其他玩家下單。你以限價 0.60
-          買「是」，份數越多，成交價越高。本例不收費用。
+          你以最高 0.60 U 買「是」，對手以 0.50 U 買「否」。試著改變對方的份數，看看保留款、成交和派付怎麼變。這裡採當批撤餘，零手續費。
         </p>
-<div class="c" id="curve" style="box-sizing:border-box;min-width:260px;max-width:520px;margin:0 auto;padding:16px;background:#ffffff;color:#0b2545;border:1px solid #c9d6e8;border-radius:12px;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.6"><p style="margin:0 0 4px;font-size:17px;font-weight:700">買 100 份後下一批全賣，差多少</p><p style="margin:0 0 14px;font-size:13px">首題50%，只有你一人，深度固定1000，零手續費</p><div style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:700"><span>新版 統一均價</span><span>差 0.10 U</span></div><div style="font-size:13px">買0.513付51.30 賣0.512得51.20</div><div aria-hidden="true" style="height:14px;background:#e8eef6;border-radius:7px;overflow:hidden;margin-top:4px"><div style="width:4%;height:100%;background:#2f6fb3"></div></div></div><div style="margin:0 0 14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:700"><span>舊版 最後邊際價</span><span>差 2.50 U</span></div><div style="font-size:13px">買0.525付52.50 賣0.500得50.00</div><div aria-hidden="true" style="height:14px;background:#e8eef6;border-radius:7px;overflow:hidden;margin-top:4px"><div style="width:100%;height:100%;background:#0b2545"></div></div></div><p style="margin:0;font-size:12px;color:#1d3a5f">兩列都從相同空倉起點出發，期間沒有其他人交易，行情不變。條長依差額等比。實際收回多少不保證，可先免費練習。</p></div>
         <div class="lab">
           <div>
-            <h3>選擇份數</h3>
+            <h3>誰來接單？</h3>
+            <label>試算情境 <select id="match" style="max-width:100%;padding:10px;font:inherit;color:#122c45;background:white">
+              <option value="70">純互撮 · 對手最多接 70 份</option>
+              <option value="0">純互撮 · 沒有對手</option>
+              <option value="100">純互撮 · 對手可接 100 份</option>
+              <option value="maker">選配造市 · 僅站方補量</option>
+            </select></label><h3>我的份數</h3>
             <div class="row" id="qty">
               <button data-n="10" aria-pressed="true">10 份</button
               ><button data-n="50" aria-pressed="false">50 份</button
@@ -585,14 +588,14 @@
       </section>
 
       <section id="match">
-        <h2>委託先集中 3 秒，再一起成交</h2>
+        <h2>每 3 秒撮合一次，可能只成交部分</h2>
         <p>
-          同一批委託在結束前互不公開。系統比較玩家互撮和造市補量，優先讓最多玩家份額成交。同量選擇造市較少的方案，優價優先，同價依數量分配整手。
+          同一批委託在結束前互不公開。系統預設只撮合玩家，啟用補量才比較兩種方案，優先讓最多玩家份額成交。同量選擇造市較少的方案，優價優先，同價依數量分配整手。
         </p>
         <figure>
           <svg viewBox="0 0 960 330" role="img" aria-labelledby="t2">
             <title id="t2">
-              玩家委託進入三秒密封批次，比較玩家互撮及造市補量，餘量撤回或掛單五分鐘
+              玩家委託進入三秒密封批次，預設由玩家互撮，造市補量可選，餘量撤回或掛單五分鐘
             </title>
             <g
               fill="none"
@@ -659,7 +662,7 @@
               fill="#6af2cf"
             />
             <text x="550" y="254" text-anchor="middle" class="b">
-              2　造市池補量
+              2　選配補量
             </text>
             <text x="550" y="282" text-anchor="middle" class="s">
               單批上限 100 份
@@ -699,14 +702,14 @@
           <ol class="m">
             <li>玩家送出委託，進入本站 3 秒密封批次。</li>
             <li>玩家可以互相撮合，價格較優者優先。</li>
-            <li>仍有缺口時，造市池補量，單批上限 100 份。</li>
-            <li>未成交份數依設定撤回，或掛單 5 分鐘。</li>
+            <li>只有啟用造市才會補量，每批受額度限制。</li>
+            <li>未成交份數可撤回或續掛最多 5 分鐘。休市撤單留倉，復市後要重新下單。</li>
           </ol>
           <figcaption>同價委託依數量比例分配，分配單位為一整手。</figcaption>
         </figure>
         <div class="g">
           <div class="c">
-            <h3>造市池如何定價</h3>
+            <h3>選配造市如何定價</h3>
             <p>
               採用 LMSR 公式，深度參數 b 固定為
               1000。造市只補淨差額，以整段成本算均價。每份報價取至 0.001，買賣間可能有取整差。造市池淨賣出「是」，「是」的價格就上升，「否」同步下降。
@@ -778,13 +781,14 @@
 <b>完整組合併</b><br>持有30份「是」和20份「否」，可手動合併2手，也就是20組，換回20U，不收手續費，剩下10份「是」。
 </div>
 <div style="background:#16306b;border-left:6px solid #7dffa8;padding:10px 12px;border-radius:8px;margin-bottom:14px">
-<b>免費練習</b><br>鎖定答案後，你會拿到虛擬的100份「是」或「否」。可以選擇持有，或在下一批模擬賣出一次。價格依公開造市曲線計算，會先扣除當批已用的額度，不參考任何玩家的未公開掛單。沒成交就保留。終局時，用相同份數對照兩種結果。練習不影響真實餘額。
+<b>免費練習</b><br>鎖定答案後，你會拿到虛擬的100份「是」或「否」。可以選擇持有，或在下一批模擬賣出一次。關閉造市時練習不會成交。開啟後，價格依公開造市曲線計算，會先扣除當批已用的額度，不參考任何玩家的未公開掛單。沒成交就保留。終局時，用相同份數對照兩種結果。練習不影響真實餘額。
 </div>
 <p style="margin:0 0 14px;font-size:.9em">本示範零費。練習選「是」的機率達 50% 就持有虛擬「是」，低於 50% 則持有「否」。練習不計排名。</p>
 <a href="self.html?practice" style="display:block;text-align:center;background:#ffb020;color:#0a1a3f;font-weight:700;padding:12px;border-radius:10px;text-decoration:none">開始練習</a>
 </section>
       <section id="risk">
-        <h2>行情異常時，先停下來</h2>
+        <h2>只有站方補量時，買賣會差多少？</h2><div class="c" id="curve" style="box-sizing:border-box;min-width:260px;max-width:520px;margin:0 auto;padding:16px;background:#ffffff;color:#0b2545;border:1px solid #c9d6e8;border-radius:12px;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.6"><p style="margin:0 0 4px;font-size:17px;font-weight:700">買 100 份後下一批全賣，差多少</p><p style="margin:0 0 14px;font-size:13px">首題50%，只有你一人，深度固定1000，零手續費</p><div style="margin:0 0 12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:700"><span>新版 統一均價</span><span>差 0.10 U</span></div><div style="font-size:13px">買0.513付51.30 賣0.512得51.20</div><div aria-hidden="true" style="height:14px;background:#e8eef6;border-radius:7px;overflow:hidden;margin-top:4px"><div style="width:4%;height:100%;background:#2f6fb3"></div></div></div><div style="margin:0 0 14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px;font-weight:700"><span>舊版 最後邊際價</span><span>差 2.50 U</span></div><div style="font-size:13px">買0.525付52.50 賣0.500得50.00</div><div aria-hidden="true" style="height:14px;background:#e8eef6;border-radius:7px;overflow:hidden;margin-top:4px"><div style="width:100%;height:100%;background:#0b2545"></div></div></div><p style="margin:0;font-size:12px;color:#1d3a5f">兩列都從相同空倉起點出發，期間沒有其他人交易，行情不變。條長依差額等比。實際收回多少不保證，可先免費練習。</p></div>
+<h2>行情異常時，先停下來</h2>
         <p>外部價格突然跳動或更新延遲時，該盤全面暫停。</p>
         <ol class="flow">
           <li>
@@ -864,8 +868,8 @@
             <ol class="st">
               <li>選一題，閱讀判定條件與公告時間。</li>
               <li>送出一次免費預測。</li>
-              <li>以限價 0.60 買 10 份「是」。</li>
-              <li>等待 3 秒批次，核對成交價與釋放金額。</li>
+              <li>切手動，甲、乙各以限價 0.50 買 10 份「是」與「否」。</li>
+              <li>兩人都送單後按「下一批」，各付 5 U。</li>
               <li>查看持倉，再試著賣出一手。</li>
             </ol>
             <div class="row">
@@ -875,10 +879,10 @@
           <div class="c">
             <h3>管理端</h3>
             <ol class="st">
-              <li>找到同一題，查看成交與造市部位。</li>
+              <li>找到同站同題，核對成交與 10 U 履約款。</li>
               <li>對照風險額度與暫停狀態。</li>
               <li>依公告內容提出初判。</li>
-              <li>經過 24 小時異議期，再確認終局。</li>
+              <li>覆核公示 24 小時，異議未決前不能派付。</li>
               <li>回到玩家端核對錢包。</li>
             </ol>
             <div class="row">
@@ -914,7 +918,7 @@
       </section>
     </main>
     <footer class="w">
-      本頁說明 PM-V3 合成 Demo
+      本頁說明 PM-V4 合成 Demo
       的設計規則。所有餘額、行情與結果均為示範資料。技術細節請見<a
         data-p
         href="./backend.html"
@@ -963,6 +967,7 @@
             b.disabled = step !== 2 && step !== 3;
             b.setAttribute("aria-pressed", b === pick);
           });
+          $("match").disabled = step > 0;
           $("go").disabled = step > 0;
           $("fin").disabled = step !== 3;
           $("msg").textContent = t;
@@ -990,14 +995,18 @@
           hold = n * 0.6;
           draw(`已保留 ${f(hold)}，等待 3 秒密封批次。`);
           timer = setTimeout(() => {
-            const c = n * price[n],
+            const maker = $("match").value === "maker",
+              filled = maker ? n : Math.min(n, Number($("match").value)),
+              unit = maker ? price[n] : 0.5,
+              c = filled * unit,
               r = hold - c;
             step = 2;
             total -= c;
             hold = 0;
-            shares = n;
+            shares = filled;
+            if(!filled){step=0;draw("零成交，已釋放全部保留款。可以改變情境再試。");return;}
             draw(
-              `${n} 份以 ${price[n].toFixed(3)} 成交，支付 ${f(c)}，釋放差額 ${f(r)}。接著選擇初判結果。`,
+              `${filled} / ${n} 份以 ${unit.toFixed(3)} 成交，支付 ${f(c)}，釋放 ${f(r)}。接著選擇初判結果。`,
             );
           }, 3000);
         };

@@ -41,7 +41,8 @@ export const wallet = () => ({
   ]),
   picks: {},
 });
-export const initial = () => ({
+export const reserveFor = base => Math.ceil(100000 * Math.log(1000 / Math.min(base, 1000 - base)));
+export const initial = ({ maker = false } = {}) => ({
   version: 0,
   seq: 0,
   now: 0,
@@ -58,17 +59,19 @@ export const initial = () => ({
     id: i,
     phase: "open",
     deadline: (i + 1) * 3600,
-    reserve: Math.ceil(100000 * Math.log(1000 / Math.min(l[4], 1000 - l[4]))),
+    pause: (i + 1) * 3600 - 1800,
+    restart: (i + 1) * 3600 - 1200,
+    reserve: maker ? reserveFor(l[4]) : 0,
     x: 0,
     r: 0,
     history: [],
     reduce: false,
     round: 0,
-    cap: 10,
+    cap: maker ? 10 : 0,
     epoch: 1,
   })),
 });
-export const key = (site) => "ngss3.pm.self.v3.lmsr." + site;
+export const key = (site) => "ngss3.pm.self.v3.peer." + site;
 export const load = (site) =>
   JSON.parse(localStorage.getItem(key(site)) || "null") || initial();
 export const active = (s, i) =>
@@ -127,7 +130,7 @@ export function makerQuote(m, k) {
   return p;
 }
 export function mode(m) {
-  return m.reduce ? 0 : m.cap;
+  return !m.cap ? -1 : m.reduce ? 0 : m.cap;
 }
 function applyPolicy(s, m) {
   const v = m.nextMode;
@@ -135,7 +138,10 @@ function applyPolicy(s, m) {
   const from = mode(m);
   delete m.nextMode;
   m.reduce = v === 0;
-  m.cap = v || 10;
+  // -1 disables all supply. Zero remains the legacy reduce-only policy.
+  m.cap = v === -1 ? 0 : v || 10;
+  // A switch cannot release collateral backing existing inventory.
+  m.reserve = m.cap || m.x || m.r < 0 ? reserveFor(m.base) : 0;
   m.epoch++;
   for (const o of active(s, m.id)) o.epoch = m.epoch;
   record(s, m.id, "cap", { from, v, epoch: m.epoch, round: m.round });
@@ -393,8 +399,16 @@ export function batch(s, i) {
 export function tick(s, seconds) {
   s.now += seconds;
   for (const m of s.markets) {
-    if (["open", "halt"].includes(m.phase) && s.now >= m.deadline)
+    if (["open", "halt", "break"].includes(m.phase) && s.now >= m.deadline)
       changePhase(s, m, "closed", "deadline");
+    else if (m.phase === "break" && s.now >= m.restart)
+      changePhase(s, m, "open", "session");
+    else if (m.phase === "open" && m.restart && s.now >= m.pause && s.now < m.restart)
+      changePhase(s, m, "break", "session");
+    else if (m.phase === "open" && m.restart && s.now - seconds < m.pause && s.now >= m.restart) {
+      changePhase(s, m, "break", "session");
+      changePhase(s, m, "open", "session");
+    }
     for (const o of active(s, m.id))
       if (o.expiry <= s.now) {
         o.state = "expired";
@@ -573,13 +587,13 @@ export function action(s, i, u, cmd, v) {
       record(s, i, cmd);
       break;
     case "resume":
-      check(m.phase === "halt" && s.now >= m.resume);
+      check(m.phase === "halt" && s.now >= m.resume && !(s.now >= m.pause && s.now < m.restart));
 
       m.reopening = true;
       changePhase(s, m, "open", "resume");
       break;
     case "close":
-      check(["open", "halt"].includes(m.phase));
+      check(["open", "halt", "break"].includes(m.phase));
       changePhase(s, m, "closed", "close");
       break;
     case "propose":
@@ -639,6 +653,10 @@ export function action(s, i, u, cmd, v) {
       changePhase(s, m, "final", "settle");
       break;
     }
+    case "session":
+      check((m.phase === "open" && s.now < m.pause) || m.phase === "break");
+      tick(s, (m.phase === "break" ? m.restart : m.pause) - s.now);
+      break;
     case "advance":
       check([60, 3600, 86400].includes(v));
       tick(s, v);
@@ -662,7 +680,7 @@ export function action(s, i, u, cmd, v) {
       record(s, i, cmd);
       break;
     case "cap":
-      check([0, 1, 5, 10].includes(v) && m.phase === "open" && !m.peerOnly);
+      check([-1, 0, 1, 5, 10].includes(v) && m.phase === "open" && !m.peerOnly);
       m.nextMode = v;
       if (active(s, i).length)
         record(s, i, "scheduled", { v, from: mode(m), round: m.round });

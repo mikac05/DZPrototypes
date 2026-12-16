@@ -4,6 +4,7 @@ import {
   initial,
   key,
   save,
+  reserveFor,
   price,
   mode,
   makerQuote,
@@ -123,6 +124,8 @@ const dialog = $("dialog"),
 function label(k) {
   return (
     {
+      session: t("分時交易", "Trading sessions", "分时交易"),
+      break: t("休市", "Intermission", "休市"),
       cap: "造市設定生效",
       scheduled: "已排定調整",
       open: t("交易中", "Open"),
@@ -240,7 +243,7 @@ function lobby() {
   const f =
     [s.markets[s.featured], ...s.markets].find((m) => m.phase === "open")?.id ??
     0;
-  return `<section class="hero" ${photo(f)}><div class="eyebrow">0${f + 1} / 03　 ·　${t("本日焦點", "Spotlight", "今日焦点")}</div><h1>${title(f)}</h1><p>${globalLabel()}　${pct(s.markets[f].ref)}　 ·　${t("截止", "Closes")} ${clock(s.markets[f].deadline)} UTC</p><p>${t("先猜一題，拿 100 份虛擬持倉試賣，揭曉後回來看結果。", "Make a free pick, try selling 100 virtual shares and return for the recap.", "先猜一题，拿 100 份虚拟持仓试卖，揭晓后回来看结果。")}</p><div class="flex">${btn("play", Object.keys(acc().picks).length ? t("我的預測與回顧", "My picks & recaps", "我的预测与回顾") : t("免費挑戰三題", "Free challenge", "免费挑战三题"), "primary")}${btn("trade:" + f, t("查看市場", "View market", "查看市场") + " →")}</div></section><div class="row"><h2>${t("今日市場", "Markets today", "今日市场")}</h2><small>${clock(s.now)} UTC</small></div><div class="grid">${s.markets.map((m) => `<article class="card" ${photo(m.id)}><div class="photo">${phase(m)}</div><div class="inside"><h3>${title(m.id)}</h3><div class="row"><small>${globalLabel()}</small><b class="yes">${m.reason === "delay" ? label("delay") : pct(m.ref)}</b></div>${m.reason === "delay" ? "" : track(m.ref)}<div class="row"><small>${localLabel()}</small>${last(m) ? pct(last(m)) : "—"}</div><small>UTC · ${clock(m.deadline)}</small><hr>${btn("trade:" + m.id, t("看詳情", "Details", "看详情") + " →")}</div></article>`).join("")}</div>
+  return `<section class="hero" ${photo(f)}><div class="eyebrow">0${f + 1} / 03　 ·　${t("本日焦點", "Spotlight", "今日焦点")}</div><h1>${title(f)}</h1><p>${globalLabel()}　${pct(s.markets[f].ref)}　 ·　${t("截止", "Closes")} ${clock(s.markets[f].deadline)} UTC</p><p>${t("限價相符才成交，可能無法賣出。也可以先免費預測，揭曉後回來看結果。", "Orders may not fill. You can also make a free pick and return for the recap.", "限价相符才成交，可能无法卖出。也可以先免费预测，揭晓后回来看结果。")}</p><div class="flex">${btn("play", Object.keys(acc().picks).length ? t("我的預測與回顧", "My picks & recaps", "我的预测与回顾") : t("免費挑戰三題", "Free challenge", "免费挑战三题"), "primary")}${btn("trade:" + f, t("查看市場", "View market", "查看市场") + " →")}</div></section><div class="row"><h2>${t("今日市場", "Markets today", "今日市场")}</h2><small>${clock(s.now)} UTC</small></div><div class="grid">${s.markets.map((m) => `<article class="card" ${photo(m.id)}><div class="photo">${phase(m)}</div><div class="inside"><small>${availability(m)}</small><h3>${title(m.id)}</h3><div class="row"><small>${globalLabel()}</small><b class="yes">${m.reason === "delay" ? label("delay") : pct(m.ref)}</b></div>${m.reason === "delay" ? "" : track(m.ref)}<div class="row"><small>${localLabel()}</small>${last(m) ? pct(last(m)) : "—"}</div><small>UTC · ${clock(m.deadline)}</small><hr>${btn("trade:" + m.id, t("看詳情", "Details", "看详情") + " →")}</div></article>`).join("")}</div>
 <section class="row"><div><div class="eyebrow">DAILY 03</div><h2>${t("今天，你比市場看得準嗎？", "Can you beat the market?", "今天，你比市场看得准吗？")}</h2>${t("選信心程度，終局後與開盤共識比一比。", "Pick a probability and compare after settlement.", "选信心程度，终局后与开盘共识比较。")}</div>${btn("play", Object.keys(acc().picks).length + " / 3 →", "green")}</section>`;
 }
 function chart(m) {
@@ -269,7 +272,14 @@ function evidence(m) {
       : src(m.id) + " → " + side(m.proposal))
   );
 }
+const peer = () => t("純玩家互撮", "Players only", "纯玩家互撮");
+function hours(m) {
+  if (!["open","break","halt"].includes(m.phase)) return "";
+  return row(t("交易時段 UTC","Sessions UTC","交易时段 UTC"), "12:00–"+clock(m.pause).slice(6,11)+" / "+clock(m.restart).slice(6,11)+"–"+clock(m.deadline).slice(6,11)) +
+    (m.phase === "break" ? '<p class="hint">'+t("休市已撤餘單，持倉保留。下次開市前無法退出。","Unfilled orders cancelled. Positions carry over. No exits until reopening.","休市已撤余单，持仓保留。下次开市前无法退出。")+"</p>" : "");
+}
 function preset(v) {
+  if (v === -1) return peer();
   return v === 0
     ? t("只降險", "Reduce only", "只降险")
     : v * 10 + t(" 份 / 批", " shares / batch", " 份 / 批");
@@ -282,6 +292,7 @@ function availability(m) {
       "Post-jump · peers only until close",
       "跳价复盘 · 本题仅玩家互撮",
     );
+  if (!m.cap) return peer();
   if (m.reopening)
     return t(
       "復盤首批 · 僅玩家互撮",
@@ -303,6 +314,7 @@ function availability(m) {
   return t("造市上限 ", "Maker cap ", "造市上限 ") + preset(m.cap);
 }
 function depth(m) {
+  if (!m.cap) return '<p class="hint">'+t("有對手且限價相符才成交，可能只成交一部分。休市會撤回餘單，持倉仍保留。","A compatible counterparty is required. Fills may be partial or zero. Resting orders expire at intermission, positions carry over.","有对手且限价相符才成交，可能只成交一部分。休市会撤回余单，持仓仍保留。")+"</p>";
   const sizes = [...new Set([1, 5, 10, Math.abs(m.x), 20 - Math.abs(m.x)])]
     .filter((k) => k > 0 && k <= m.cap)
     .sort((a, b) => a - b);
@@ -326,17 +338,18 @@ function depth(m) {
 }
 function policyPanel(m) {
   return (
-    "<h3>調整單批造市量</h3>" +
+    "<h3>租戶造市 · 第二階段選配</h3>" +
     row("目前有效", availability(m)) +
     row("原設定", preset(mode(m))) +
     (m.nextMode == null ? "" : row("本批結束後", preset(m.nextMode))) +
-    "<p>先看 A11 免費參與和退出結果。確認資料健康，且退出受限於額度，再考慮提高一檔。若消息可能提前公開，直接到 A04 暫停。</p>" +
+    row("啟用所需造市準備金", money(reserveFor(m.base))+" U") +
+    "<p>純互撮可直接交易，無須先存造市金。只降險仍可能承接委託。任何設定都須足額履約。</p>" +
     '<div class="flex">' +
-    [1, 5, 10, 0]
+    [-1, 1, 5, 10, 0]
       .map((v, j) =>
         btn(
           "tune:" + v,
-          ["觀察 · 10 份", "一般 · 50 份", "充足 · 100 份", "只降險"][j],
+          ["關閉造市", "觀察 · 10 份", "一般 · 50 份", "充足 · 100 份", "只降險"][j],
           (m.nextMode ?? mode(m)) === v ? "on" : "",
           role !== "財務" ||
             m.phase !== "open" ||
@@ -347,7 +360,7 @@ function policyPanel(m) {
       .join("") +
     "</div>" +
     "<p>財務可切換。無委託立即生效，有單則本批後生效，續掛保留原限價與到期。只降險每批最多 100 份，不能跨過零淨倉。已成交金額不變。</p>" +
-    '<small>淨倉達 200 份自動只降險，回到界內恢復設定。跳價復盤後僅玩家互撮。開盤機率、深度與準備金固定。</small><p><a href="' +
+    '<small>淨倉達 200 份自動只降險，回到界內恢復設定。跳價復盤後僅玩家互撮。關閉後不再補量，既有曝險仍保留準備金。</small><p><a href="' +
     root +
     'team.html#tuning">查看議題範例與調整時機 ↗</a></p>'
   );
@@ -519,7 +532,7 @@ function practice(m) {
   if (q == null || (!x && (!s.missions || m.phase !== "open"))) return "";
   const z = q < 50 ? 1 : 0;
   return `<div class="drill"><h3>${t("免費出場練習", "Exit practice", "免费出场练习")}</h3><b>${t("虛擬", "Virtual", "虚拟")} · ${side(z)} × 100</b>
- <p>${t("一次選擇。只用封批後剩餘造市額度，不動錢包、不排名。", "One choice. Unused maker depth after batch only. No funds or score.", "一次选择。只用封批后剩余造市额度，不动钱包、不排名。")}</p>
+ <p>${t("只使用剩餘造市額度。關閉造市時試賣不成交，不動錢包。", "Uses spare maker liquidity only. No fill when disabled. No funds or score.", "只使用剩余造市额度。关闭造市时试卖不成交，不动钱包。")}</p>
  ${
    x
      ? x.pending
@@ -611,7 +624,7 @@ function estimate(n, p) {
 }
 function trade() {
   const m = market();
-  return `<div class="quick row"><strong>${phase(m)} M${i + 1}</strong><a class="link primary" href="#ticket">${t("前往交易單", "Order ticket", "前往交易单")} ↓</a></div><div class="split"><div><section><div class="row">${phase(m)}<small>M${i + 1}　·　UTC ${clock(m.deadline)}</small></div><h1 style="margin-top:16px">${title(i)}</h1>${stats(
+  return `<div class="quick row"><strong>${phase(m)} M${i + 1}</strong><a class="link primary" href="#ticket">${t("前往交易單", "Order ticket", "前往交易单")} ↓</a></div><div class="split"><div><section><div class="row">${phase(m)}<small>M${i + 1}　·　UTC ${clock(m.deadline)}</small></div><h1 style="margin-top:16px">${title(i)}</h1>${hours(m)}${stats(
     [
       [globalLabel(), m.reason === "delay" ? "—" : pct(m.ref)],
       [localLabel(), last(m) ? pct(last(m)) : "—"],
@@ -630,7 +643,7 @@ function trade() {
       ),
     )
     .join("")}</section>
-<section><h3>${t("造市深度 · 是", "Maker depth · Yes", "造市深度 · 是")}</h3><small>${t("累計份數 · 買入價 / 賣出價，批內委託保密", "Cumulative shares · Buy / Sell. Batch orders are private.", "累计份数 · 买入价 / 卖出价，批内委托保密")}</small>${depth(m)}</section>${positionPanel(m)}</div><div><section id="ticket"><div class="row"><h2>${t("交易單", "Order ticket", "交易单")}</h2>${tag("3s · " + name(user))}</div>${m.phase !== "open" ? '<p class="hint">' + label(m.phase) + " · " + label(m.reason) + "</p>" : ticket(m)}${btn("play", t("免費預測 →", "Free picks →", "免费预测 →"))}</section>${decision(m)}</div></div>${orders(i)}${review(i)}`;
+<section><h3>${m.cap?t("造市深度 · 是","Maker depth · Yes","造市深度 · 是"):peer()}</h3>${m.cap ? '<small>'+t("累計份數 · 買入價 / 賣出價，批內委託保密","Cumulative shares · Buy / Sell. Batch orders are private.","累计份数 · 买入价 / 卖出价，批内委托保密")+'</small>':""}${depth(m)}</section>${positionPanel(m)}</div><div><section id="ticket"><div class="row"><h2>${t("交易單", "Order ticket", "交易单")}</h2>${tag("3s · " + name(user))}</div>${m.phase !== "open" ? '<p class="hint">' + label(m.phase) + " · " + label(m.reason) + "</p>" : ticket(m)}${btn("play", t("免費預測 →", "Free picks →", "免费预测 →"))}</section>${decision(m)}</div></div>${orders(i)}${review(i)}`;
 }
 function ticket(m) {
   return `<p class="hint">${availability(m)}</p><div class="flex fill">${[t("買入", "Buy", "买入"), t("賣出", "Sell", "卖出")].map((x, j) => btn("sell:" + j, x, +sell === j ? "on" : "")).join("")}</div><div class="flex fill">${[0, 1].map((j) => btn("side:" + j, side(j), d === j ? (j ? "red" : "green") : "")).join("")}</div>
@@ -689,7 +702,7 @@ function quote() {
     ...m,
     x: m.x + r.k,
     reopening: false,
-    cap: m.nextMode == null ? m.cap : m.nextMode || 10,
+    cap: m.nextMode == null ? m.cap : m.nextMode === -1 ? 0 : m.nextMode || 10,
     reduce: m.nextMode == null ? m.reduce : m.nextMode === 0,
   };
   const out =
@@ -717,21 +730,21 @@ function quote() {
         : t("最高保留", "Max hold"),
       money(left * limit) + " U",
     ) +
-    row(
+    (!m.cap ? row(t("成交條件","Execution","成交条件"), t("等待對手，可能零成交","Requires a match. May go unfilled.","等待对手，可能零成交")) : row(
       t(
         "造市試算 · 份數 × 均價",
         "Maker · shares × avg",
         "造市试算 · 份数 × 均价",
       ),
       n ? n * 10 + " × " + px(p) + " = " + money(n * p) : "—",
-    ) +
+    )) +
     (!sell && n && out.volume === n
       ? row(
           t("全售往返成本估計", "Est. round-trip cost", "全售往返成本估计"),
           money(n * (p - exit)) + " U",
         )
       : "") +
-    (sell && !invalid ? estimate(n, p) : "") +
+    (sell && !invalid && m.cap ? estimate(n, p) : "") +
     (!sell && n
       ? row(
           t("次批試賣", "Next batch exit", "下批试卖"),
@@ -779,7 +792,7 @@ function orders(j) {
             " @ " +
             px(o.limit) +
             "<br><small>" +
-            label(o.state) +
+            (o.state === "expired" ? (o.size===o.left ? t("零成交","No fill","零成交") : t("部分成交","Partial fill","部分成交")) : label(o.state)) +
             (o.reason ? " · " + label(o.reason) : "") +
             (o.left
               ? " · " +
@@ -973,6 +986,18 @@ function exitSummary(i) {
     ? list.filter((o) => !o.left).length + " / " + list.length
     : "尚無樣本";
 }
+let filter = "all";
+function candidateList(){
+  const outcomes = [{name:"Onyu Choi",outcomeIndex:0,canonicalOutcome:null,chancePercent:60.5},{name:"Gaeul Jang",outcomeIndex:0,canonicalOutcome:null,chancePercent:39.5}];
+  const ambiguous = new Set(outcomes.map(x=>x.outcomeIndex)).size!==outcomes.length || outcomes.some(x=>!x.canonicalOutcome);
+  return "<h3>候選題庫 · 列表樣本</h3>" + select("sourceFilter",[["all","全部"],["review","待核對"],["ready","可上架"]],filter) +
+    (filter==="ready" && ambiguous ? "<p>目前沒有可上架的外部題目。</p>" :
+    "<h3>W15 Hua Hin</h3>"+row("外部參考",outcomes.map(x=>x.name+" "+x.chancePercent+"%").join(" / "))+
+    row("來源狀態","開放 · 末筆 0.61，方向待核")+
+    row("外部 24h 成交量 / 流動性","138,587.11 / 51,171.27")+
+    '<p>僅供選題，不計入本站可售量或資金。兩個 outcomeIndex 都是 0，canonicalOutcome 均空白。請核對選手識別、官方賽果、退賽及延期規則。</p>'+
+    '<p class="hint">第 1 頁回傳 1 筆，總頁數為 0。保留此筆，暫停自動翻頁。</p>'+btn("blocked","待核對，禁止上架","",true));
+}
 function opsView() {
   const m = market(),
     z = totals(s, i),
@@ -995,10 +1020,16 @@ function opsView() {
   const risk = () =>
     stats([
       ["造市淨賣是", m.x * 10 + " 份"],
-      ["已鎖資金", money(m.phase === "final" ? 0 : m.reserve)],
+      ["造市預鎖 U", money(m.phase === "final" ? 0 : m.reserve)],
       ["最壞淨損", money(m.phase === "final" ? 0 : Math.max(0, z.worst))],
       ["造市狀態", availability(m)],
     ]);
+  const cover = () => stats([
+    ["交易淨收扣除派付 U",money(m.r)],
+    ["最高待付 U",money(Math.max(z.y,z.n))],
+    ["買單保留 U",money(active(s,i).filter(o=>!o.sell).reduce((sum,o)=>sum+o.left*o.limit,0))],
+    ["造市預鎖 U",money(m.phase==="final"?0:m.reserve)]
+  ]);
   let html = "";
   if (review && ![1, 7].includes(tab))
     html = "裁定與覆核角色僅能查閱契約和裁定。";
@@ -1014,8 +1045,10 @@ function opsView() {
                 .length,
             ],
             ["未完成委託", s.orders.filter((x) => x.state === "live").length],
-            ["剩餘造市預算", money(500000 - locked)],
+            ["本站造市預鎖 U", money(locked)],
           ]) +
+          "<h3>目前議題 · 履約核對</h3>"+cover() +
+          "<p>同站玩家可直接互撮。造市由財務選配，不影響既有持倉的派付義務。</p>" +
           all() +
           btn("tab:3", "處理行情與風險") +
           " " +
@@ -1023,12 +1056,12 @@ function opsView() {
         break;
       case 1:
         html =
-          row("證據來源 · v1", src(i)) +
+          hours(m)+row("證據來源 · v1", src(i)) +
           row("預定公告 UTC", clock(m.deadline + 900)) +
           row("停售 UTC", clock(m.deadline)) +
           row("無效", "每份 0.50 U") +
           '<p class="hint">三題均已預審。外部議題和行情為本機樣本，開盤後不覆寫原契約。來源矛盾先停盤並送審。</p>' +
-          all();
+          all() + candidateList();
         break;
       case 2:
         html =
@@ -1038,6 +1071,8 @@ function opsView() {
         break;
       case 3:
         html =
+          hours(m) +
+          (m.phase==="break" || (m.phase==="open" && s.now<m.pause) ? go("session",m.phase==="break"?"推進全站至復市":"推進全站至休市") : "") +
           risk() +
           row(
             "全球參考 / 模型中心",
@@ -1047,7 +1082,7 @@ function opsView() {
           ) +
           row("狀態", phase(m) + " " + (m.reason ? label(m.reason) : "")) +
           policyPanel(m) +
-          "<h3>造市階梯 · 累計買 / 賣</h3>" +
+          (m.cap?"<h3>造市階梯 · 累計買 / 賣</h3>":"") +
           depth(m) +
           '<div class="flex">' +
           (m.phase === "open"
@@ -1127,12 +1162,13 @@ function opsView() {
         break;
       case 7:
         html =
-          row("契約 v1", src(i)) +
+          cover() + row("契約 v1", src(i)) +
           row("狀態", phase(m)) +
           (m.proposal != null ? row(side(m.proposal), evidence(m)) : "") +
           '<p class="hint">右上切換示範角色。值班截止 → 裁定選證據版本 → 覆核公示 → 等待 24 小時 → 財務結算。異議由覆核處理。角色為本機模擬。</p><div class="flex">' +
           {
             open: go("close", "模擬截止與公告"),
+            break: go("close","提前截止"),
             halt: go("close", "截止待判"),
             closed: [0, 1, 2]
               .map((n) => go("propose:" + n, "合成公告 · " + side(n), "裁定"))
@@ -1374,6 +1410,7 @@ document.addEventListener("change", (e) => {
     s = load(site);
   } else if (id === "user") user = value;
   else if (id === "lang") lang = +value;
+  else if (id === "sourceFilter") filter=value;
   else if (id === "market") i = +value;
   else if (id === "role") {
     role = value;
@@ -1395,6 +1432,7 @@ document.addEventListener("click", (e) => {
       "<h3>" +
         title(i) +
         "</h3>" +
+        row("切換後預鎖 U",n===-1 ? (market().x || market().r<0 || active(s,i).length ? "依封批後曝險保留" : "0.00") : money(reserveFor(market().base))) +
         row("原設定 → 新設定", preset(mode(market())) + " → " + preset(n)) +
         "<p>" +
         (active(s, i).length
