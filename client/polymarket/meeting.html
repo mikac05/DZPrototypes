@@ -1235,6 +1235,31 @@
       #lab #lesson:has(details[open]) .intro {
         margin: 0.56em 0 0.7em;
       }
+      #tradeTabs, #tradeCase ol {
+        display: flex;
+        gap: 0.45em;
+        padding: 0;
+        flex-wrap: wrap;
+      }
+      #tradeTabs { margin: 1em 0; }
+      #tradeTabs button { font-size: 0.88em; padding: .48em .62em; flex: auto; }
+      #tradeTabs button[aria-pressed="true"] { background: var(--ink); color: var(--mint); }
+      #tradeCase ol { list-style: none; gap: 1.5em; }
+      #tradeCase li {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: .85em .35em;
+        color: var(--ink);
+        font-weight: 700;
+        background: #dcf7ef;
+        border-radius: 8px;
+        position: relative;
+      }
+      #tradeCase li + li:before { content: "→"; position: absolute; left: -1.25em; color: var(--green); }
+      #tradeCase small { color: var(--sub); }
+
     </style>
   </head>
   <body>
@@ -1372,7 +1397,7 @@
         ],
         [
           "退出",
-          "先賣掉一部分，還有多少錢會受結果影響？",
+          "玩家間交易｜賣出後，誰拿到份額？",
           "延續甲以 51.30 U 買入的 100 份。假設下一批乙願以每份 0.550 U 接下賣單。拖動份數，切換假設結果試算，實際裁定由營運負責。",
           "乙取得轉讓的份額，甲提前鎖定這部分損益。實際市場需要合適對手，可能只賣出一部分，也可能完全賣不掉。",
           "委託時鎖住份額，成交時同步轉移持倉、成本與款項。甲賣給乙，兩人合計仍有 100 份，站方淨倉不變。終局只派給當時的持有人。",
@@ -1380,7 +1405,7 @@
         ],
         [
           "造市",
-          "如果只有一位玩家，誰接下這筆單？",
+          "玩家互撮與站方造市如何配合？",
           "獨立試算從空倉、50% 開盤。甲買 100 份「是」，乙買「否」，兩人限價均為 0.600 U。滑桿模擬玩家需求，財務調整每批補量上限。",
           "玩家方向互補時，每對「是」與「否」合收 1 U，足以支付其中一邊。剩下的需求才需要站方承接。補量越多，成交機會越高，準備金也承受更多風險。",
           "依每 3 秒的封批快照選擇成交量最大的可行方案。同量時少用站方額度，再選接近模型中心的價格。每批都要檢查最壞缺口、準備金與 200 份淨倉上限。",
@@ -1501,6 +1526,61 @@
         if (held) $("viz").querySelector(".active").classList.add("batch");
         if (done) $("viz").querySelector(".meter").classList.add("split");
       }
+
+      // Each scenario is an independent, zero-fee illustration of PM-V3 settlement.
+      const trades = [
+        [
+          "持倉轉售",
+          "甲有 100 份「是」，掛賣 40 份，底價 0.550 U。乙願意每份最多付 0.600 U。本批以 0.550 U 成交。",
+          "甲交出 40 份「是」", "乙付給甲 22 U", "甲剩 60 份，乙有 40 份",
+          "甲這 40 份的成本是 20.52 U，實現獲利 1.48 U。持有人改變，站方淨倉與交易淨收都不變。"
+        ],
+        [
+          "互補開倉",
+          "從空倉開始，甲買 100 份「是」，乙買 100 份「否」。兩人的限價都符合本批成交價 0.500 U。",
+          "甲付 50 U", "乙付 50 U", "形成 100 對互補持倉",
+          "每對合計支付 1 U。100 U 留作結算，站方淨倉為零。若「是」勝出，甲領 100 U。若判無效，兩人各領 50 U。"
+        ],
+        [
+          "雙方減倉",
+          "延續互補開倉案例。甲賣 40 份「是」，乙賣 40 份「否」，底價均為 0.450 U。本批各以 0.500 U 成交。",
+          "註銷 40 對持倉", "甲、乙各收 20 U", "兩人各剩 60 份",
+          "待分配款從 100 U 降為 60 U。這次是兩位玩家各自送出賣單。完整組合併則由同一位玩家主動註銷自己持有的雙邊份額。"
+        ],
+        [
+          "部分成交",
+          "甲想全賣 100 份「是」，最低每份 0.550 U。只有乙能接 40 份，站方報價未達底價。",
+          "成交 40 份", "甲實收 22 U", "剩 60 份仍屬於甲",
+          "預設本批未成交部分自動撤回並解鎖。若選擇續掛，剩餘份額仍鎖定，最多五分鐘。若無人符合底價，可能一份都賣不掉。"
+        ],
+        [
+          "站方補量",
+          "50% 開盤、空倉，甲買 100 份「是」，乙買 90 份「否」，兩人限價均為 0.600 U。本站可補至少 10 份。",
+          "玩家互補 90 對", "站方補 10 份「是」", "最壞缺口 4.98 U",
+          "系統每 3 秒比較純互撮和造市方案。取成交量最大者，同量少補，再選最接近模型中心的可行價。LMSR 以淨補量的平均成本報價，本批「是」統一為 0.502 U、「否」為 0.498 U。甲乙合付 95.02 U，若「是」勝出則要付 100 U。"
+        ],
+        [
+          "同價分配",
+          "假設同一方向只剩 60 份可成交。甲買 80 份、乙買 40 份，兩人同一限價，且都符合成交條件。",
+          "需求比例 80 ∶ 40", "每手 10 份，共 6 手", "甲得 40 份，乙得 20 份",
+          "買價較高或賣價較低者優先。同價按委託量比例分整手，剩餘手數按小數餘額由大到小分配，餘額相同則按批次輪替。"
+        ]
+      ];
+      function openTrades(index) {
+        popup(
+          "玩家怎麼成交，站方何時補量？",
+          choices("tradeTabs", trades.map(t => t[0]), index) +
+            '<div id="tradeCase" aria-live="polite"></div>'
+        );
+        function select(i) {
+          const [, intro, ...steps] = trades[i];
+          const result = steps.pop();
+          put("tradeCase", `<p>${intro}</p><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol><p>${result}</p><small>合成試算 · 零手續費 · 不改動原頁持倉</small>`);
+        }
+        bind("tradeTabs", select);
+        select(index);
+      }
+
       function exitLab() {
         challenged = false;
         const rem = 100 - sold,
@@ -2553,15 +2633,22 @@
         ctrl("");
         if (labIndex >= 0) {
           simulate(labIndex);
-          if (page === 5) {
-            $("control").insertAdjacentHTML(
-              "beforeend",
-              '<button id="merge">試算完整組合併</button>',
-            );
-            $("merge").onclick = merge;
+          if (page === 5 || page === 8) {
+            const tradesButton = document.createElement("button");
+            tradesButton.id = "openTrades";
+            tradesButton.textContent = page === 5 ? "圖解玩家間交易" : "圖解互撮、造市與分配";
+            tradesButton.onclick = () => openTrades(page === 5 ? 0 : 4);
             const alt = document.createElement("div");
             alt.className = "alt";
-            alt.append($("all"), $("merge"));
+            if (page === 5) {
+              const mergeButton = document.createElement("button");
+              mergeButton.id = "merge";
+              mergeButton.textContent = "試算完整組合併";
+              mergeButton.onclick = merge;
+              alt.append(tradesButton, $("all"), mergeButton);
+            } else {
+              alt.append(tradesButton, $("curve"));
+            }
             $("control").append(alt);
           }
         } else
