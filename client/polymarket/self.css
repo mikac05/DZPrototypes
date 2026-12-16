@@ -499,3 +499,18 @@ summary:focus-visible {
     margin-bottom: 14px;
   }
 }
+
+.drill {
+  background: #edf7f6;
+  padding: 16px;
+  border-radius: 14px;
+  margin: 16px 0;
+  border-left: 4px solid #128274;
+}
+.drill p { font-size: 14px; }
+.drill input, #pairs, #reprice { margin-bottom: 12px; }
+[data-due] { display: inline-block; min-width: 2em; color: #106757; }
+#ticket [data-a="alert"] {
+  display: block;
+  margin: 12px 0;
+}

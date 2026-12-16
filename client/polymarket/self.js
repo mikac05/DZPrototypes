@@ -10,6 +10,7 @@ import {
   sellable,
   action,
   active,
+  pendingDrills,
   clear,
   audit,
   totals,
@@ -23,7 +24,13 @@ let site = args.get("site") === "B" ? "B" : "A",
   user = args.get("user") === "alpha" ? "alpha" : "beta",
   lang = ["zh-TW", "en", "zh-CN"].indexOf(args.get("lang")),
   i = Math.max(0, Math.min(2, Number(args.get("m")) | 0)),
-  page = ops ? "ops" : args.has("m") ? "trade" : "home",
+  page = ops
+    ? "ops"
+    : args.has("practice")
+      ? "play"
+      : args.has("m")
+        ? "trade"
+        : "home",
   s = load(site),
   d = 0,
   sell = false,
@@ -125,6 +132,18 @@ function label(k) {
       expired: t("撤餘", "Expired", "撤余"),
       filled: t("全成", "Filled"),
       fill: t("成交", "Fill"),
+      thin: t(
+        "限價內可成交量不足",
+        "Insufficient depth at limit",
+        "限价内可成交量不足",
+      ),
+      missLimit: t("批次價未達限價", "Limit not met", "批次价未达限价"),
+      merge: t("完整組合併", "Merge pairs", "完整组合并"),
+      COOL: t(
+        "合併後請等 3 秒再試",
+        "Wait 3s after merging",
+        "合并后请等 3 秒再试",
+      ),
       payout: t("結算入帳", "Settlement", "结算入账"),
       delay: t("行情延遲", "Stale feed", "行情延迟"),
       risk: t("風險上限", "Risk limit", "风险上限"),
@@ -259,6 +278,263 @@ function depth(m) {
         )
         .join("");
 }
+function compareExit(m, x) {
+  if (m.result == null)
+    return (
+      "<small>" +
+      t("終局後比較同量持有", "Compare at settlement", "终局后比较同量持有") +
+      "</small>"
+    );
+  const rate = m.result === 2 ? 500 : m.result === x.d ? 1000 : 0,
+    alt = x.q * rate;
+  return (
+    row(
+      t("持有同量至終局", "Hold same shares", "持有同量至终局") +
+        " · " +
+        side(m.result),
+      money(alt) + " U",
+    ) +
+    row(
+      t(
+        "提前收款差額（非損益）",
+        "Receipt difference, not P/L",
+        "提前收款差额（非损益）",
+      ),
+      money(x.net - alt) + " U",
+    )
+  );
+}
+function review(j) {
+  const m = s.markets[j],
+    a = acc(),
+    sales = (a.exits || []).filter((x) => x.i === j);
+  const merges = s.log.filter(
+    (e) => e.u === user && e.i === j && e.kind === "merge",
+  );
+  const paid = s.log.find(
+    (e) => e.u === user && e.i === j && e.kind === "payout",
+  );
+  if (!sales.length && !merges.length && !paid) return "";
+  return (
+    "<section><h3>M" +
+    (j + 1) +
+    " · " +
+    t("交易回顧", "Trade review", "交易回顾") +
+    "</h3>" +
+    (paid
+      ? row(
+          t("餘倉結算", "Remaining payout", "余仓结算") +
+            (paid.shares
+              ? " · " +
+                side(0) +
+                " " +
+                paid.shares[0] +
+                " / " +
+                side(1) +
+                " " +
+                paid.shares[1]
+              : ""),
+          money(paid.delta) + " U",
+        )
+      : "") +
+    sales
+      .map(
+        (x) =>
+          "<hr>" +
+          row(
+            "#" +
+              x.id +
+              " · " +
+              side(x.d) +
+              " × " +
+              x.q * 10 +
+              " · " +
+              t("批次", "Batch") +
+              " " +
+              x.round,
+            t("實收", "Net", "实收") + " " + money(x.net) + " U",
+          ) +
+          row(
+            t(
+              "收回成本 / 已實現損益",
+              "Cost / realized P&L",
+              "收回成本 / 已实现损益",
+            ),
+            money(x.cost) + " / " + money(x.net - x.cost) + " U",
+          ) +
+          compareExit(m, x),
+      )
+      .join("") +
+    merges
+      .map((e) =>
+        row(
+          label("merge") +
+            " × " +
+            e.q * 10 +
+            " · " +
+            t("實收 / 損益", "Net / P&L", "实收 / 损益"),
+          money(e.delta) + " / " + money(e.delta - e.cost) + " U",
+        ),
+      )
+      .join("") +
+    "</section>"
+  );
+}
+function positionPanel(m) {
+  const pair = acc().positions[i],
+    available = pair.map((_, z) => sellable(s, user, i, z)),
+    max = Math.min(...available),
+    alert = acc().alerts?.[i];
+  if (!pair.some(([q]) => q) && !alert) return "";
+  return (
+    '<section id="position"><h3>' +
+    t("我的持倉", "My position", "我的持仓") +
+    "</h3>" +
+    pair
+      .map(([q, c], z) =>
+        !q
+          ? ""
+          : row(
+              side(z) +
+                " × " +
+                10 * q +
+                " · " +
+                t("成本", "Cost") +
+                " " +
+                money(c) +
+                " U<br><small>" +
+                t("可用 / 掛賣鎖定", "Available / on sale", "可用 / 挂卖锁定") +
+                " " +
+                available[z] * 10 +
+                " / " +
+                (q - available[z]) * 10 +
+                "</small>",
+              m.phase === "open"
+                ? btn(
+                    "exit:" + i + ":" + z,
+                    t("提前賣出", "Sell early", "提前卖出"),
+                    "",
+                    !available[z],
+                  )
+                : "",
+            ),
+      )
+      .join("") +
+    (alert
+      ? row(
+          t("本站成交價提醒", "Local trade alert", "本站成交价提醒") +
+            " · " +
+            side(alert.d) +
+            " ≥ " +
+            px(alert.limit),
+          alert.hit
+            ? "✓ #" + alert.hit
+            : t("不會自動交易", "No auto-trade", "不会自动交易"),
+        )
+      : "") +
+    (max && m.phase === "open"
+      ? `<hr><h3>${label("merge")}</h3><small>${t("是、否各 10 份換回 10 U，零費。只扣可用持倉。合併後等 3 秒才能再合併。", "10 Yes + 10 No return 10 U. No fee. Unlocked pairs only. Wait 3s between merges.", "是、否各 10 份换回 10 U，零费。只扣可用持仓。合并间隔 3 秒。")}</small><label>${t("組數", "Pairs", "组数")} ≤ ${max * 10}<input id="pairs" type="number" step="10" min="10" max="${max * 10}" value="${max * 10}"></label>${btn("pairReview", label("merge"), "green")}`
+      : "") +
+    "</section>"
+  );
+}
+function practice(m) {
+  const j = m.id,
+    q = acc().picks[j],
+    x = acc().drills?.[j];
+  if (q == null || (!x && (!s.missions || m.phase !== "open"))) return "";
+  const z = q < 50 ? 1 : 0;
+  return `<div class="drill"><h3>${t("免費出場練習", "Exit practice", "免费出场练习")}</h3><b>${t("虛擬", "Virtual", "虚拟")} · ${side(z)} × 100</b>
+ <p>${t("一次選擇。只用封批後剩餘造市額度，不動錢包、不排名。", "One choice. Unused maker depth after batch only. No funds or score.", "一次选择。只用封批后剩余造市额度，不动钱包、不排名。")}</p>
+ ${
+   x
+     ? x.pending
+       ? label("live") + countdown(m, x)
+       : row(
+           x.reason === "hold"
+             ? t("持有", "Hold")
+             : t("已售 / 保留", "Sold / held"),
+           x.reason === "hold" ? "100" : x.q * 10 + " / " + (100 - x.q * 10),
+         ) +
+         (x.time != null
+           ? "<small>UTC " +
+             clock(x.time) +
+             " · #" +
+             x.round +
+             " · " +
+             px(x.limit) +
+             "</small>"
+           : "") +
+         (x.q
+           ? row(
+               t("虛擬收入", "Virtual proceeds", "虚拟收入"),
+               t("實收", "Net", "实收") + " " + money(x.net) + " U",
+             ) + compareExit(m, x)
+           : x.reason === "hold"
+             ? ""
+             : x.reason === "expired"
+               ? t(
+                   "限價或剩餘深度不足",
+                   "Limit or insufficient depth",
+                   "限价或剩余深度不足",
+                 )
+               : label(x.reason)) +
+         (m.result != null
+           ? row(
+               t("保留部分分配", "Held payout"),
+               money(
+                 (10 - x.q) *
+                   (m.result === 2 ? 500 : m.result === z ? 1000 : 0),
+               ) + " U",
+             )
+           : "")
+     : `<label>${t("最低賣價", "Minimum sale price", "最低卖价")}<input id="sim${j}" type="number" min=".001" max=".999" step=".001" value="${px((z ? 1000 - price(m) : price(m)) - 30)}"></label><div class="flex">${btn("drill:" + j + ":0", t("下批試賣", "Try selling", "下批试卖"), "green")}${btn("drill:" + j + ":1", t("持有", "Hold"))}</div>`
+ }</div>`;
+}
+function countdown(m, x) {
+  return s.auto
+    ? ' <b data-due="' + (x?.due || m.due || 0) + '">…</b>'
+    : t(" · 手動下一批", " · Manual batch", " · 手动下一批");
+}
+function estimate(n, p) {
+  const [q, c] = acc().positions[i][d],
+    cost = q ? Math.round((c * n) / q) : 0;
+  return (
+    row(
+      t("預估實收 / 成本", "Est. net / cost", "预计实收 / 成本"),
+      money(n * p) + " / " + money(cost) + " U",
+    ) +
+    row(
+      t("預估已實現損益", "Est. realized P&L", "预计已实现损益"),
+      money(n * p - cost) + " U",
+    ) +
+    row(
+      t(
+        "預估剩餘份數 / 成本",
+        "Remaining shares / cost",
+        "预计剩余份数 / 成本",
+      ),
+      10 * (q - n) + " / " + money(c - cost) + " U",
+    ) +
+    row(
+      t(
+        "餘倉勝 / 敗 / 無效",
+        "Remaining win / loss / void",
+        "余仓胜 / 负 / 无效",
+      ),
+      [1000, 0, 500].map((v) => money(v * (q - n))).join(" / "),
+    ) +
+    (!n
+      ? '<p class="hint">' +
+        t(
+          "目前造市額度或限價無法成交，仍可等玩家接手。",
+          "No maker fill at this limit. Another player may match.",
+          "当前造市额度或限价无法成交，仍可等玩家接手。",
+        ) +
+        "</p>"
+      : "")
+  );
+}
 function trade() {
   const m = market();
   return `<div class="quick row"><strong>${phase(m)} M${i + 1}</strong><a class="link primary" href="#ticket">${t("前往交易單", "Order ticket", "前往交易单")} ↓</a></div><div class="split"><div><section><div class="row">${phase(m)}<small>M${i + 1}　·　UTC ${clock(m.deadline)}</small></div><h1 style="margin-top:16px">${title(i)}</h1>${stats(
@@ -280,14 +556,28 @@ function trade() {
       ),
     )
     .join("")}</section>
-<section><h3>${t("造市深度 · 是", "Maker depth · Yes", "造市深度 · 是")}</h3><small>${t("累計份數 · 買入價 / 賣出價，批內委託保密", "Cumulative shares · Buy / Sell. Batch orders are private.", "累计份数 · 买入价 / 卖出价，批内委托保密")}</small>${depth(m)}</section></div><div><section id="ticket"><div class="row"><h2>${t("交易單", "Order ticket", "交易单")}</h2>${tag("3s · " + name(user))}</div>${m.phase !== "open" ? '<p class="hint">' + label(m.phase) + " · " + label(m.reason) + "</p>" : ticket(m)}${btn("play", t("免費預測 →", "Free picks →", "免费预测 →"))}</section>${decision(m)}</div></div>${orders(i)}`;
+<section><h3>${t("造市深度 · 是", "Maker depth · Yes", "造市深度 · 是")}</h3><small>${t("累計份數 · 買入價 / 賣出價，批內委託保密", "Cumulative shares · Buy / Sell. Batch orders are private.", "累计份数 · 买入价 / 卖出价，批内委托保密")}</small>${depth(m)}</section>${positionPanel(m)}</div><div><section id="ticket"><div class="row"><h2>${t("交易單", "Order ticket", "交易单")}</h2>${tag("3s · " + name(user))}</div>${m.phase !== "open" ? '<p class="hint">' + label(m.phase) + " · " + label(m.reason) + "</p>" : ticket(m)}${btn("play", t("免費預測 →", "Free picks →", "免费预测 →"))}</section>${decision(m)}</div></div>${orders(i)}${review(i)}`;
 }
 function ticket(m) {
   return `<div class="flex fill">${[t("買入", "Buy", "买入"), t("賣出", "Sell", "卖出")].map((x, j) => btn("sell:" + j, x, +sell === j ? "on" : "")).join("")}</div><div class="flex fill">${[0, 1].map((j) => btn("side:" + j, side(j), d === j ? (j ? "red" : "green") : "")).join("")}</div>
 <small>${sell ? t("可售", "Available shares") + " " + sellable(s, user, i, d) * 10 : t("可用", "Available") + " " + money(free(s, user)) + " U"}</small>
-<div class="flex fill"><label>${t("份數 · 10 的倍數", "Shares · ×10", "份数 · 10 的倍数")}<input id="qty" type="number" step="10" min="10" max="1000" value="10"></label><label>${t("每份限價", "Limit / share", "每份限价")}<input id="limit" type="number" min="0.001" max="0.999" step="0.001" value="${px((d ? 1000 - price(m) : price(m)) + (sell ? -30 : 30))}"></label></div>
-<div class="flex">${[10, 50, 100].map((n) => btn("qty:" + n, "× " + n)).join("")}</div><p></p>
-<label><input id="keep" type="checkbox"> ${t("未成交續掛 5 分鐘", "Keep remainder for 5 min", "未成交续挂 5 分钟")}</label><div id="quote"></div><small>${t("10–1,000 份，每題限一筆待成交委託。", "10–1,000 shares. One working order per market.", "10–1,000 份，每题限一个未完成委托。")}</small><div class="flex fill">${btn(
+<div class="flex fill"><label>${t("份數 · 10 的倍數", "Shares · ×10", "份数 · 10 的倍数")}<input id="qty" type="number" step="10" min="10" max="1000" value="10"></label><label>${sell ? t("每份最低賣價", "Min gross / share", "每份最低卖价") : t("每份限價", "Limit / share", "每份限价")}<input id="limit" type="number" min="0.001" max="0.999" step="0.001" value="${px((d ? 1000 - price(m) : price(m)) + (sell ? -30 : 30))}"></label></div>
+<div class="flex">${
+    sell
+      ? [25, 50, 75, 100]
+          .map((v) => {
+            const q = Math.floor((sellable(s, user, i, d) * v) / 100);
+            return btn(
+              "qty:" + 10 * q,
+              v === 100 ? t("全部", "All") : v + "%",
+              "",
+              !q || q > 100,
+            );
+          })
+          .join("")
+      : [10, 50, 100].map((n) => btn("qty:" + n, "× " + n)).join("")
+  }</div><p></p>
+<label><input id="keep" type="checkbox"> ${t("未成交續掛 5 分鐘", "Keep remainder for 5 min", "未成交续挂 5 分钟")}</label><div id="quote"></div>${sell ? btn("alert", t("依限價提醒我 · 不送單", "Alert at limit · no trade", "按限价提醒我 · 不下单")) : ""}<small>${t("10–1,000 份，每題限一筆待成交委託。", "10–1,000 shares. One working order per market.", "10–1,000 份，每题限一个未完成委托。")}</small><div class="flex fill">${btn(
     "preview",
     t("確認明細", "Review order", "确认明细"),
     "primary",
@@ -344,7 +634,7 @@ function quote() {
     ) +
     row(
       sell
-        ? t("全成最低收入", "Minimum if complete", "全成最低收入")
+        ? t("全成最低毛額", "Minimum gross if filled", "全成最低毛额")
         : t("最高保留", "Max hold"),
       money(left * limit) + " U",
     ) +
@@ -352,6 +642,7 @@ function quote() {
       t("僅造市預估", "Maker estimate", "仅造市估算"),
       n ? n * 10 + " × " + px(p) + " = " + money(n * p) : "—",
     ) +
+    (sell && !invalid ? estimate(n, p) : "") +
     (!sell && n
       ? row(
           t("次批試賣", "Next batch exit", "下批试卖"),
@@ -399,6 +690,17 @@ function orders(j) {
             px(o.limit) +
             "<br><small>" +
             label(o.state) +
+            (o.reason ? " · " + label(o.reason) : "") +
+            (o.left
+              ? " · " +
+                (o.state === "live"
+                  ? o.sell
+                    ? t("掛賣鎖定", "Locked", "挂卖锁定")
+                    : t("待買", "Working", "待买")
+                  : t("未成已釋放", "Unfilled, released", "未成已释放")) +
+                " " +
+                10 * o.left
+              : "") +
             " · " +
             (o.size - o.left) * 10 +
             "/" +
@@ -411,7 +713,9 @@ function orders(j) {
           money(-o.spent) +
             " U " +
             (o.state === "live"
-              ? btn("cancel:" + o.id, t("撤單", "Cancel", "撤单"))
+              ? countdown(s.markets[o.i]) +
+                btn("edit:" + o.id, t("改價", "Reprice", "改价")) +
+                btn("cancel:" + o.id, t("撤單", "Cancel", "撤单"))
               : ""),
         ),
       )
@@ -452,6 +756,10 @@ function portfolio() {
                     t("可售", "Available shares") +
                     " " +
                     sellable(s, user, j, z) * 10 +
+                    " · " +
+                    t("掛賣鎖定", "On sale", "挂卖锁定") +
+                    " " +
+                    (q - sellable(s, user, j, z)) * 10 +
                     "</small>",
                   btn(
                     "exit:" + j + ":" + z,
@@ -465,6 +773,7 @@ function portfolio() {
       .join("") || empty()) +
     "</section>" +
     orders() +
+    s.markets.map((m) => review(m.id)).join("") +
     "<section><h3>" +
     t("帳變紀錄", "Wallet activity", "账变记录") +
     "</h3>" +
@@ -532,7 +841,7 @@ function play() {
           them += points(r, m.result);
         }
       }
-      return `<article><div class="row">${phase(m)}${tag("0" + (j + 1))}</div><h3 style="margin-top:14px">${title(j)}</h3>${q != null ? row(label("pick"), q + "%") + row(t("開盤共識", "Opening reference", "开盘共识"), pct(m.base)) + (valid ? row(t("我 / 市場得分", "Me / market", "我 / 市场得分"), points(q, m.result) + " / " + points(m.base / 10, m.result)) : m.result === 2 ? side(2) : "") + (r != null ? row(name(other), r + "%") : "") : m.phase === "open" && s.missions ? `<label>${t("你認為「是」的機率", "Your probability of Yes", "你认为“是”的概率")} <b id="v${j}">50%</b><input type="range" id="q${j}" min="0" max="100" value="50"></label><div class="row"><small>0% · ${side(1)}</small><small>${side(0)} · 100%</small></div><p></p>${btn("pick:" + j, t("鎖定答案", "Lock answer", "锁定答案"), "green")}` : t("未開放", "Unavailable", "未开放")}<hr>${btn("trade:" + j, t("市場詳情", "Details", "市场详情"))}</article>`;
+      return `<article><div class="row">${phase(m)}${tag("0" + (j + 1))}</div><h3 style="margin-top:14px">${title(j)}</h3>${q != null ? row(label("pick"), q + "%") + row(t("開盤共識", "Opening reference", "开盘共识"), pct(m.base)) + (valid ? row(t("我 / 市場得分", "Me / market", "我 / 市场得分"), points(q, m.result) + " / " + points(m.base / 10, m.result)) : m.result === 2 ? side(2) : "") + (r != null ? row(name(other), r + "%") : "") : m.phase === "open" && s.missions ? `<label>${t("你認為「是」的機率", "Your probability of Yes", "你认为“是”的概率")} <b id="v${j}">50%</b><input type="range" id="q${j}" min="0" max="100" value="50"></label><div class="row"><small>0% · ${side(1)}</small><small>${side(0)} · 100%</small></div><p></p>${btn("pick:" + j, t("鎖定答案", "Lock answer", "锁定答案"), "green")}` : t("未開放", "Unavailable", "未开放")}${practice(m)}<hr>${btn("trade:" + j, t("市場詳情", "Details", "市场详情"))}</article>`;
     })
     .join("");
   return `<section class="hero" ${photo(1)}><div class="eyebrow">DAILY 03 · ${name(user)}</div><h1>${t("三題對決", "Daily duel", "三题对决")}　${Object.keys(acc().picks).length} / 3</h1><p>${t("免費，每題只能回答一次。換帳號與朋友對決，兩人都鎖答才揭曉彼此的選擇。", "Free. Lock once per question. Switch players to compare after both answer.", "免费，每题只能回答一次。切换账号与朋友对决，双方锁定后公布选择。")}</p>${btn("switch", t("換成", "Switch to", "切换为") + " " + name(other))}</section><div class="grid">${cards}</div><section><h2>${t("雙人賽", "Duel", "双人赛")} · ${count} / 3</h2>${stats(
@@ -879,6 +1188,7 @@ function render() {
   current.searchParams.set("site", site);
   current.searchParams.set("user", user);
   current.searchParams.set("lang", ["zh-TW", "en", "zh-CN"][lang]);
+  current.searchParams.delete("practice");
   if (ops || page === "trade") current.searchParams.set("m", i);
   else current.searchParams.delete("m");
   if (current.href !== location.href) history.replaceState(null, "", current);
@@ -973,6 +1283,85 @@ document.addEventListener("click", (e) => {
     dialog.close();
     return;
   }
+  if (cmd === "alert" || cmd === "drill") {
+    const sim = cmd === "drill",
+      field = sim ? $("#sim" + n) : $("#limit"),
+      hold = !!Number(z);
+    if (!hold && (!field.value || !field.validity.valid))
+      return toast(label("INVALID"));
+    if (sim) i = n;
+    return update(sim ? "practice" : "alert", {
+      limit: hold ? 1 : Math.round(+field.value * 1000),
+      hold,
+      d: sim ? Number(acc().picks[i] < 50) : d,
+    });
+  }
+  if (cmd === "pairReview") {
+    const field = $("#pairs");
+    if (!field.value || !field.validity.valid) return toast(label("INVALID"));
+    preview = { q: +field.value / 10, epoch: market().epoch };
+    const cost = acc().positions[i].reduce(
+      (sum, [qty, c]) => sum + Math.round((c * preview.q) / qty),
+      0,
+    );
+    return confirmBox(
+      "<h3>" +
+        label("merge") +
+        "</h3>" +
+        row(
+          "−" +
+            field.value +
+            " " +
+            side(0) +
+            " / −" +
+            field.value +
+            " " +
+            side(1),
+          "+" + field.value + " U",
+        ) +
+        row(
+          t("成本 / 損益", "Cost / P&L", "成本 / 损益"),
+          money(cost) + " / " + money(preview.q * 1000 - cost) + " U",
+        ),
+      "merge",
+    );
+  }
+  if (cmd === "merge") return update("merge", preview);
+  if (cmd === "edit") {
+    const o = s.orders.find((x) => x.id === n);
+    preview = { id: n, left: o.left, epoch: o.epoch, i: o.i };
+    return confirmBox(
+      "<h3>" +
+        title(o.i) +
+        " · " +
+        side(o.d) +
+        " × " +
+        10 * o.left +
+        "</h3><label>" +
+        (o.sell
+          ? t("最低賣價", "Minimum sale", "最低卖价")
+          : t("最高買價", "Max buy", "最高买价")) +
+        '<input id="reprice" type="number" min=".001" max=".999" step=".001" value="' +
+        px(o.limit) +
+        '"></label><p>' +
+        t(
+          "只改未成部分，原到期時間不變。",
+          "Unfilled shares only. Original expiry applies.",
+          "只改未成部分，原到期时间不变。",
+        ) +
+        "</p>",
+      "replace",
+    );
+  }
+  if (cmd === "replace") {
+    const field = $("#reprice");
+    if (!field.value || !field.validity.valid) return toast(label("INVALID"));
+    return update(
+      cmd,
+      { ...preview, limit: Math.round(+field.value * 1000) },
+      preview.i,
+    );
+  }
   if (cmd === "preview") {
     const [o, txt] = quote();
     if (!o) return toast($("#quote .warn")?.textContent || label("INVALID"));
@@ -1053,8 +1442,13 @@ window.addEventListener("pageshow", (e) => {
   }
 });
 setInterval(() => {
-  const ready = s.markets.find(
-    (m) => m.due && Date.now() >= m.due && active(s, m.id).length,
+  for (const el of document.querySelectorAll("[data-due]"))
+    el.textContent =
+      Math.max(0, Math.ceil((+el.dataset.due - Date.now()) / 1000)) + "s";
+  const ready = s.markets.find((m) =>
+    active(s, m.id).length
+      ? m.due && Date.now() >= m.due
+      : pendingDrills(s, m.id).some((x) => Date.now() >= x.due),
   );
   if (s.auto && ready && !busy) update("batch", null, ready.id, true);
 }, 250);

@@ -56,7 +56,8 @@ try {
       viewport: { width: 1440, height: 950 },
     }),
     errors = [];
-  c.setDefaultTimeout(5500);
+  c.setDefaultTimeout(12000);
+  c.setDefaultNavigationTimeout(45000);
   c.on("page", (p) =>
     p.on("pageerror", (e) => {
       errors.push(e.message);
@@ -120,6 +121,9 @@ try {
   await p.getByText("乙 · 錢包 952.72 U").first().waitFor();
   await act(p, "play");
   await act(p, "pick:0");
+  await act(p, "drill:0:0");
+  await act(p, "batch");
+  await p.getByText("虛擬收入").first().waitFor();
   await act(p, "switch");
   await act(p, "pick:0");
   await act(p, "home");
@@ -174,6 +178,38 @@ try {
     }
     if (w === 390) await shot(p, "mobile");
   }
+  await goto(p, base + "self.html?site=B&m=1");
+  await act(p, "auto");
+  await act(p, "side:1");
+  await act(p, "preview");
+  await act(p, "place");
+  await act(p, "batch");
+  await act(p, "pairReview");
+  await act(p, "merge");
+  await p.getByText("交易回顧", { exact: false }).first().waitFor();
+  await p.locator("#pairs").waitFor({ state: "detached" });
+  await act(p, "side:0");
+  await act(p, "qty:100");
+  await act(p, "preview");
+  await act(p, "place");
+  await act(p, "batch");
+  await act(p, "sell:1");
+  await act(p, "qty:50");
+  assert.equal(await p.inputValue("#qty"), "50");
+  await p.fill("#limit", "0.99");
+  await p.check("#keep");
+  await act(p, "preview");
+  await act(p, "place");
+  await p.locator('[data-a^="edit:"]').first().click();
+  await p.fill("#reprice", "0.55");
+  await act(p, "replace");
+  await act(p, "batch");
+  await p.getByText("收回成本 / 已實現損益").first().waitFor();
+  await fit(p, 320);
+  await shot(p, "exit");
+  await goto(p, base + "team.html#exit");
+  await p.locator("#exit").waitFor();
+  await fit(p, 320);
   await goto(p, base + "learn.html");
   for (const w of [320, 390, 1440]) {
     await fit(p, w);

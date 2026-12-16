@@ -366,7 +366,7 @@
         </div>
         <nav class="toc" aria-label="本頁章節">
           <a href="#basic">份額</a><a href="#try">試買</a
-          ><a href="#match">撮合與造市</a><a href="#risk">風險</a
+          ><a href="#match">撮合與造市</a><a href="#exit">提前賣出</a><a href="#risk">風險</a
           ><a href="#free">免費預測</a><a href="#tour">走一輪</a
           ><a href="#next">延伸構想</a>
         </nav>
@@ -754,6 +754,34 @@
         </table>
       </section>
 
+<section id="exit" style="background:#0a1a3f;color:#fff;padding:20px 16px;border-radius:14px;font-family:system-ui,'Noto Sans TC',sans-serif;line-height:1.6;max-width:640px;margin:0 auto;box-sizing:border-box">
+<h2 style="color:white;margin:0 0 10px;font-size:1.35em;border-left:6px solid #ffb020;padding-left:10px">提前賣出怎麼算</h2>
+<p style="margin:0 0 14px">自動模式每3秒封一批，10份為一手。賣單可能全部成交、部分成交或落空，沒賣出的份數會照常保留。掛賣會鎖定份額。想改賣價可按「改價」，想合併鎖定的份額請先撤單。</p>
+<p>在「持倉」選「查看 / 賣出」，按比例或填整手份數，設定每份最低賣價。比例向下取整手。確認後，以該批成交價為準。預設撤回未成部分，也能續掛五分鐘。提醒只看本站成交價，不會代你下單。</p>
+<p style="margin:0 0 6px;font-weight:700">假設持有100份「是」，成本52.5</p>
+<div style="display:flex;width:100%;border-radius:8px;overflow:hidden;font-size:.9em;font-weight:700">
+<div style="width:40%;background:#ffb020;color:#0a1a3f;padding:10px 6px">40份賣出<br>@0.55＝22</div>
+<div style="width:60%;background:#3fd0ff;color:#0a1a3f;padding:10px 6px">60份保留<br>成本31.5</div>
+</div>
+<p style="margin:6px 0 14px;font-size:.95em">已實現損益為 22 − 21 ＝ <b style="color:#7dffa8">+1</b></p>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:.9em;text-align:left">
+<tr style="background:#16306b"><th style="padding:8px">結果</th><th style="padding:8px">賣40留60</th><th style="padding:8px">全部持有</th></tr>
+<tr style="border-top:1px solid #3a5291"><td style="padding:8px">是勝</td><td style="padding:8px">82，<b style="color:#7dffa8">+29.5</b></td><td style="padding:8px">100，<b style="color:#7dffa8">+47.5</b></td></tr>
+<tr style="border-top:1px solid #3a5291"><td style="padding:8px">否勝</td><td style="padding:8px">22，<b style="color:#ff9b9b">−30.5</b></td><td style="padding:8px">0，<b style="color:#ff9b9b">−52.5</b></td></tr>
+<tr style="border-top:1px solid #3a5291"><td style="padding:8px">無效（每份0.5）</td><td style="padding:8px">52，<b style="color:#ff9b9b">−0.5</b></td><td style="padding:8px">50，<b style="color:#ff9b9b">−2.5</b></td></tr>
+</table>
+</div>
+<p style="margin:8px 0 16px;font-size:.95em">表中先列總收入，再列扣掉成本後的損益。只比賣出的 40 份，提前收到 22 U。若持有到「是」勝可收 40 U，差 18 U。這筆賣出本身賺了 1 U。</p>
+<div style="background:#16306b;border-left:6px solid #3fd0ff;padding:10px 12px;border-radius:8px;margin-bottom:14px">
+<b>完整組合併</b><br>持有30份「是」和20份「否」，可手動合併2手，也就是20組，換回20U，不收手續費，剩下10份「是」。
+</div>
+<div style="background:#16306b;border-left:6px solid #7dffa8;padding:10px 12px;border-radius:8px;margin-bottom:14px">
+<b>免費練習</b><br>鎖定答案後，你會拿到虛擬的100份「是」或「否」。可以選擇持有，或在下一批模擬賣出一次。價格依公開造市曲線計算，會先扣除當批已用的額度，不參考任何玩家的未公開掛單。沒成交就保留。終局時，用相同份數對照兩種結果。練習不影響真實餘額。
+</div>
+<p style="margin:0 0 14px;font-size:.9em">本示範零費。練習選「是」的機率達 50% 就持有虛擬「是」，低於 50% 則持有「否」。練習不計排名。</p>
+<a href="self.html?practice" style="display:block;text-align:center;background:#ffb020;color:#0a1a3f;font-weight:700;padding:12px;border-radius:10px;text-decoration:none">開始練習</a>
+</section>
       <section id="risk">
         <h2>行情異常時，先停下來</h2>
         <p>外部價格突然跳動或更新延遲時，該盤全面暫停。</p>

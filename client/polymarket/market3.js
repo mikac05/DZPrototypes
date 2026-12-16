@@ -163,7 +163,13 @@ export function clear(m, orders) {
     const volume = b + a;
     if (
       volume > best.volume ||
-      (volume === best.volume && Math.abs(k) < Math.abs(best.k))
+      (volume === best.volume &&
+        (Math.abs(k) < Math.abs(best.k) ||
+          (volume &&
+            Math.abs(k) === Math.abs(best.k) &&
+            (Math.abs(p - mark) < Math.abs(best.p - mark) ||
+              (Math.abs(p - mark) === Math.abs(best.p - mark) &&
+                (m.round % 2 ? p > best.p : p < best.p))))))
     )
       best = { k, p, b, a, volume };
   }
@@ -204,6 +210,10 @@ function record(s, i, kind, data = {}) {
   s.log.unshift({ seq: ++s.seq, i, kind, time: s.now, ...data });
 }
 function changePhase(s, m, phase, reason) {
+  for (const acc of Object.values(s.accounts)) {
+    const drill = acc.drills?.[m.id];
+    if (drill?.pending) Object.assign(drill, { pending: false, reason: phase });
+  }
   m.phase = phase;
   m.reason = reason;
   m.epoch++;
@@ -211,6 +221,7 @@ function changePhase(s, m, phase, reason) {
   delete m.resume;
   for (const o of active(s, m.id)) {
     o.state = "cancel";
+    o.reason = reason;
     record(s, m.id, "cancel", {
       u: o.u,
       id: o.id,
@@ -251,7 +262,7 @@ export function submit(s, i, u, o) {
     expiry: s.now + 300,
   });
   record(s, i, "live", { u, id, hold: o.sell ? 0 : o.limit * o.left });
-  if (active(s, i).length === 1) m.due = Date.now() + 3000;
+  if (active(s, i).length === 1 && !m.due) m.due = Date.now() + 3000;
 }
 export function batch(s, i) {
   const m = s.markets[i],
@@ -281,7 +292,17 @@ export function batch(s, i) {
       m.r += value;
       o.left -= q;
       o.spent += value;
-      o.fills.push({ round: m.round, q, unit });
+      o.fills.push({ round: m.round, q, unit, cost, time: s.now });
+      if (o.sell)
+        (a.exits ??= []).unshift({
+          i,
+          d: o.d,
+          q,
+          cost,
+          net: -value,
+          round: m.round,
+          id: o.id,
+        });
       record(s, i, "fill", {
         u: o.u,
         id: o.id,
@@ -291,6 +312,11 @@ export function batch(s, i) {
         balance: a.cash,
       });
     }
+    o.reason = !o.left
+      ? null
+      : volume && (bid(o) ? lim(o) < p : lim(o) > p)
+        ? "missLimit"
+        : "thin";
     if (!o.left) o.state = "filled";
     else if (!o.keep || o.expiry <= s.now) {
       o.state = "expired";
@@ -302,6 +328,12 @@ export function batch(s, i) {
     }
   }
   if (volume) m.history.push({ p, k, volume, round: m.round, time: s.now });
+  if (volume)
+    for (const acc of Object.values(s.accounts)) {
+      const alert = acc.alerts?.[i];
+      if (alert && !alert.hit && (alert.d ? 1000 - p : p) >= alert.limit)
+        alert.hit = m.round;
+    }
   m.due = Date.now() + 3000;
   if (!active(s, i).length) delete m.due;
   m.alarms =
@@ -330,6 +362,25 @@ export function tick(s, seconds) {
       }
   }
 }
+// Shadow exits consume no inventory and never examine unsealed orders.
+export function pendingDrills(s, i) {
+  return Object.values(s.accounts)
+    .map((a) => a.drills?.[i])
+    .filter((x) => x?.pending);
+}
+function finishPractice(s, m, used, reopening) {
+  for (const x of pendingDrills(s, m.id)) {
+    const r = clear({ ...m, cap: Math.max(0, m.cap - used), reopening }, [
+      { id: 0, u: "demo", sell: true, d: x.d, left: 10, limit: x.limit },
+    ]);
+    x.pending = false;
+    x.time = s.now;
+    x.round = m.round;
+    x.q = Math.abs(r.p - m.ref) > 80 ? 0 : r.volume;
+    x.net = x.q * (x.d ? 1000 - r.p : r.p);
+    x.reason = x.q ? "fill" : "expired";
+  }
+}
 export function action(s, i, u, cmd, v) {
   const m = s.markets[i],
     a = s.accounts[u];
@@ -337,6 +388,86 @@ export function action(s, i, u, cmd, v) {
     case "place":
       submit(s, i, u, v);
       break;
+    case "merge": {
+      check(
+        m.phase === "open" && s.now < m.deadline && m.epoch === v.epoch,
+        "STALE",
+      );
+      const q = v.q;
+      check(
+        Number.isSafeInteger(q) &&
+          q > 0 &&
+          [0, 1].every((d) => sellable(s, u, i, d) >= q),
+        "SHARES",
+      );
+      const now = Date.now();
+      check(now >= (a.mergeAfter?.[i] ?? 0), "COOL");
+      (a.mergeAfter ??= {})[i] = now + 3000;
+      let cost = 0;
+      for (const pos of a.positions[i]) {
+        const part = Math.round((pos[1] * q) / pos[0]);
+        cost += part;
+        pos[1] -= part;
+        pos[0] -= q;
+      }
+      const delta = q * 1000;
+      a.cash += delta;
+      a.realized += delta - cost;
+      m.r -= delta;
+      record(s, i, cmd, { u, q, cost, delta, balance: a.cash });
+      break;
+    }
+    case "replace": {
+      const old = active(s, i).find((o) => o.id === v.id && o.u === u);
+      check(
+        old &&
+          old.left === v.left &&
+          old.epoch === v.epoch &&
+          old.expiry > s.now,
+        "STALE",
+      );
+      const draft = structuredClone(s);
+      action(draft, i, u, "cancel", old.id);
+      submit(draft, i, u, {
+        left: old.left,
+        d: old.d,
+        sell: old.sell,
+        keep: old.keep,
+        epoch: v.epoch,
+        limit: v.limit,
+      });
+      draft.orders[0].expiry = old.expiry;
+      draft.markets[i].due = m.due;
+      draft.orders[0].replaces = old.id;
+      Object.assign(s, draft);
+      break;
+    }
+    case "alert":
+    case "practice": {
+      check(
+        m.phase === "open" &&
+          s.now < m.deadline &&
+          [0, 1].includes(v.d) &&
+          Number.isInteger(v.limit) &&
+          v.limit > 0 &&
+          v.limit < 1000,
+      );
+      if (cmd === "alert") (a.alerts ??= {})[i] = { d: v.d, limit: v.limit };
+      else {
+        check(s.missions && a.picks[i] != null && !a.drills?.[i], "DUP");
+        check(v.d === Number(a.picks[i] < 50));
+        (a.drills ??= {})[i] = {
+          d: v.d,
+          limit: v.limit,
+          pending: !v.hold,
+          reason: v.hold ? "hold" : "live",
+          q: 0,
+          net: 0,
+          due: Date.now() + 3000,
+        };
+      }
+      break;
+    }
     case "crowd":
       submit(s, i, "crowd", {
         left: 100,
@@ -347,14 +478,22 @@ export function action(s, i, u, cmd, v) {
         epoch: m.epoch,
       });
       break;
-    case "batch":
-      tick(s, 3);
+    case "batch": {
+      const real = active(s, i).length,
+        before = m.x,
+        reopening = m.reopening;
+      if (real || !pendingDrills(s, i).length) tick(s, 3);
       if (active(s, i).length) batch(s, i);
+      if (m.phase === "open")
+        finishPractice(s, m, Math.abs(m.x - before), reopening);
       break;
+    }
     case "cancel": {
       const o = active(s, i).find((o) => o.u === u && o.id === v);
       check(o, "STALE");
       o.state = "cancel";
+      delete o.reason;
+      if (!active(s, i).length) delete m.due;
       record(s, i, cmd, { id: v, u, release: o.sell ? 0 : o.left * o.limit });
       break;
     }
@@ -362,7 +501,7 @@ export function action(s, i, u, cmd, v) {
       check(
         s.missions &&
           m.phase === "open" &&
-          !a.picks[i] &&
+          a.picks[i] == null &&
           Number.isInteger(v) &&
           v >= 0 &&
           v <= 100,
@@ -436,7 +575,12 @@ export function action(s, i, u, cmd, v) {
         acc.cash += amount;
         m.r -= amount;
         if (pos[0][0] + pos[1][0])
-          record(s, i, "payout", { u: user, delta: amount, balance: acc.cash });
+          record(s, i, "payout", {
+            u: user,
+            delta: amount,
+            balance: acc.cash,
+            shares: pos.map(([q]) => q * 10),
+          });
         acc.positions[i] = [
           [0, 0],
           [0, 0],

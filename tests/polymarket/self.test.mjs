@@ -161,3 +161,92 @@ test("Cutoff releases remaining orders and preserves other markets", () => {
   assert.equal(totals(s, 0).worst, 0);
   audit(s);
 });
+test("Resale, partial remainder repricing, alert and settlement review", () => {
+  const s = initial(),
+    a = s.accounts.alpha;
+  place(s, order());
+  run(s, "batch");
+  action(s, 0, "alpha", "alert", { d: 0, limit: 550 });
+  place(s, order(10, 0, 550, true, true));
+  place(s, order(4), "beta");
+  run(s, "batch");
+  assert.equal(a.alerts[0].hit, 2);
+  assert.deepEqual(a.positions[0][0], [6, 3150]);
+  assert.equal(a.exits[0].net, 2200);
+  assert.equal(a.exits[0].cost, 2100);
+  const o = active(s, 0)[0],
+    change = { id: o.id, left: 6, limit: 500, epoch: 1 };
+  const edit = (v) => action(s, 0, "alpha", "replace", v);
+  assert.throws(() => edit({ ...change, left: 10 }), /STALE/);
+  assert.throws(() => edit({ ...change, limit: 0 }));
+  assert.equal(active(s, 0)[0].limit, 550);
+  edit(change);
+  assert.equal(active(s, 0)[0].expiry, o.expiry);
+  assert.throws(() => edit(change), /STALE/);
+  run(s, "close");
+  run(s, "propose", 2);
+  run(s, "approve");
+  run(s, "advance", 86400);
+  run(s, "settle");
+  assert.equal(s.accounts.alpha.cash, 99950);
+  assert.equal(s.accounts.alpha.exits[0].net - 500 * 4, 200);
+});
+test("Merge conserves maker exposure; locked shares and stale attempts rejected", () => {
+  const s = initial();
+  place(s, order());
+  run(s, "batch");
+  place(s, order(4, 1));
+  run(s, "batch");
+  const before = totals(s, 0),
+    m = s.markets[0],
+    inv = m.x;
+  const merge = (q) => action(s, 0, "alpha", "merge", { q, epoch: 1 });
+  place(s, order(2, 1, 900, true, true));
+  assert.throws(() => merge(4), /SHARES/);
+  assert.throws(() => merge(0.1));
+  merge(1);
+  assert.throws(() => merge(1), /COOL/);
+  assert.equal(m.x, inv);
+  assert.equal(totals(s, 0).worst, before.worst);
+  assert.deepEqual(s.accounts.alpha.positions[0], [
+    [9, 4725],
+    [3, 1458],
+  ]);
+  run(s, "halt");
+  assert.throws(() => merge(1), /STALE/);
+});
+test("Practice only uses remaining depth; never debits, moves time or mutates history alone", () => {
+  for (const [used, limit, expected] of [
+    [0, 1, 10],
+    [4, 1, 6],
+    [10, 1, 0],
+    [0, 999, 0],
+  ]) {
+    const s = initial();
+    run(s, "pick", 0);
+    assert.throws(() => run(s, "pick", 20));
+    if (used) place(s, order(used));
+    const control = structuredClone(s);
+    run(s, "practice", { limit, d: 1 });
+    assert.throws(() => run(s, "practice", { limit, d: 1 }));
+    run(s, "batch");
+    if (used) run(control, "batch");
+    assert.equal(s.accounts.beta.drills[0].q, expected);
+    assert.equal(s.accounts.beta.cash, 100000);
+    assert.equal(s.now, control.now);
+    assert.deepEqual(s.markets, control.markets);
+    assert.deepEqual(s.log, control.log);
+  }
+});
+test("Hold and interrupted rehearsal retain all virtual shares", () => {
+  for (const hold of [true, false]) {
+    const s = initial();
+    run(s, "pick", 80);
+    run(s, "practice", { d: 0, limit: 1, hold });
+    run(s, "halt");
+    const x = s.accounts.beta.drills[0];
+    assert.equal(x.pending, false);
+    assert.equal(x.q, 0);
+    assert.equal(x.reason, hold ? "hold" : "halt");
+  }
+});
