@@ -62,13 +62,13 @@ export const initial = () => ({
     x: 0,
     r: 0,
     history: [],
-    alarms: 0,
+    reduce: false,
     round: 0,
     cap: 10,
     epoch: 1,
   })),
 });
-export const key = (site) => "ngss3.pm.self.v3." + site;
+export const key = (site) => "ngss3.pm.self.v3.lmsr." + site;
 export const load = (site) =>
   JSON.parse(localStorage.getItem(key(site)) || "null") || initial();
 export const active = (s, i) =>
@@ -88,8 +88,58 @@ export const sellable = (s, u, i, d) =>
   );
 export const marginal = (m, k = 0) =>
   1000 / (1 + (1000 / m.base - 1) * Math.exp(-(m.x + k) * 0.01));
-export const price = (m, k = 0) =>
-  (k > 0 ? Math.ceil : k < 0 ? Math.floor : Math.round)(marginal(m, k));
+// x and k are lots (10 shares), b = 1,000 shares. Work on the YES axis.
+export function price(m, k = 0) {
+  if (!k) return Math.round(marginal(m));
+  // A symmetric interval around the 50% origin has exact average 0.5.
+  // Avoid a one-tick floating point bias before directional rounding.
+  if (m.base === 500 && 2 * m.x + k === 0) return 500;
+  const avg =
+    Math.log1p((marginal(m) / 1000) * Math.expm1(k / 100)) / (k / 100);
+  return (k > 0 ? Math.ceil : Math.floor)(1000 * avg);
+}
+export const reducing = (m) => m.reduce || Math.abs(m.x) >= 20;
+export function makerQuote(m, k) {
+  if (
+    !k ||
+    m.phase !== "open" ||
+    m.peerOnly ||
+    m.reopening ||
+    Math.abs(k) > m.cap
+  )
+    return null;
+  const x = m.x,
+    next = x + k,
+    p = price(m, k);
+  if (
+    Math.abs(next) > 50 ||
+    p < 1 ||
+    p > 999 ||
+    Math.abs(p - m.ref) > 80 ||
+    Math.abs(price(m) - m.ref) > 80 ||
+    Math.abs(p - price(m)) > 30
+  )
+    return null;
+  const delta = (Math.max(0, next) - Math.max(0, x)) * 1000 - k * p;
+  if (reducing(m)) {
+    if (x * next < 0 || delta >= 0) return null;
+  } else if (Math.abs(next) > 20) return null;
+  return p;
+}
+export function mode(m) {
+  return m.reduce ? 0 : m.cap;
+}
+function applyPolicy(s, m) {
+  const v = m.nextMode;
+  if (v == null) return;
+  const from = mode(m);
+  delete m.nextMode;
+  m.reduce = v === 0;
+  m.cap = v || 10;
+  m.epoch++;
+  for (const o of active(s, m.id)) o.epoch = m.epoch;
+  record(s, m.id, "cap", { from, v, epoch: m.epoch, round: m.round });
+}
 export const bid = (o) => Boolean(o.d) === o.sell;
 const lim = (o) => (o.d ? 1000 - o.limit : o.limit);
 function check(ok, code = "INVALID") {
@@ -136,20 +186,22 @@ export function audit(s) {
   return true;
 }
 export function clear(m, orders) {
-  // Maker candidate prices come only from post-trade inventory.
-  let best = { k: 0, p: price(m), b: 0, a: 0, volume: 0 };
-  // P2P crosses can clear away from the inventory curve. Only limit breakpoints
-  // and the previous local mark are needed, since eligibility is constant between them.
-  const mark = m.history.at(-1)?.p ?? price(m);
-  const candidates = [...new Set([mark, ...orders.map(lim)])]
-    .sort((a, b) => Math.abs(a - mark) - Math.abs(b - mark) || a - b)
+  const mark = price(m);
+  let best = { k: 0, p: mark, b: 0, a: 0, volume: 0 };
+  // Limit breakpoints and clamped center are sufficient for the peer interval.
+  const quoting = !reducing(m) && !!(makerQuote(m, 1) || makerQuote(m, -1));
+  const low = Math.max(1, m.ref - 80, quoting ? mark - 30 : 1);
+  const high = Math.min(999, m.ref + 80, quoting ? mark + 30 : 999);
+  const candidates = [
+    ...new Set([Math.max(low, Math.min(high, mark)), ...orders.map(lim)]),
+  ]
+    .filter((p) => p >= low && p <= high)
     .map((p) => [0, p]);
-  if (!m.reopening && Math.abs(price(m) - m.ref) <= 80)
-    for (let k = -m.cap; k <= m.cap; k++)
-      if (k) candidates.push([k, price(m, k)]);
+  for (let k = -m.cap; k <= m.cap; k++) {
+    const p = makerQuote(m, k);
+    if (p != null) candidates.push([k, p]);
+  }
   for (const [k, p] of candidates) {
-    if (Math.abs(m.x + k) > 50) continue;
-    if (k && Math.abs(p - price(m)) > 30) continue;
     let B = 0,
       A = 0;
     for (const o of orders) {
@@ -214,6 +266,7 @@ function changePhase(s, m, phase, reason) {
     const drill = acc.drills?.[m.id];
     if (drill?.pending) Object.assign(drill, { pending: false, reason: phase });
   }
+  delete m.nextMode;
   m.phase = phase;
   m.reason = reason;
   m.epoch++;
@@ -335,16 +388,7 @@ export function batch(s, i) {
         alert.hit = m.round;
     }
   m.due = Date.now() + 3000;
-  if (!active(s, i).length) delete m.due;
-  m.alarms =
-    Math.abs(k) === 10 && Math.sign(k) === m.lastSign
-      ? m.alarms + 1
-      : Math.abs(k) === 10
-        ? 1
-        : 0;
-  m.lastSign = Math.sign(k);
-  if (m.alarms >= 2 || (k && Math.abs(price(m) - m.ref) > 80))
-    changePhase(s, m, "halt", "risk");
+  if (!active(s, i).length) delete s.markets[i].due;
 }
 export function tick(s, seconds) {
   s.now += seconds;
@@ -380,6 +424,14 @@ function finishPractice(s, m, used, reopening) {
     x.net = x.q * (x.d ? 1000 - r.p : r.p);
     x.reason = x.q ? "fill" : "expired";
   }
+}
+function cancel(s, i, u, v) {
+  const o = active(s, i).find((o) => o.u === u && o.id === v);
+  check(o, "STALE");
+  o.state = "cancel";
+  delete o.reason;
+  if (!active(s, i).length) delete s.markets[i].due;
+  record(s, i, "cancel", { id: v, u, release: o.sell ? 0 : o.left * o.limit });
 }
 export function action(s, i, u, cmd, v) {
   const m = s.markets[i],
@@ -427,7 +479,7 @@ export function action(s, i, u, cmd, v) {
         "STALE",
       );
       const draft = structuredClone(s);
-      action(draft, i, u, "cancel", old.id);
+      cancel(draft, i, u, old.id);
       submit(draft, i, u, {
         left: old.left,
         d: old.d,
@@ -488,15 +540,9 @@ export function action(s, i, u, cmd, v) {
         finishPractice(s, m, Math.abs(m.x - before), reopening);
       break;
     }
-    case "cancel": {
-      const o = active(s, i).find((o) => o.u === u && o.id === v);
-      check(o, "STALE");
-      o.state = "cancel";
-      delete o.reason;
-      if (!active(s, i).length) delete m.due;
-      record(s, i, cmd, { id: v, u, release: o.sell ? 0 : o.left * o.limit });
+    case "cancel":
+      cancel(s, i, u, v);
       break;
-    }
     case "pick":
       check(
         s.missions &&
@@ -514,18 +560,21 @@ export function action(s, i, u, cmd, v) {
     case "jump":
     case "leak":
       check(m.phase === "open");
-      if (cmd === "jump") m.ref += 100;
+      if (cmd === "jump") {
+        m.ref = Math.min(999, m.base + 100);
+        m.peerOnly = true;
+      }
       changePhase(s, m, "halt", cmd);
       break;
     case "health":
       check(m.phase === "halt" && m.reason !== "leak");
-      if (m.reason !== "jump") m.ref = m.base;
+      if (!m.peerOnly) m.ref = m.base;
       m.resume = s.now + 60;
       record(s, i, cmd);
       break;
     case "resume":
       check(m.phase === "halt" && s.now >= m.resume);
-      m.alarms = 0;
+
       m.reopening = true;
       changePhase(s, m, "open", "resume");
       break;
@@ -613,16 +662,22 @@ export function action(s, i, u, cmd, v) {
       record(s, i, cmd);
       break;
     case "cap":
-      check(
-        [1, 5, 10].includes(v) && !active(s, i).length && m.phase === "open",
-      );
-      m.cap = v;
-      m.epoch++;
-      record(s, i, cmd, { v });
+      check([0, 1, 5, 10].includes(v) && m.phase === "open" && !m.peerOnly);
+      m.nextMode = v;
+      if (active(s, i).length)
+        record(s, i, "scheduled", { v, from: mode(m), round: m.round });
       break;
     default:
       throw Error("INVALID");
   }
+  // A real batch keeps its policy through practice settlement. A cancelled or
+  // expired last order releases the queued setting without requiring a trade.
+  for (const market of s.markets)
+    if (
+      market.nextMode != null &&
+      ((cmd === "batch" && market.id === i) || !active(s, market.id).length)
+    )
+      applyPolicy(s, market);
   audit(s);
 }
 export async function save(site, version, mutate) {

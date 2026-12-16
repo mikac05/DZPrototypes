@@ -5,6 +5,9 @@ import {
   key,
   save,
   price,
+  mode,
+  makerQuote,
+  reducing,
   free,
   held,
   sellable,
@@ -120,6 +123,8 @@ const dialog = $("dialog"),
 function label(k) {
   return (
     {
+      cap: "造市設定生效",
+      scheduled: "已排定調整",
       open: t("交易中", "Open"),
       halt: t("暫停", "Paused", "暂停"),
       closed: t("待判定", "Closed"),
@@ -235,7 +240,7 @@ function lobby() {
   const f =
     [s.markets[s.featured], ...s.markets].find((m) => m.phase === "open")?.id ??
     0;
-  return `<section class="hero" ${photo(f)}><div class="eyebrow">0${f + 1} / 03　 ·　${t("本日焦點", "Spotlight", "今日焦点")}</div><h1>${title(f)}</h1><p>${globalLabel()}　${pct(s.markets[f].ref)}　 ·　${t("截止", "Closes")} ${clock(s.markets[f].deadline)} UTC</p><div class="flex">${btn("trade:" + f, t("查看市場", "View market", "查看市场") + " →", "primary")}${btn("play", t("免費挑戰三題", "Free challenge", "免费挑战三题"))}</div></section><div class="row"><h2>${t("今日市場", "Markets today", "今日市场")}</h2><small>${clock(s.now)} UTC</small></div><div class="grid">${s.markets.map((m) => `<article class="card" ${photo(m.id)}><div class="photo">${phase(m)}</div><div class="inside"><h3>${title(m.id)}</h3><div class="row"><small>${globalLabel()}</small><b class="yes">${m.reason === "delay" ? label("delay") : pct(m.ref)}</b></div>${m.reason === "delay" ? "" : track(m.ref)}<div class="row"><small>${localLabel()}</small>${last(m) ? pct(last(m)) : "—"}</div><small>UTC · ${clock(m.deadline)}</small><hr>${btn("trade:" + m.id, t("看詳情", "Details", "看详情") + " →")}</div></article>`).join("")}</div>
+  return `<section class="hero" ${photo(f)}><div class="eyebrow">0${f + 1} / 03　 ·　${t("本日焦點", "Spotlight", "今日焦点")}</div><h1>${title(f)}</h1><p>${globalLabel()}　${pct(s.markets[f].ref)}　 ·　${t("截止", "Closes")} ${clock(s.markets[f].deadline)} UTC</p><p>${t("先猜一題，拿 100 份虛擬持倉試賣，揭曉後回來看結果。", "Make a free pick, try selling 100 virtual shares and return for the recap.", "先猜一题，拿 100 份虚拟持仓试卖，揭晓后回来看结果。")}</p><div class="flex">${btn("play", Object.keys(acc().picks).length ? t("我的預測與回顧", "My picks & recaps", "我的预测与回顾") : t("免費挑戰三題", "Free challenge", "免费挑战三题"), "primary")}${btn("trade:" + f, t("查看市場", "View market", "查看市场") + " →")}</div></section><div class="row"><h2>${t("今日市場", "Markets today", "今日市场")}</h2><small>${clock(s.now)} UTC</small></div><div class="grid">${s.markets.map((m) => `<article class="card" ${photo(m.id)}><div class="photo">${phase(m)}</div><div class="inside"><h3>${title(m.id)}</h3><div class="row"><small>${globalLabel()}</small><b class="yes">${m.reason === "delay" ? label("delay") : pct(m.ref)}</b></div>${m.reason === "delay" ? "" : track(m.ref)}<div class="row"><small>${localLabel()}</small>${last(m) ? pct(last(m)) : "—"}</div><small>UTC · ${clock(m.deadline)}</small><hr>${btn("trade:" + m.id, t("看詳情", "Details", "看详情") + " →")}</div></article>`).join("")}</div>
 <section class="row"><div><div class="eyebrow">DAILY 03</div><h2>${t("今天，你比市場看得準嗎？", "Can you beat the market?", "今天，你比市场看得准吗？")}</h2>${t("選信心程度，終局後與開盤共識比一比。", "Pick a probability and compare after settlement.", "选信心程度，终局后与开盘共识比较。")}</div>${btn("play", Object.keys(acc().picks).length + " / 3 →", "green")}</section>`;
 }
 function chart(m) {
@@ -264,19 +269,88 @@ function evidence(m) {
       : src(m.id) + " → " + side(m.proposal))
   );
 }
+function preset(v) {
+  return v === 0
+    ? t("只降險", "Reduce only", "只降险")
+    : v * 10 + t(" 份 / 批", " shares / batch", " 份 / 批");
+}
+function availability(m) {
+  if (m.phase !== "open") return label(m.phase);
+  if (m.peerOnly)
+    return t(
+      "跳價復盤 · 本題僅玩家互撮",
+      "Post-jump · peers only until close",
+      "跳价复盘 · 本题仅玩家互撮",
+    );
+  if (m.reopening)
+    return t(
+      "復盤首批 · 僅玩家互撮",
+      "First batch · peers only",
+      "复盘首批 · 仅玩家互撮",
+    );
+  if (Math.abs(price(m) - m.ref) > 80)
+    return t(
+      "偏離參考 · 僅玩家互撮",
+      "Outside band · peers only",
+      "偏离参考 · 仅玩家互撮",
+    );
+  if (reducing(m))
+    return t(
+      "只降險 · 玩家仍可互撮",
+      "Reduce only · peer matching open",
+      "只降险 · 玩家仍可互撮",
+    );
+  return t("造市上限 ", "Maker cap ", "造市上限 ") + preset(m.cap);
+}
 function depth(m) {
-  return m.phase !== "open" || m.reopening || Math.abs(price(m) - m.ref) > 80
-    ? "<p>" + t("造市暫停", "Maker paused", "造市暂停") + "</p>"
-    : Array.from(new Set([1, Math.min(5, m.cap), m.cap]))
-        .map((k) =>
-          row(
-            k * 10 + " " + t("份", "shares"),
-            (m.x + k <= 50 ? px(price(m, k)) : "—") +
-              "　/　" +
-              (m.x - k >= -50 ? px(price(m, -k)) : "—"),
-          ),
-        )
-        .join("");
+  const sizes = [...new Set([1, 5, 10, Math.abs(m.x), 20 - Math.abs(m.x)])]
+    .filter((k) => k > 0 && k <= m.cap)
+    .sort((a, b) => a - b);
+  const at = (k) => {
+    const v = makerQuote(m, k);
+    return v == null ? "—" : px(v);
+  };
+  return (
+    '<p class="hint">' +
+    availability(m) +
+    (m.nextMode != null
+      ? " · " + t("下批", "Next batch") + " " + preset(m.nextMode)
+      : "") +
+    "</p>" +
+    sizes
+      .map((k) =>
+        row(k * 10 + " " + t("份", "shares"), at(k) + "　/　" + at(-k)),
+      )
+      .join("")
+  );
+}
+function policyPanel(m) {
+  return (
+    "<h3>調整單批造市量</h3>" +
+    row("目前有效", availability(m)) +
+    row("原設定", preset(mode(m))) +
+    (m.nextMode == null ? "" : row("本批結束後", preset(m.nextMode))) +
+    "<p>先看 A11 免費參與和退出結果。確認資料健康，且退出受限於額度，再考慮提高一檔。若消息可能提前公開，直接到 A04 暫停。</p>" +
+    '<div class="flex">' +
+    [1, 5, 10, 0]
+      .map((v, j) =>
+        btn(
+          "tune:" + v,
+          ["觀察 · 10 份", "一般 · 50 份", "充足 · 100 份", "只降險"][j],
+          (m.nextMode ?? mode(m)) === v ? "on" : "",
+          role !== "財務" ||
+            m.phase !== "open" ||
+            m.peerOnly ||
+            (m.nextMode ?? mode(m)) === v,
+        ),
+      )
+      .join("") +
+    "</div>" +
+    "<p>財務可切換。無委託立即生效，有單則本批後生效，續掛保留原限價與到期。只降險每批最多 100 份，不能跨過零淨倉。已成交金額不變。</p>" +
+    '<small>淨倉達 200 份自動只降險，回到界內恢復設定。跳價復盤後僅玩家互撮。開盤機率、深度與準備金固定。</small><p><a href="' +
+    root +
+    'team.html#tuning">查看議題範例與調整時機 ↗</a></p>'
+  );
 }
 function compareExit(m, x) {
   if (m.result == null)
@@ -559,7 +633,7 @@ function trade() {
 <section><h3>${t("造市深度 · 是", "Maker depth · Yes", "造市深度 · 是")}</h3><small>${t("累計份數 · 買入價 / 賣出價，批內委託保密", "Cumulative shares · Buy / Sell. Batch orders are private.", "累计份数 · 买入价 / 卖出价，批内委托保密")}</small>${depth(m)}</section>${positionPanel(m)}</div><div><section id="ticket"><div class="row"><h2>${t("交易單", "Order ticket", "交易单")}</h2>${tag("3s · " + name(user))}</div>${m.phase !== "open" ? '<p class="hint">' + label(m.phase) + " · " + label(m.reason) + "</p>" : ticket(m)}${btn("play", t("免費預測 →", "Free picks →", "免费预测 →"))}</section>${decision(m)}</div></div>${orders(i)}${review(i)}`;
 }
 function ticket(m) {
-  return `<div class="flex fill">${[t("買入", "Buy", "买入"), t("賣出", "Sell", "卖出")].map((x, j) => btn("sell:" + j, x, +sell === j ? "on" : "")).join("")}</div><div class="flex fill">${[0, 1].map((j) => btn("side:" + j, side(j), d === j ? (j ? "red" : "green") : "")).join("")}</div>
+  return `<p class="hint">${availability(m)}</p><div class="flex fill">${[t("買入", "Buy", "买入"), t("賣出", "Sell", "卖出")].map((x, j) => btn("sell:" + j, x, +sell === j ? "on" : "")).join("")}</div><div class="flex fill">${[0, 1].map((j) => btn("side:" + j, side(j), d === j ? (j ? "red" : "green") : "")).join("")}</div>
 <small>${sell ? t("可售", "Available shares") + " " + sellable(s, user, i, d) * 10 : t("可用", "Available") + " " + money(free(s, user)) + " U"}</small>
 <div class="flex fill"><label>${t("份數 · 10 的倍數", "Shares · ×10", "份数 · 10 的倍数")}<input id="qty" type="number" step="10" min="10" max="1000" value="10"></label><label>${sell ? t("每份最低賣價", "Min gross / share", "每份最低卖价") : t("每份限價", "Limit / share", "每份限价")}<input id="limit" type="number" min="0.001" max="0.999" step="0.001" value="${px((d ? 1000 - price(m) : price(m)) + (sell ? -30 : 30))}"></label></div>
 <div class="flex">${
@@ -611,10 +685,15 @@ function quote() {
   const r = clear(m, [o]),
     n = Math.abs(r.p - m.ref) > 80 ? 0 : r.volume,
     p = d ? 1000 - r.p : r.p;
-  const after = { ...m, x: m.x + r.k, reopening: false };
+  const after = {
+    ...m,
+    x: m.x + r.k,
+    reopening: false,
+    cap: m.nextMode == null ? m.cap : m.nextMode || 10,
+    reduce: m.nextMode == null ? m.reduce : m.nextMode === 0,
+  };
   const out =
-    Math.abs(price(after) - after.ref) > 80 ||
-    (Math.abs(r.k) === 10 && m.alarms && Math.sign(r.k) === m.lastSign)
+    Math.abs(price(after) - after.ref) > 80
       ? { volume: 0, p: 0 }
       : clear(after, [{ ...o, sell: true, left: n, limit: 1 }]);
   const exit = d ? 1000 - out.p : out.p;
@@ -639,9 +718,19 @@ function quote() {
       money(left * limit) + " U",
     ) +
     row(
-      t("僅造市預估", "Maker estimate", "仅造市估算"),
+      t(
+        "造市試算 · 份數 × 均價",
+        "Maker · shares × avg",
+        "造市试算 · 份数 × 均价",
+      ),
       n ? n * 10 + " × " + px(p) + " = " + money(n * p) : "—",
     ) +
+    (!sell && n && out.volume === n
+      ? row(
+          t("全售往返成本估計", "Est. round-trip cost", "全售往返成本估计"),
+          money(n * (p - exit)) + " U",
+        )
+      : "") +
     (sell && !invalid ? estimate(n, p) : "") +
     (!sell && n
       ? row(
@@ -650,6 +739,7 @@ function quote() {
             " / " +
             n * 10 +
             " · " +
+            (out.volume ? px(exit) + " × " + out.volume * 10 + " = " : "") +
             money(out.volume * exit) +
             " U",
         ) +
@@ -799,6 +889,12 @@ function logs(l) {
             (e.i + 1) +
             " · " +
             label(e.kind) +
+            (["cap", "scheduled"].includes(e.kind) && e.v != null
+              ? " · " +
+                (e.from != null ? preset(e.from) + " → " : "") +
+                preset(e.v) +
+                (e.epoch ? " · v" + e.epoch : "")
+              : "") +
             " " +
             (e.u ? name(e.u) : "") +
             (e.id ? " → #" + e.id : "") +
@@ -869,6 +965,14 @@ const areas = [
   "角色與稽核",
   "客服案件",
 ];
+function exitSummary(i) {
+  const list = s.orders.filter(
+    (o) => o.i === i && o.sell && o.state !== "live" && o.u !== "crowd",
+  );
+  return list.length
+    ? list.filter((o) => !o.left).length + " / " + list.length
+    : "尚無樣本";
+}
 function opsView() {
   const m = market(),
     z = totals(s, i),
@@ -893,7 +997,7 @@ function opsView() {
       ["造市淨賣是", m.x * 10 + " 份"],
       ["已鎖資金", money(m.phase === "final" ? 0 : m.reserve)],
       ["最壞淨損", money(m.phase === "final" ? 0 : Math.max(0, z.worst))],
-      ["每批上限", m.cap * 10 + " 份"],
+      ["造市狀態", availability(m)],
     ]);
   let html = "";
   if (review && ![1, 7].includes(tab))
@@ -942,6 +1046,7 @@ function opsView() {
               pct(price(m)),
           ) +
           row("狀態", phase(m) + " " + (m.reason ? label(m.reason) : "")) +
+          policyPanel(m) +
           "<h3>造市階梯 · 累計買 / 賣</h3>" +
           depth(m) +
           '<div class="flex">' +
@@ -1102,6 +1207,12 @@ function opsView() {
               m.history.reduce((n, h) => n + 10 * Math.abs(h.k), 0),
             ],
           ]) +
+          row(
+            "免費練習人數",
+            Object.values(s.accounts).filter((a) => a.drills?.[i]).length,
+          ) +
+          row("賣出全成 / 已結束賣單", exitSummary(i)) +
+          "<small>以上是本機示範帳戶。零成交也列入已結束賣單。正式版按人追蹤首次鎖答與第七天再答。</small>" +
           m.history
             .map((h) =>
               row(
@@ -1127,12 +1238,8 @@ function opsView() {
       case 12:
         html =
           row("站別 / 總預算", site + " / 5,000 U") +
-          row("造市深度 b / 淨倉限額", "1,000 / 500 份") +
-          row("當前每批造市上限", m.cap * 10 + " 份") +
-          "<p>僅示範調低或恢復每批上限。須在開放且無未成交委託時操作，舊預覽失效。</p>" +
-          [1, 5, 10]
-            .map((v) => go("cap:" + v, v * 10 + " 份", "財務"))
-            .join(" ") +
+          row("造市深度 b / 常態淨倉界線", "1,000 / 200 份") +
+          policyPanel(m) +
           "<p>不允許開啟真錢或外部交易。未接正式帳戶與身分系統。</p>";
         break;
       case 13:
@@ -1283,6 +1390,19 @@ document.addEventListener("click", (e) => {
     dialog.close();
     return;
   }
+  if (cmd === "tune" && ops && role === "財務")
+    return confirmBox(
+      "<h3>" +
+        title(i) +
+        "</h3>" +
+        row("原設定 → 新設定", preset(mode(market())) + " → " + preset(n)) +
+        "<p>" +
+        (active(s, i).length
+          ? "本批維持原設定。結束或全撤後套用最新設定，未成續掛保留限價和期限。"
+          : "立即生效，原預覽須重新確認。") +
+        "</p>",
+      "cap:" + n,
+    );
   if (cmd === "alert" || cmd === "drill") {
     const sim = cmd === "drill",
       field = sim ? $("#sim" + n) : $("#limit"),
