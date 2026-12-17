@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   action,
-  initial,
+  initial as fresh,
   clear,
   held,
   free,
@@ -11,6 +11,7 @@ import {
   totals,
   active,
 } from "../../client/polymarket/market3.js";
+const initial = () => fresh({maker:true});
 const order = (left = 10, d = 0, limit = 600, sell = false, keep = false) => ({
   left,
   d,
@@ -391,3 +392,27 @@ test("Only the latest scheduled setting applies when the last order cancels", ()
   assert.equal(s.log[0].from, 10);
   assert.equal(s.log[0].v, 5);
 });
+
+test("Default peer-only: no counterparty, partial match, two sites and session boundaries",()=>{
+ const a=fresh(), b=fresh(), m=a.markets[0];
+ const place=(s,u,d,n=10)=>action(s,0,u,"place",{...order(n,d,500),epoch:s.markets[0].epoch});
+ assert.equal(m.reserve,0);
+ place(a,"alpha",0);place(b,"beta",1);
+ for(const s of [a,b]){action(s,0,"alpha","batch");assert.equal(s.markets[0].history.length,0)}
+ place(a,"alpha",0);place(a,"beta",1,7);action(a,0,"alpha","batch");
+ assert.equal(m.r,7000);assert.equal(m.x,0);assert.equal(held(a,"alpha"),0);
+ a.now=m.pause-3;place(a,"alpha",0);action(a,0,"alpha","batch");
+ assert.equal(m.phase,"break");assert.equal(held(a,"alpha"),0);
+ assert.throws(()=>place(a,"beta",1));action(a,0,"alpha","session");
+ assert.equal(m.phase,"open");assert.equal(m.r,7000);assert.equal(active(a,0).length,0);
+ assert.equal(audit(a),true)
+})
+test("Turning off supply preserves existing obligations and prevents new supply",()=>{
+ const s=fresh(),m=s.markets[0],run=(cmd,v)=>action(s,0,"alpha",cmd,v);
+ run("cap",1);assert.equal(m.reserve,69315);
+ run("place",{...order(),epoch:m.epoch});run("cap",-1);run("batch");
+ assert.equal(m.x,1);assert.equal(m.cap,0);assert.equal(m.reserve,69315);
+ run("place",{...order(),epoch:m.epoch});run("batch");assert.equal(m.x,1);
+ run("close");run("propose",0);run("approve");run("advance",86400);run("settle");
+ assert.throws(()=>run("settle"));assert.equal(audit(s),true)
+})
