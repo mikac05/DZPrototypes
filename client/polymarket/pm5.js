@@ -655,16 +655,8 @@ function render() {
           : cards()) +
     '<footer><a href="' +
     root +
-    'learn.html">' +
-    t("玩法說明", "Guide", "玩法说明") +
-    '</a><a href="' +
-    root +
     'team.html">' +
     t("團隊手冊", "Team", "团队手册") +
-    '</a><a href="' +
-    root +
-    'backend.html">' +
-    t("後端需求", "Contracts", "后端需求") +
     '</a><a href="' +
     root +
     "../../backoffice/polymarket/self.html?site=" +
