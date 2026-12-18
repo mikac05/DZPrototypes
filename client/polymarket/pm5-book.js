@@ -66,6 +66,7 @@ export const catalog = [
     0,
   ],
 ].map(([group, sub, event, title, en, endDate, w], i) => ({
+  eventId: i < 2 ? "cup" : "event-" + i,
   group,
   sub,
   event,
@@ -103,10 +104,13 @@ export function initial(site = "A") {
     zone: site === "A" ? "Asia/Taipei" : "America/New_York",
     seq: 0,
     cash: [1000 * U, 1000 * U, 1000 * U, 1000 * U],
+    ledger: [],
     fees: 0,
     log: [],
     ms: catalog.map((c, i) => ({
       id: i,
+      optionMap: structuredClone(c.options),
+      question: c.title,
       on: !block(c) && (site === "A" ? i < 3 : i === 3),
       pos: Array.from({ length: 4 }, () => [0, 0]),
       pot: 0,
@@ -127,7 +131,7 @@ export function initial(site = "A") {
   }
   return s;
 }
-export const closed = (s, m) => s.now >= Date.parse(catalog[m.id].endDate);
+export const closed = (s, m) => s.now >= Date.parse(s.ops?.markets?.[m.id]?.tradeCloseOverride || catalog[m.id].endDate);
 export const available = (s, u) =>
   s.cash[u] -
   s.ms
@@ -143,21 +147,32 @@ export function depth(m, u, d, sell) {
   return m.orders
     .filter(
       (o) =>
-        o.u !== u && o.q && (o.d === d ? o.sell !== sell : !o.sell && !sell),
+        o.u !== u && o.q && (!m.transferOnly || o.d === d) && (o.d === d ? o.sell !== sell : !o.sell && !sell),
     )
     .map((o) => ({ o, p: o.d === d ? o.p : 100 - o.p }))
     .sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.o.n - b.o.n);
 }
-function transfer(s, m, o, q, p, cost) {
+export function post(s, m, u, type, delta, ref) {
+  if (!delta) return;
+  const before = s.cash[u];
+  s.cash[u] += delta;
+  s.ledger.unshift({ u, type, delta, before, after:s.cash[u], ref, time:s.now, market:m.id });
+}
+function validMap(m,c) {
+  return m.question === c.title && m.optionMap.every(x =>
+    c.options.some(o => o.id === x.id && o.outcome === x.outcome));
+}
+function transfer(s, m, o, q, p, cost, ref) {
   const sign = o.sell ? -1 : 1;
   m.pos[o.u][o.d] += q * sign;
-  s.cash[o.u] -= sign * p * q * 10000 + cost;
+  post(s,m,o.u,o.sell ? "賣出" : "買入",-sign * p * q * 10000,ref);
+  post(s,m,o.u,"手續費",-cost,ref);
   o.q -= q;
 }
 export function order(s, i, u, d, sell, p, q, ioc = false) {
   const m = s.ms[i];
   if (
-    !m.on ||
+    !m.on || m.paused || !validMap(m,catalog[i]) ||
     closed(s, m) ||
     block(catalog[i]) ||
     ![0, 1, 2, 3].includes(u) ||
@@ -190,13 +205,15 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
     const n = Math.min(o.q, a.q),
       f = fee(v, n);
     if (o.d !== d) m.pot += n * U;
-    transfer(s, m, o, n, o.p, 0);
-    transfer(s, m, a, n, v, f);
+    const ref = "F" + a.n + "-" + o.n;
+    transfer(s, m, o, n, o.p, 0,ref);
+    transfer(s, m, a, n, v, f,ref);
     s.fees += f;
     r.q += n;
     r.cost += n * v * 10000;
     r.fees += f;
     m.fills.unshift({
+      ref, makerOrder:o.n,
       maker: o.u,
       makerSide: o.d,
       makerSell: o.sell,
@@ -211,7 +228,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
     });
   }
   m.orders = m.orders.filter((o) => o.q);
-  if (a.q && !ioc) {
+  if (a.q && !ioc && !(m.transferOnly && !sell)) {
     m.orders.push(a);
     r.left = a.q;
   }
@@ -229,7 +246,7 @@ export function merge(s, m, u, q) {
   m.merged[u] += q;
   m.pos[u] = m.pos[u].map((x) => x - q);
   m.pot -= q * U;
-  s.cash[u] += q * U;
+  post(s,m,u,"合併",q*U,"P"+m.id);
 }
 export function publish(s, i, on, budget = 0) {
   const m = s.ms[i];
@@ -267,17 +284,18 @@ export function advance(s, time) {
   for (const m of s.ms) if (closed(s, m)) m.orders = [];
 }
 export function settle(s, m, id) {
-  if (!closed(s, m) || !m.on || block(catalog[m.id])) throw Error("blocked");
+  if (s.now < Date.parse(s.ops?.markets?.[m.id]?.officialEndOverride || catalog[m.id].endDate) || !closed(s, m) || !m.on || block(catalog[m.id])) throw Error("blocked");
   if (!id) return false;
   if (m.paid) {
     if (m.paid.id !== id) throw Error("conflict");
     return false;
   }
-  const d = catalog[m.id].options.findIndex((o) => o.id === id);
+  if (!validMap(m,catalog[m.id])) throw Error("conflict");
+  const d = m.optionMap.findIndex((o) => o.id === id);
   if (d < 0) throw Error("conflict");
   const amounts = m.pos.map((pos) => pos[d] * U);
   if (amounts.reduce((a, b) => a + b, 0) !== m.pot) throw Error("audit");
-  amounts.forEach((v, u) => (s.cash[u] += v));
+  amounts.forEach((v,u) => post(s,m,u,"結算",v,"P"+m.id));
   m.pot = 0;
   m.paid = { id, d, amounts };
   return true;
