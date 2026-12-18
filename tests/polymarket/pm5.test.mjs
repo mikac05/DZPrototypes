@@ -63,3 +63,31 @@ test("optional inventory takes only resting bids at member price", () => {
   assert.equal(s.cash[3], 995904000);
   assert(audit(s));
 });
+
+test("S01 settlement follows immutable option mapping, reject changed meaning", () => {
+  const s = initial(), m = s.ms[2], c = catalog[2];
+  order(s,2,0,0,false,60,10);
+  order(s,2,1,1,false,40,10);
+  advance(s,Date.parse(c.endDate));
+  const original=c.options;
+  try {
+    c.options=structuredClone(original).reverse();
+    c.options[0].outcome="changed";
+    assert.throws(()=>settle(s,m,original[0].id));
+    c.options[0].outcome=original[1].outcome;
+    settle(s,m,original[0].id);
+    assert.deepEqual(m.paid.amounts,[10*U,0,0,0]);
+    assert(audit(s));
+    for(let u=0;u<4;u++)assert.equal(s.ledger.filter(e=>e.u===u).reduce((v,e)=>v+e.delta,1000*U),s.cash[u]);
+  } finally { c.options=original; }
+});
+test("D1 transfer only, no new pairs or resting buys",()=>{
+  const s=initial(), m=s.ms[0];
+  order(s,0,0,0,false,60,10);
+  m.orders=[];m.transferOnly=true;
+  assert.equal(order(s,0,1,1,false,60,10).left,0);
+  order(s,0,0,0,true,56,5);
+  const r=order(s,0,1,0,false,60,10);
+  assert.equal(r.q,5);assert.equal(r.left,0);
+  assert.equal(m.pot,10*U);assert(audit(s));
+});
