@@ -1,51 +1,80 @@
-// Existing tenant tables. Only synthetic prediction-market rows are included.
-const labels = {
-  betsSite: "投注記錄", ledgerSite: "帳變記錄", gamesSite: "遊戲統計", dailySite: "營運統計"
+// Host navigation stays intact. This local preview only has a prediction-market data source.
+const labels={betsSite:"投注紀錄",ledgerSite:"帳變紀錄",gamesSite:"遊戲統計",dailySite:"營運統計"};
+const heads={
+  betsSite:["成交時間","成交單號","原委託","會員","題目與選項","交易","份數 × 單價","成交本金","手續費","淨收支"],
+  ledgerSite:["變動時間","會員","會員 UID","錢包","帳變類型","變動前","變動後","變動金額","關聯單號"],
+  gamesSite:["分類","交易人數","會員側筆數","撮合次數","成交份數","手續費淨額","已派付"],
+  dailySite:["統計日期","撮合次數","成交份數","已派付","手續費淨額","交易人數"]
 };
-const heads = {
-  betsSite:"投注單號 遊戲類型 遊戲平台 會員帳號 遊戲名稱 投注金額 有效打碼量 派獎金額 輸贏金額 手續費 投注時間 採集時間",
-  ledgerSite:"會員帳號 會員UID 錢包類型 帳變類型 變動前金額 變動後金額 變動金額 操作員 備註 變動時間",
-  gamesSite:"平台名稱 投注人數 注單數 有效投注 損益 殺率 派獎金額",
-  dailySite:"統計日期 有效投注 總盈虧 投注人數"
-};
-let filters={},offset=0;
-export function clearReport(){filters={};offset=0}
+let filters={},offset=0,product="pm";
+export function clearReport(){filters={};offset=0;product="pm"}
 export function report(name,s,fills,users,fmt,esc){
   const money=x=>String(x/1e6);
-  const day=ts=>new Intl.DateTimeFormat("sv-SE",{timeZone:s.zone}).format(ts);
+  const dateFmt=new Intl.DateTimeFormat("sv-SE",{timeZone:s.zone});
+  const day=ts=>dateFmt.format(ts);
   const inRange=ts=>(!filters.start||day(ts)>=filters.start)&&(!filters.end||day(ts)<=filters.end);
-  const member=u=>!filters.user||[users[u].name,users[u].code].join(" ").includes(filters.user);
+  const matches=(key,...values)=>!filters[key]||values.join(" ").toLowerCase().includes(filters[key].trim().toLowerCase());
+  const member=u=>matches("user",users[u].name,users[u].code,users[u].masked);
   const amount=x=>(!filters.min||+money(x)>=+filters.min)&&(!filters.max||+money(x)<=+filters.max);
-  const items=fills.filter(f=>inRange(f.time)&&member(f.u)&&amount(f.principal)&&(!filters.q||f.marketTitle.includes(filters.q)));
-  const ledger=s.ledger.filter(e=>inRange(e.time)&&member(e.u)&&amount(e.delta)&&(!filters.type||e.type===filters.type));
-  const people=rows=>new Set(rows.map(f=>f.u)).size;
+  const items=fills.filter(f=>inRange(f.time)&&member(f.u)&&amount(f.principal)&&
+    matches("q",f.marketTitle,f.event,f.fillId,f.tradeId,f.orderId));
+  const ledger=s.ledger.filter(e=>inRange(e.time)&&member(e.u)&&amount(e.delta)&&
+    (!filters.type||e.type===filters.type)&&matches("ref",e.ref));
+  const stats=(sides,entries)=>{
+    const trades=new Map(sides.map(r=>[r.tradeId,r.q]));
+    const sum=test=>entries.reduce((v,e)=>v+(test(e.type)?e.delta:0),0);
+    return {people:new Set(sides.map(r=>r.u)).size,trades:trades.size,
+      shares:[...trades.values()].reduce((v,q)=>v+q,0),fees:money(-sum(t=>t==="手續費"||t==="退費")),
+      paid:money(sum(t=>t==="結算"||t==="作廢返還"))};
+  };
+  const all=stats(items,ledger);
   const dates=[...new Set([...items,...ledger].map(x=>day(x.time)))].sort().reverse();
   const rows={
-    betsSite:items.map(f=>[f.fillId+"-"+f.u,"預測市場","本站",users[f.u].name,f.marketTitle+" "+(f.sell?"賣":"買")+(f.side?"NO":"YES"),money(f.principal),0,"—","—",money(f.fee),fmt(f.time),fmt(f.time)]),
-    ledgerSite:ledger.map(e=>[users[e.u].name,users[e.u].code,"主錢包",e.type,money(e.before),money(e.after),money(e.delta),"系統",e.ref,fmt(e.time)]),
-    gamesSite:[["本站 · 預測市場",people(items),items.length,0,"—","—",money(ledger.filter(e=>e.type==="結算").reduce((v,e)=>v+e.delta,0))]],
-    dailySite:dates.map(d=>[d,0,"—",people(items.filter(f=>day(f.time)===d))])
+    betsSite:items.map(r=>[fmt(r.time),r.fillId,r.orderId,users[r.u].name+" · "+users[r.u].masked,
+      r.marketTitle+" "+(r.side?"NO":"YES"),r.type,r.q+" × "+(r.p/100).toFixed(2),
+      money(r.principal),money(r.fee),money(r.netCash)]),
+    ledgerSite:ledger.map(e=>[fmt(e.time),users[e.u].name,users[e.u].masked,"主錢包",e.type,
+      money(e.before),money(e.after),money(e.delta),e.ref]),
+    gamesSite:dates.length?[["預測市場",all.people,items.length,all.trades,all.shares,all.fees,all.paid]]:[],
+    dailySite:dates.map(d=>{
+      const r=stats(items.filter(f=>day(f.time)===d),ledger.filter(e=>day(e.time)===d));
+      return [d,r.trades,r.shares,r.paid,r.fees,r.people];
+    })
   }[name];
   if(offset>=rows.length)offset=0;
   const input=(id,label,type="text")=>'<label>'+label+' <input name="'+id+'" type="'+type+'" '+(type==="number"?'step="any"':'')+' value="'+esc(filters[id]||"")+'"></label>';
   const stat=name==="gamesSite"||name==="dailySite";
-  return `<section class="native"><form id="site-filter">
+  const tabs=name==="ledgerSite"?"":`<div class="tabs">
+    <button class="tab-btn ${product==="game"?"active":""}" data-report="game">遊戲</button>
+    <button class="tab-btn ${product==="pm"?"active":""}" data-report="pm">預測市場</button></div>`;
+  const title=`<div class="page-head"><h1>${labels[name]}</h1><span class="text-muted">${esc(s.zone)}　·　U</span></div>`;
+  if(product==="game"&&tabs)return `<section class="native">${title}<div class="panel">${tabs}<div class="empty-box">此演示未接入遊戲資料。</div></div></section>`;
+  const renderCell=(v,i,n)=>{
+    const r=items[n];
+    if(name==="betsSite"&&i===2)return `<td><button class="btn sm ghost" data-a="trace-order:${r.marketId}:${r.seq}:${r.u}">${esc(v)}</button></td>`;
+    return "<td>"+esc(String(v))+"</td>";
+  };
+  return `<section class="native">${title}<div class="panel">${tabs}<form id="site-filter">
     ${input("start","開始日期","date")}${input("end","結束日期","date")}
     ${stat?"":input("user","會員帳號")+input("min","最小金額","number")+input("max","最大金額","number")}
-    ${name==="betsSite"?input("q","子遊戲名稱"):""}
-    ${name==="ledgerSite"?'<label>帳變類型 <select name="type"><option value="">全部</option>'+[...new Set(s.ledger.map(x=>x.type))].map(t=>'<option '+(filters.type===t?'selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':''}
+    ${name==="betsSite"?input("q","題目或單號"):""}
+    ${name==="ledgerSite"?input("ref","關聯單號")+'<label>帳變類型 <select name="type"><option value="">全部</option>'+[...new Set(s.ledger.map(x=>x.type))].map(t=>'<option '+(filters.type===t?'selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':""}
     <button class="btn primary">搜尋</button><button class="btn" type="reset">重置</button></form>
-    <div class="report-card"><h3>${labels[name]}</h3>
-    <p>僅列本站預測市場的合成資料 · ${esc(s.zone)} · U　${name==="ledgerSite"?"只列實收支，保留及解鎖未重複列入。":"逐筆會員成交計注單。派付按持倉計，未核定的輸贏與比率顯示 —。有效投注採預設關閉。"}</p>
-    <div style="overflow:auto"><table><thead><tr>${heads[name].split(" ").map(h=>"<th>"+h+"</th>").join("")}</tr></thead><tbody>
-    ${rows.slice(offset,offset+20).map(r=>"<tr>"+r.map(v=>"<td>"+esc(String(v))+"</td>").join("")+"</tr>").join("")||'<tr><td colspan="12">查無資料。請先至客戶端完成交易，或重置篩選。</td></tr>'}</tbody></table></div>
-    <p>共 ${rows.length} 筆　每頁 20 筆　<button class="btn" id="prev20" ${offset?"":"disabled"}>上一頁</button>　${1+offset/20}　<button class="btn" id="next20" ${offset+20<rows.length?"":"disabled"}>下一頁</button></p></div></section>`;
+    <div class="report-card">
+    <div class="table-wrap"><table><thead><tr>${heads[name].map(h=>"<th>"+h+"</th>").join("")}</tr></thead><tbody>
+    ${rows.slice(offset,offset+20).map((r,n)=>"<tr>"+r.map((v,i)=>renderCell(v,i,n+offset)).join("")+"</tr>").join("")||
+      '<tr><td colspan="'+heads[name].length+'">查無資料</td></tr>'}</tbody></table></div>
+    <p>共 ${rows.length} 筆　每頁 20 筆　<button class="btn" id="prev20" ${offset?"":"disabled"}>上一頁</button>　${1+offset/20}　<button class="btn" id="next20" ${offset+20<rows.length?"":"disabled"}>下一頁</button></p>
+    </div></div></section>`;
 }
 export function bindReport(render){
- const form=document.querySelector("#site-filter");
- if(!form)return;
- form.onsubmit=e=>{e.preventDefault();filters=Object.fromEntries(new FormData(form));offset=0;render()};
- form.onreset=e=>{e.preventDefault();clearReport();render()};
- document.querySelector("#prev20").onclick=()=>{offset-=20;render()};
- document.querySelector("#next20").onclick=()=>{offset+=20;render()};
+  document.querySelectorAll("[data-report]").forEach(b=>b.onclick=()=>{
+    clearReport();product=b.dataset.report;render();
+  });
+  const form=document.querySelector("#site-filter");
+  if(!form)return;
+  form.onsubmit=e=>{e.preventDefault();filters=Object.fromEntries(new FormData(form));offset=0;render()};
+  form.onreset=e=>{e.preventDefault();clearReport();render()};
+  document.querySelector("#prev20").onclick=()=>{offset-=20;render()};
+  document.querySelector("#next20").onclick=()=>{offset+=20;render()};
 }

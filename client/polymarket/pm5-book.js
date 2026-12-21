@@ -116,8 +116,9 @@ export function initial(site = "A") {
       pot: 0,
       orders: [],
       fills: [],
-      stock: 0,
-      net: 0,
+      visible: !block(c) && (site === "A" ? i < 3 : i === 3),
+      transferOnly:false, paused:false, hold:false, source:sourceFor(c,i),
+      participantSource:"member", fundingAccount:null, poolId:null, poolVersion:null,
       paid: null,
       sync: 0,
     })),
@@ -131,7 +132,154 @@ export function initial(site = "A") {
   }
   return s;
 }
-export const closed = (s, m) => s.now >= Date.parse(s.ops?.markets?.[m.id]?.tradeCloseOverride || catalog[m.id].endDate);
+// These fixtures represent one validated supplier mapping, not actual vendor fields.
+function sourceFor(c, i) {
+  const end = c.endDate ? Date.parse(c.endDate) : null;
+  return {
+    revision: 1, receivedAt: now0, enabled: true, closed: false,
+    ongoing: false, featured: i === 0, fresh: true,
+    start: i === 3 ? now0 + 3600000 : now0 - 3600000,
+    eventStart: end && end - 3600000, eventEnd: end, officialEnd: end,
+    tradeClose: i === 2 ? end - 1800000 : end,
+    allowEndFallback: true, allowInPlay: true,
+  };
+}
+
+export function closeAt(s,m) {
+  const a=m.source, ceiling=a.officialEnd;
+  if (!Number.isFinite(ceiling)) return null;
+  const end=a.tradeClose ?? (a.allowEndFallback ? ceiling : null);
+  if (!Number.isFinite(end)) return null;
+  if (!a.allowInPlay && !Number.isFinite(a.eventStart)) return null;
+  return Math.min(end,ceiling,a.allowInPlay ? Infinity : a.eventStart);
+}
+export const closed = (s,m) => {
+  const t=closeAt(s,m);
+  return t !== null && s.now>=t;
+};
+function sourceIssue(s,m) {
+  const a=m.source, end=closeAt(s,m);
+  if (block(catalog[m.id]) || !validMap(m,catalog[m.id])) return "來源規則待核對";
+  if (!a.fresh) return "來源更新中斷";
+  if (a.closed===true) return a.ongoing===true ? "來源狀態衝突" : "來源已關閉";
+  if (a.enabled===false) return "來源已停用";
+  if (a.closed!==false || a.enabled!==true) return "來源狀態待確認";
+  if (a.earlyResult) return "提前收到結果";
+  if (end===null || !Number.isFinite(a.start)) return "交易時間待確認";
+  if (a.start>=end || a.tradeClose>a.officialEnd) return "交易時間衝突";
+  if (!a.allowInPlay && a.ongoing!==false) return "賽前交易已停止";
+  return "";
+}
+export function marketGate(s,m) {
+  const {start,officialEnd}=m.source, close=closeAt(s,m);
+  const listed=!!(m.on && m.visible && !m.transferOnly);
+  const issue=sourceIssue(s,m), hold=m.paused || m.hold;
+  const code=m.paid ? "settled" : !m.on && !m.fills.length ? "off" : closed(s,m) ? "pending" : !m.on ? "off"
+    : hold ? "paused" : issue ? "unverified" : s.now<start ? "preopen"
+    : m.transferOnly && m.pot>0 ? "transfer" : listed ? "open" : "off";
+  return {code,listed,start,close,officialEnd,issue,
+    canMerge:code==="open" || code==="transfer"};
+}
+
+export function setHold(s,m,value) {
+  if(m.paid || closed(s,m)) throw Error("已截止，不能切換停盤狀態");
+  if(!value && sourceIssue(s,m)) throw Error(sourceIssue(s,m));
+  if(value) m.orders=[];
+  m.hold=!!value;
+  m.paused=!!value;
+}
+export function setDisplay(s,m,on) {
+  if (m.paid || closed(s,m)) throw Error("已截止，不可變更展示");
+  if (on) {
+    if (m.source.enabled!==true || m.source.closed!==false || !m.source.fresh ||
+        closeAt(s,m)===null || block(catalog[m.id]) || !validMap(m,catalog[m.id]))
+      throw Error("來源或時間待核對");
+    m.wasShown=true;
+    m.on=true;
+    m.visible=true;
+    m.transferOnly=false;
+  } else {
+    if(m.on)m.wasShown=true;
+    m.orders=[];
+    m.visible=false;
+    m.transferOnly=m.pot>0;
+    m.on=m.transferOnly;
+    for(const sc of s.ops?.schedules||[]) if(sc.status==="pending" && sc.marketIds.includes(m.id)){
+      sc.marketIds=sc.marketIds.filter(id=>id!==m.id);
+      if(!sc.marketIds.length) sc.status="cancelled";
+    }
+  }
+}
+
+// Changes from older provider snapshots never undo a safety hold or reopen a market.
+export function updateSource(s,m,patch,revision) {
+  if (m.paid || !Number.isSafeInteger(revision) || revision<=m.source.revision) return false;
+  const wasClosed=closed(s,m), old=closeAt(s,m);
+  const next={...m.source,...patch,revision,receivedAt:s.now};
+  const newClose=closeAt(s,{...m,source:next});
+  if(wasClosed && (newClose===null || newClose>old)) return false;
+  const extension=old!==null && newClose>old && (m.orders.length || m.fills.length);
+  m.source=next;
+  const delayedStart=s.now<next.start && (m.orders.length>0 || m.fills.length>0);
+  if(extension || sourceIssue(s,m) || delayedStart || closed(s,m)){
+    m.orders=[];
+    if(m.on && !closed(s,m)) m.paused=m.hold=true;
+  }
+  return true;
+}
+
+// Interpret a datetime-local value in the site zone, rejecting DST gaps and repeated times.
+export function localInstant(value,zone) {
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) throw Error("請選擇完整時間");
+  const naive=Date.parse(value+":00Z");
+  if(!Number.isFinite(naive)) throw Error("日期無效");
+  const fmt=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",
+    day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const matches=[];
+  for(let shift=-14*60;shift<=14*60;shift+=15){
+    const candidate=naive+shift*60000;
+    if(fmt.format(candidate).replace(" ","T")===value) matches.push(candidate);
+  }
+  if(matches.length!==1) throw Error("站點時間不存在或重複，請改選其他時間");
+  return matches[0];
+}
+export function scheduleDisplay(s,ids,at) {
+  s.ops ??= {};
+  s.ops.schedules ??= [];
+  const markets=[...new Set(ids)].map(i=>s.ms[i]);
+  if(!Number.isSafeInteger(at)||at<=s.now||!markets.length) throw Error("請選擇未來的展示時間");
+  for(const m of markets) {
+    if(!m || m.on || block(catalog[m.id]) || at>=closeAt(s,m) || !m.source.fresh ||
+       m.source.enabled!==true || m.source.closed!==false) throw Error("場次已展示、來源異常或預約時間超過交易截止");
+    if(s.ops.schedules.some(sc=>sc.status==="pending" && sc.marketIds.includes(m.id))) throw Error("已有預約");
+  }
+  const sc={id:"S"+(++s.seq),runAt:at,createdAt:s.now,status:"pending",
+    marketIds:markets.map(m=>m.id),versions:Object.fromEntries(markets.map(m=>[m.id,m.source.revision]))};
+  s.ops.schedules.unshift(sc);
+  return sc;
+}
+export function runSchedules(s) {
+  const out=[];
+  for(const sc of s.ops?.schedules||[]){
+    if(sc.status!=="pending" || s.now<sc.runAt) continue;
+    sc.results=sc.marketIds.map(id=>{
+      const m=s.ms[id];
+      let reason="";
+      if(m.on) reason="已展示";
+      else if(closed(s,m)) reason="已截止";
+      else if(m.source.revision!==sc.versions[id]) reason="來源異動，請重選";
+      else if(m.hold || m.paused) reason="暫停中";
+      else try {publish(s,id,true)} catch {reason="來源待核對"}
+      return {id,reason};
+    });
+    sc.status=sc.results.some(r=>r.reason)?"skipped":"executed";
+    sc.executedAt=s.now;
+    out.push(sc);
+    s.ops.auditLog?.unshift({time:s.now,actor:"系統",role:"排程",cat:"發布／下架",target:sc.id,
+      detail:sc.results.map(r=>catalog[r.id].title+" · "+(r.reason||"已展示")).join("、")});
+  }
+  return out;
+}
 export const available = (s, u) =>
   s.cash[u] -
   s.ms
@@ -159,7 +307,7 @@ export function post(s, m, u, type, delta, ref) {
   s.ledger.unshift({ u, type, delta, before, after:s.cash[u], ref, time:s.now, market:m.id });
 }
 function validMap(m,c) {
-  return m.question === c.title && m.optionMap.every(x =>
+  return m.question === c.title && m.optionMap?.length===2 && new Set(m.optionMap.map(x=>x.id)).size===2 && m.optionMap.every(x =>
     c.options.some(o => o.id === x.id && o.outcome === x.outcome));
 }
 function transfer(s, m, o, q, p, cost, ref) {
@@ -172,10 +320,10 @@ function transfer(s, m, o, q, p, cost, ref) {
 export function order(s, i, u, d, sell, p, q, ioc = false) {
   const m = s.ms[i];
   if (
-    !m.on || m.paused || !validMap(m,catalog[i]) ||
+    !["open","transfer"].includes(marketGate(s,m).code) ||
     closed(s, m) ||
     block(catalog[i]) ||
-    ![0, 1, 2, 3].includes(u) ||
+    ![0, 1, 2].includes(u) ||
     ![0, 1].includes(d) ||
     ![q, p].every(Number.isInteger) ||
     q < 1 ||
@@ -184,7 +332,8 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
     p > 99
   )
     throw Error("invalid");
-  if (sell ? free(m, u, d) < q : available(s, u) < q * 10000 * p)
+  if (m.transferOnly && !sell) ioc=true;
+  if (sell && free(m, u, d) < q)
     throw Error("balance");
   if (!sell) {
     let remain = q,
@@ -198,7 +347,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
     if (required + (ioc ? 0 : remain * p * 10000) > available(s, u))
       throw Error("balance");
   }
-  const a = { n: ++s.seq, u, d, sell, p, q },
+  const a = { n: ++s.seq, u, d, sell, p, q, time:s.now },
     r = { q: 0, cost: 0, fees: 0, left: 0 };
   for (const { o, p: v } of depth(m, u, d, sell)) {
     if (!a.q || (sell ? v < p : v > p)) break;
@@ -213,7 +362,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
     r.cost += n * v * 10000;
     r.fees += f;
     m.fills.unshift({
-      ref, makerOrder:o.n,
+      ref, makerOrder:o.n, revision:m.source.revision, source:"member", fundingAccount:null, poolId:null, poolVersion:null,
       maker: o.u,
       makerSide: o.d,
       makerSell: o.sell,
@@ -239,72 +388,91 @@ export function merge(s, m, u, q) {
     !Number.isInteger(q) ||
     q <= 0 ||
     q > Math.min(...[0, 1].map((d) => free(m, u, d, q))) ||
-    closed(s, m)
+    !marketGate(s,m).canMerge
   )
     throw Error("balance");
   m.merged ??= [0, 0, 0, 0];
   m.merged[u] += q;
+  (m.mergeLog ??= []).push({u,q,time:s.now,seq:++s.seq});
   m.pos[u] = m.pos[u].map((x) => x - q);
   m.pot -= q * U;
-  post(s,m,u,"合併",q*U,"P"+m.id);
+  post(s,m,u,"合併",q*U,"M"+m.id+"-G"+s.seq);
+  if(m.transferOnly && !m.pot) setDisplay(s,m,false);
 }
-export function publish(s, i, on, budget = 0) {
-  const m = s.ms[i];
-  if (
-    block(catalog[i]) ||
-    closed(s, m) ||
-    (!on && (m.pot || m.orders.length)) ||
-    ![0, 10, 50].includes(budget)
-  )
-    throw Error("blocked");
-  if (on && !m.on && budget) {
-    if (m.fills.length || available(s, 3) < budget * U) throw Error("blocked");
-    m.stock = budget;
-    m.pos[3] = [budget, budget];
-    m.pot += budget * U;
-    s.cash[3] -= budget * U;
+export function publish(s,i,on,budget=0) {
+  if(budget!==0) throw Error("首期未開放造市");
+  setDisplay(s,s.ms[i],on);
+}
+export function advance(s,time) {
+  if(time<s.now || !Number.isFinite(time)) throw Error("time");
+  s.now=time;
+  for(const m of s.ms) {
+    if(m.source.eventStart && time>=m.source.eventStart && !m.source.closed)
+      m.source.ongoing=time<m.source.eventEnd;
+    if(closed(s,m) || sourceIssue(s,m)) m.orders=[];
   }
-  m.on = on;
+  return runSchedules(s);
 }
-// Optional inventory. Precommit before listing. Execute only against existing bids.
-// Demo risk gate: at least 50 cents net per side. Never publish tenant quotes.
-export function supply(s, m) {
-  if (!m.stock || closed(s, m)) return;
-  for (const d of [0, 1]) {
-    const q = free(m, 3, d);
-    if (q) {
-      const r = order(s, m.id, 3, d, true, 51, q, true);
-      m.net += r.cost - r.fees;
-    }
-  }
+function credit(s,m,u) {
+  const p=m.paid, value=p.due[u];
+  if(!value || p.amounts[u] || p.states[u]==="paid") return false;
+  if(m.pot<value) throw Error("履約款不足");
+  post(s,m,u,"結算",value,p.refs[u]);
+  p.amounts[u]=value;
+  p.states[u]="paid";
+  p.creditedAt[u]=s.now;
+  m.pot-=value;
+  return true;
 }
-export function advance(s, time) {
-  if (time < s.now || !Number.isFinite(time)) throw Error("time");
-  s.now = time;
-  for (const m of s.ms) if (closed(s, m)) m.orders = [];
+export function retryPayout(s,m,u,action) {
+  const p=m.paid;
+  if(!p || p.void || !p.due[u]) return false;
+  if(p.states[u]==="unknown" && action==="not_credited"){p.states[u]="failed";return true}
+  if(p.states[u]==="unknown" && action==="confirmed") return credit(s,m,u);
+  if(p.states[u]==="failed" && action==="retry") return credit(s,m,u);
+  return false;
 }
-export function settle(s, m, id) {
-  if (s.now < Date.parse(s.ops?.markets?.[m.id]?.officialEndOverride || catalog[m.id].endDate) || !closed(s, m) || !m.on || block(catalog[m.id])) throw Error("blocked");
-  if (!id) return false;
-  if (m.paid) {
-    if (m.paid.id !== id) throw Error("conflict");
+export function settle(s,m,id,faults={}) {
+  // Display and provider availability never erase settlement rights.
+  if(!Number.isFinite(m.source.officialEnd) || s.now<m.source.officialEnd || !closed(s,m)
+    || (!m.on && !m.fills.length) || block(catalog[m.id])) throw Error("blocked");
+  if(!id) return false;
+  if(m.paid) {
+    if(m.paid.id!==id) throw Error("conflict");
     return false;
   }
-  if (!validMap(m,catalog[m.id])) throw Error("conflict");
-  const d = m.optionMap.findIndex((o) => o.id === id);
-  if (d < 0) throw Error("conflict");
-  const amounts = m.pos.map((pos) => pos[d] * U);
-  if (amounts.reduce((a, b) => a + b, 0) !== m.pot) throw Error("audit");
-  amounts.forEach((v,u) => post(s,m,u,"結算",v,"P"+m.id));
-  m.pot = 0;
-  m.paid = { id, d, amounts };
+  if(!validMap(m,catalog[m.id]) || !m.source.fresh ||
+    ["conflict","retro_close"].includes(s.ops?.markets?.[m.id]?.mode) ||
+    s.ops?.markets?.[m.id]?.draftV2 || s.ops?.markets?.[m.id]?.pendingSyncChange==="rule_change")
+    throw Error("conflict");
+  const d=m.optionMap.findIndex(o=>o.id===id);
+  if(d<0) throw Error("conflict");
+  const due=m.pos.map(pos=>pos[d]*U);
+  if(m.orders.length || ![0,1].every(side=>m.pos.reduce((a,x)=>a+x[side]*U,0)===m.pot))
+    throw Error("audit");
+  const ids=due.map((_,u)=>[s.site,m.id,s.ops?.markets?.[m.id]?.version||1,"P",u].join("-"));
+  m.paid={id,d,due,at:s.now,amounts:due.map(()=>0),refs:ids,creditedAt:due.map(()=>null),
+    states:due.map((v,u)=>!v?"paid":["failed","unknown"].includes(faults[u])?faults[u]:"pending")};
+  due.forEach((v,u)=>{if(m.paid.states[u]==="pending")credit(s,m,u)});
   return true;
 }
 export function audit(s) {
+  const balances=s.cash.map(()=>1000*U);
+  for (let i=s.ledger.length-1;i>=0;i--) {
+    const e=s.ledger[i];
+    if(!Number.isSafeInteger(e.delta) || balances[e.u]!==e.before || e.before+e.delta!==e.after)return false;
+    balances[e.u]=e.after;
+  }
   return (
-    s.cash.every((v, u) => available(s, u) >= 0) &&
+    s.cash.every((v,u)=>balances[u]===v && available(s,u)>=0) &&
+    s.ms.reduce((n,m)=>n+marketAccounting(m).netFees,0)===s.fees &&
+    s.ms.every(m=>marketAccounting(m).difference===0) &&
     s.ms.every(
       (m) =>
+        m.pot>=0 && (!m.paid || (m.paid.void ? m.pot===0 :
+          m.paid.due.every((v,u)=>v===m.pos[u][m.paid.d]*U &&
+            m.paid.amounts[u]===(m.paid.states[u]==="paid"?v:0)) &&
+          m.paid.due.reduce((v,x,u)=>v+x-m.paid.amounts[u],0)===m.pot)) &&
         m.pos.every((pos, u) => pos.every((_, d) => free(m, u, d) >= 0)) &&
         [0, 1].every(
           (d) => m.paid || m.pos.reduce((a, x) => a + x[d] * U, 0) === m.pot,
@@ -314,4 +482,62 @@ export function audit(s) {
       s.ms.reduce((a, m) => a + m.pot, 0) ===
       4000 * U
   );
+}
+
+// A market fill is counted once. Each member sees their own side, price and cash flow.
+export function memberLeg(f,u) {
+  if(u!==f.maker && u!==f.taker) return null;
+  const maker=u===f.maker, opening=f.makerSide!==f.d;
+  const sell=maker?f.makerSell:f.sell, p=maker && opening?100-f.p:f.p;
+  const principal=f.q*p*10000, fee=maker?0:f.f;
+  return {x:maker?f.makerSide:f.d,p,q:f.q,sell,fee,principal,
+    type:opening?"開倉買入":sell?"轉讓賣出":"轉讓買入",
+    seq:maker?f.makerOrder:f.seq,netCash:(sell?principal:-principal)-fee};
+}
+
+export function positionSummary(m,u) {
+  const S=[{q:0,c:0},{q:0,c:0}];
+  let resale=0, merged=0, grossSales=0, netSales=0, purchases=0;
+  const out=(x,q)=>{
+    const pos=S[x];
+    if(q>pos.q) throw Error("持倉流水缺漏");
+    const cost=q===pos.q?pos.c:Math.round(pos.c*q/pos.q);
+    pos.q-=q;pos.c-=cost;
+    return cost;
+  };
+  const events=[...m.fills].reverse().concat((m.mergeLog||[]).filter(g=>g.u===u));
+  for(const ev of events.sort((a,b)=>a.seq-b.seq)) {
+    if(ev.maker===undefined) {
+      merged+=ev.q*U-out(0,ev.q)-out(1,ev.q);
+      continue;
+    }
+    const l=memberLeg(ev,u);
+    if(!l)continue;
+    if(l.sell){
+      grossSales+=l.principal;
+      netSales+=l.netCash;
+      resale+=l.netCash-out(l.x,l.q);
+    } else {
+      purchases+=l.principal;
+      S[l.x].q+=l.q;S[l.x].c-=l.netCash;
+    }
+  }
+  const p=m.paid, pending=!!p?.states && p.states[u]!=="paid";
+  const receivable=pending?p.due[u]:0;
+  const cost=S[0].c+S[1].c;
+  const settlement=p&&!pending?p.amounts[u]-cost:null;
+  const refund=p?.feeRefunds?.[u]||0;
+  return {S,resale,merged,purchases,grossSales,netSales,receivable,pending,cost,
+    settlement,refund,realized:resale+merged,settle:(settlement??0)+refund};
+}
+export function marketAccounting(m) {
+  const sum=(items,fn)=>items.reduce((a,x)=>a+fn(x),0);
+  const opening=sum(m.fills,f=>f.d===f.makerSide?0:f.q*U);
+  const merges=sum(m.mergeLog||[],g=>g.q*U);
+  const payouts=sum(m.paid?.amounts||[],v=>v);
+  const refunds=sum(m.paid?.feeRefunds||[],v=>v);
+  const buyFees=sum(m.fills,f=>f.sell?0:f.f), sellFees=sum(m.fills,f=>f.sell?f.f:0);
+  const awaiting=m.paid?m.pot:0;
+  return {opening,merges,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
+    netFees:buyFees+sellFees-refunds,difference:opening-merges-payouts-m.pot};
 }
