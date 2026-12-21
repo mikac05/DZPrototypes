@@ -78,6 +78,15 @@ try {
   await click(o,"nav:events");
   await go(p,"client/polymarket/self.html");
   const action = k=>p.locator('[data-a="'+k+'"]:visible').first().click();
+  // Plan 1221: one status select, no chart or quote table, one-line time, history link, preset default.
+  assert.equal(await p.locator("#status").count(),1);
+  assert.equal(await p.locator(".st-row").count(),0);
+  await p.locator("button.q-title").first().click();
+  assert.equal(await p.locator(".chart, table.quote, dl.times").count(),0);
+  assert.equal(await p.locator("p.when").count(),1);
+  assert.equal(await p.locator('[data-a="history"]').count(),1);
+  assert.equal(await p.locator("#amt").inputValue(),"50");
+  await go(p,"client/polymarket/self.html");
   for(const w of [320,360,375,390,480,768,1440])await fit(p,w);
   await fit(p,390);
   const price=await p.locator(".px").first().boundingBox();

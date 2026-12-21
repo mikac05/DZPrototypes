@@ -275,8 +275,16 @@ export function runSchedules(s) {
     sc.status=sc.results.some(r=>r.reason)?"skipped":"executed";
     sc.executedAt=s.now;
     out.push(sc);
-    s.ops.auditLog?.unshift({time:s.now,actor:"系統",role:"排程",cat:"發布／下架",target:sc.id,
-      detail:sc.results.map(r=>catalog[r.id].title+" · "+(r.reason||"已展示")).join("、")});
+    s.ops.timeline ??= [];
+    for (const r of sc.results) {
+      s.ops.timeline.unshift({
+        time: s.now,
+        mid: r.id,
+        source: "排程",
+        text: r.reason ? `預約未執行：${r.reason}` : "預約展示已執行",
+        ref: sc.id,
+      });
+    }
   }
   return out;
 }

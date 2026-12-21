@@ -164,6 +164,9 @@ function defaultOps(baseState) {
     reviews: [],
     tickets: [],
     auditLog: [],
+    timeline: [],
+    auditSeq: 0,
+    batchSeq: 0,
   };
 }
 
@@ -191,6 +194,9 @@ function hydrate(raw) {
     base.ops.reviews = Array.isArray(base.ops.reviews) ? base.ops.reviews : [];
     base.ops.tickets = Array.isArray(base.ops.tickets) ? base.ops.tickets : [];
     base.ops.auditLog = Array.isArray(base.ops.auditLog) ? base.ops.auditLog : [];
+    base.ops.timeline = Array.isArray(base.ops.timeline) ? base.ops.timeline : [];
+    base.ops.auditSeq = Number.isSafeInteger(base.ops.auditSeq) ? base.ops.auditSeq : base.ops.auditLog.length;
+    base.ops.batchSeq = Number.isSafeInteger(base.ops.batchSeq) ? base.ops.batchSeq : 0;
   }
   return base;
 }
@@ -243,8 +249,11 @@ const ui = {
   finTab: "markets", // markets | ledger | crosscheck
   finMember: "all",
 
-  logCat: "all",
-  logSearch: "",
+  logStart: "",
+  logEnd: "",
+  logActor: "",
+  logOp: "",
+  logBiz: "",
 
   calcPrice: 60,
   calcQty: 100,
@@ -282,6 +291,66 @@ function reloadFromStorage() {
   ui.planned.clear();
 }
 
+function marketBiz(state, id) {
+  return `M${id}-v${state.ops?.markets?.[id]?.version || 1}`;
+}
+
+function nextAuditId(state) {
+  state.ops.auditSeq = (state.ops.auditSeq ?? state.ops.auditLog.length) + 1;
+  return `LOG-${String(state.ops.auditSeq).padStart(6, "0")}`;
+}
+
+function nextBatchId(state) {
+  state.ops.batchSeq = (state.ops.batchSeq ?? 0) + 1;
+  return `B-${String(state.ops.batchSeq).padStart(4, "0")}`;
+}
+
+function pushTimeline(state, mid, source, text, ref = "") {
+  if (!Number.isInteger(mid)) return;
+  state.ops.timeline ??= [];
+  state.ops.timeline.unshift({
+    time: state.now,
+    mid,
+    source,
+    text,
+    ref: ref || "",
+  });
+}
+
+function writeAudit(state, entry, actor = currentActor()) {
+  if (!entry) return;
+  const row = {
+    id: nextAuditId(state),
+    time: state.now,
+    actor: actor.name,
+    role: actor.role,
+    module: entry.module || "預測市場",
+    op: entry.op || entry.cat || "操作",
+    biz: entry.biz || entry.target || "—",
+    ip: entry.ip || "10.0.*.*",
+    ipLoc: entry.ipLoc || "內網",
+    result: entry.result || "成功",
+    detail: entry.detail || "",
+    before: entry.before ?? null,
+    after: entry.after ?? null,
+    batchId: entry.batchId || null,
+    caseId: entry.caseId || null,
+    refCode: entry.refCode || null,
+    reason: entry.reason || null,
+  };
+  state.ops.auditLog.unshift(row);
+  state.log.unshift(`${fmt(state.now, state.zone)} · [${row.actor}] ${row.op} ${row.biz}${row.detail ? " · " + row.detail : ""}`);
+}
+
+function logRejected(entry) {
+  const clone = structuredClone(s);
+  writeAudit(clone, { ...entry, result: "拒絕" });
+  const serialized = JSON.stringify(clone);
+  localStorage.setItem(key(), serialized);
+  lastRaw = serialized;
+  s = clone;
+}
+
 function commit(mutator, toastMsg, logInfo = null) {
   const latestRaw = localStorage.getItem(key());
   if (latestRaw !== lastRaw) {
@@ -304,20 +373,13 @@ function commit(mutator, toastMsg, logInfo = null) {
       throw new Error("帳本不變式檢查未通過（總額或可用餘額異常），已中止寫入。");
     }
     const finalMsg = typeof extraMsg === "string" && extraMsg ? extraMsg : toastMsg;
-    const actor = currentActor();
-    if (logInfo || finalMsg) {
-      const cat = logInfo?.cat || "系統";
-      const target = logInfo?.target || `站點 ${site}`;
-      const detail = logInfo?.detail || finalMsg;
-      clone.ops.auditLog.unshift({
-        time: clone.now,
-        actor: actor.name,
-        role: actor.role,
-        cat,
-        target,
-        detail,
-      });
-      clone.log.unshift(`${fmt(clone.now, clone.zone)} · [${actor.name}] ${detail}`);
+    if (logInfo) {
+      const resolved = typeof logInfo === "function" ? logInfo(clone, finalMsg) : logInfo;
+      if (Array.isArray(resolved)) {
+        for (const entry of [...resolved].reverse()) writeAudit(clone, entry);
+      } else if (resolved) {
+        writeAudit(clone, { ...resolved, detail: resolved.detail || finalMsg });
+      }
     }
     const serialized = JSON.stringify(clone);
     localStorage.setItem(key(), serialized);
@@ -450,7 +512,7 @@ function pageMeta() {
     tree: ["預測市場", "來源題庫"],
     reviews: ["預測市場", "覆核與異常"],
     settings: ["預測市場", "營運與風控設定"],
-    log: ["預測市場", "操作紀錄"],
+    log: ["系統管理", "操作日誌"],
     help: ["預測市場", "操作說明"],
     betsSite: ["遊戲管理","投注紀錄"],
     ledgerSite: ["財務管理","帳變紀錄"],
@@ -464,10 +526,10 @@ function pageMeta() {
 
 function renderSidebar() {
   const todos = countPendingTodos();
-  const navBtn = (id, label, badge = 0, badgeWarn = false) =>
+  const navBtn = (id, label, badge = 0, badgeWarn = false, tag = "") =>
     `<button class="menu-link ${page === id ? "selected" : ""}" data-a="nav:${id}">
       <span>${label}</span>
-      ${badge ? `<span class="menu-badge ${badgeWarn ? "warn" : ""}">${badge}</span>` : ""}
+      ${tag ? `<span class="demo-nav-tag">${esc(tag)}</span>` : badge ? `<span class="menu-badge ${badgeWarn ? "warn" : ""}">${badge}</span>` : ""}
     </button>`;
 
   return `
@@ -492,13 +554,13 @@ function renderSidebar() {
             ${navBtn("settings", "營運與風控設定")}
             ${navBtn("bets","成交明細")}
             ${navBtn("finance","財務與對帳")}
-            ${navBtn("log","操作紀錄")}
-            ${navBtn("help","操作說明")}
+            ${navBtn("help","操作說明",0,false,"DEMO")}
           </div>
         </details>
         <details class="menu-group" open><summary>遊戲管理</summary><div class="menu-children">${navBtn("betsSite","投注紀錄")}</div></details>
         <details class="menu-group" open><summary>財務管理</summary><div class="menu-children">${navBtn("ledgerSite","帳變紀錄")}</div></details>
         <details class="menu-group" open><summary>報表統計</summary><div class="menu-children">${navBtn("gamesSite","遊戲統計")}${navBtn("dailySite","營運統計")}</div></details>
+        <details class="menu-group" open><summary>系統管理</summary><div class="menu-children">${navBtn("log","操作日誌")}</div></details>
       </nav>
     </aside>
   `;
@@ -707,7 +769,7 @@ function renderMarketRow({m,c,sc,st}) {
     <td>${sc?`<span class="tag blue">預約 ${fmtShort(sc.runAt)}</span>`:toggle}</td>
     <td><span class="tag ${st.cls}">${st.label}</span>${st.reason?`<span class="sub-text">${esc(st.reason)}</span>`:""}</td>
     <td class="num">${fmtShort(marketCloseTs(m))}</td>
-    <td><div class="row-actions">${primary}${active?btn("pause-dlg","停盤","danger"):""}${m.on?`<button class="btn sm more-btn" data-a="more:${id}" aria-label="${esc(c.title)} 更多操作">⋯</button>`:""}</div></td></tr>`;
+    <td><div class="row-actions">${primary}${active?btn("pause-dlg","停止撮合並撤銷掛單","danger"):""}${m.on?`<button class="btn sm more-btn" data-a="more:${id}" aria-label="${esc(c.title)} 更多操作">⋯</button>`:""}</div></td></tr>`;
 }
 
 function renderTreePage() {
@@ -983,7 +1045,7 @@ function renderReviewsPage() {
 
 function renderReviewQueue(actor) {
   if (!s.ops.reviews.length) {
-    return `<div class="empty-box">目前尚無作廢或改判覆核單。可於上方分頁發起申請，再切換右上角角色由第二人覆核。</div>`;
+    return `<div class="empty-box">目前尚無作廢或改判覆核單。可於上方分頁發起申請，再從右下角「演示」切換角色由第二人覆核。</div>`;
   }
   return `
     <div class="table-wrap">
@@ -1551,57 +1613,115 @@ function renderSettingsPage() {
   `;
 }
 
-// ---- PAGE 5: 操作紀錄 (Audit Log) ----
-function renderLogPage() {
-  const cats = ["全部", "發布／下架", "同步／結算", "風控／設定", "覆核／異常", "系統"];
-  const list = s.ops.auditLog.filter((item) => {
-    if (ui.logCat !== "all" && item.cat !== ui.logCat) return false;
-    if (ui.logSearch) {
-      const hay = `${item.actor} ${item.cat} ${item.target} ${item.detail}`.toLowerCase();
-      if (!hay.includes(ui.logSearch.toLowerCase())) return false;
-    }
-    return true;
-  });
+// ---- PAGE 5: 操作日誌 (System Management -> Operation Log) ----
+function parseFilterTime(val, fallbackEnd = false) {
+  if (!val) return null;
+  try {
+    return localInstant(val, s.zone);
+  } catch {
+    const parsed = Date.parse(val);
+    return Number.isFinite(parsed) ? (fallbackEnd ? parsed + 59999 : parsed) : null;
+  }
+}
 
+function getFilteredLogs() {
+  const startMs = parseFilterTime(ui.logStart, false);
+  const endMs = parseFilterTime(ui.logEnd, true);
+  const actorQ = ui.logActor.trim().toLowerCase();
+  const opQ = ui.logOp.trim().toLowerCase();
+  const bizQ = ui.logBiz.trim().toLowerCase();
+  return s.ops.auditLog
+    .map((row, idx) => ({ row, idx }))
+    .filter(({ row }) => {
+      if (startMs !== null && row.time < startMs) return false;
+      if (endMs !== null && row.time > endMs) return false;
+      if (actorQ && !String(row.actor || "").toLowerCase().includes(actorQ)) return false;
+      const opText = String(row.op || row.cat || "");
+      if (opQ && !opText.toLowerCase().includes(opQ)) return false;
+      const bizText = String(row.biz || row.target || "");
+      if (bizQ && !bizText.toLowerCase().includes(bizQ)) return false;
+      return true;
+    });
+}
+
+function renderLogPage() {
+  const list = getFilteredLogs();
   return `
     <div class="page-head">
       <div>
-        <h1>操作紀錄</h1>
-        <p>記錄本站的上架發布、同步、補開獎、停復盤、設定修改與雙人覆核歷程，供稽核與爭議追溯。</p>
+        <h1>操作日誌</h1>
+        <p>僅記錄人員操作指令；查詢與瀏覽不寫入日誌。排程、來源與系統事件見「已選事件」場次時間軸。</p>
       </div>
     </div>
 
     <div class="panel">
-      <div class="toolbar">
-        <div class="toolbar-group">
-          <input id="logSearch" type="search" placeholder="搜尋操作人、場次或內容" value="${esc(ui.logSearch)}" style="width:230px">
-          <select id="logCat" aria-label="篩選操作類型">
-            ${cats.map((c, idx) => `<option value="${idx === 0 ? "all" : c}" ${(idx === 0 ? "all" : c) === ui.logCat ? "selected" : ""}>${c}</option>`).join("")}
-          </select>
+      <form class="log-filter-form" id="log-filter">
+        <label class="log-filter-field">
+          <span>操作時間（起）</span>
+          <input id="logStart" type="datetime-local" value="${esc(ui.logStart)}">
+        </label>
+        <label class="log-filter-field">
+          <span>操作時間（止）</span>
+          <input id="logEnd" type="datetime-local" value="${esc(ui.logEnd)}">
+        </label>
+        <label class="log-filter-field">
+          <span>操作人</span>
+          <input id="logActor" type="text" placeholder="例：張專員" value="${esc(ui.logActor)}">
+        </label>
+        <label class="log-filter-field">
+          <span>操作名稱</span>
+          <input id="logOp" type="text" placeholder="例：立即展示" value="${esc(ui.logOp)}">
+        </label>
+        <label class="log-filter-field">
+          <span>業務編號</span>
+          <input id="logBiz" type="text" placeholder="例：M0-v1" value="${esc(ui.logBiz)}">
+        </label>
+        <div class="log-filter-actions">
+          <button type="submit" class="btn primary">查詢</button>
+          <button type="button" class="btn" data-a="log-reset">重置</button>
         </div>
-        <span class="text-muted">共 ${list.length} 筆結構化紀錄（共享簡訊 ${s.log.length} 筆）</span>
-      </div>
+      </form>
       <div class="table-wrap">
         <table class="el-table">
           <thead>
-            <tr><th>站點時間</th><th>操作人員 ／ 角色</th><th>類型</th><th>目標對象</th><th>異動內容</th></tr>
+            <tr>
+              <th>日誌編號</th>
+              <th>操作人</th>
+              <th>模組</th>
+              <th>操作名稱</th>
+              <th>業務編號</th>
+              <th>操作 IP</th>
+              <th>IP 屬地</th>
+              <th>操作時間</th>
+              <th>詳情</th>
+            </tr>
           </thead>
           <tbody>
             ${
               list.length === 0
-                ? `<tr><td colspan="5"><div class="empty-box">尚無符合條件的操作紀錄。執行發布、同步、設定變更或推進演示時鐘後會即時記入。</div></td></tr>`
+                ? `<tr><td colspan="9"><div class="empty-box">目前沒有符合條件的操作日誌。</div></td></tr>`
                 : list
-                    .map(
-                      (row) => `
+                    .map(({ row, idx }) => {
+                      const idText = row.id || "—";
+                      const modText = row.module || "預測市場";
+                      const opText = row.op || row.cat || "操作";
+                      const bizText = row.biz || row.target || "—";
+                      const ipText = row.ip || "10.0.*.*";
+                      const locText = row.ipLoc || "內網";
+                      return `
                         <tr>
-                          <td class="nowrap">${fmt(row.time)}</td>
-                          <td class="nowrap"><strong>${esc(row.actor)}</strong><span class="sub-text">${esc(row.role)}</span></td>
-                          <td class="nowrap"><span class="tag">${esc(row.cat)}</span></td>
-                          <td class="nowrap">${esc(row.target)}</td>
-                          <td class="wrap">${esc(row.detail)}</td>
+                          <td class="nowrap"><code>${esc(idText)}</code></td>
+                          <td class="nowrap"><strong>${esc(row.actor || "—")}</strong>${row.role ? `<span class="sub-text">${esc(row.role)}</span>` : ""}</td>
+                          <td class="nowrap">${esc(modText)}</td>
+                          <td class="nowrap">${esc(opText)}${row.result && row.result !== "成功" ? ` <span class="tag ${row.result === "拒絕" ? "danger" : "warn"}">${esc(row.result)}</span>` : ""}</td>
+                          <td class="nowrap"><code>${esc(bizText)}</code></td>
+                          <td class="nowrap num">${esc(ipText)}</td>
+                          <td class="nowrap">${esc(locText)}</td>
+                          <td class="nowrap num">${fmt(row.time)}</td>
+                          <td class="nowrap"><button class="btn sm ghost" data-a="log-detail:${idx}">詳情</button></td>
                         </tr>
-                      `,
-                    )
+                      `;
+                    })
                     .join("")
             }
           </tbody>
@@ -1611,12 +1731,55 @@ function renderLogPage() {
   `;
 }
 
+function formatLogValue(val) {
+  if (val == null) return "—";
+  if (typeof val === "string") return val;
+  try {
+    return JSON.stringify(val, null, 2);
+  } catch {
+    return String(val);
+  }
+}
+
+function openLogDetailDialog(idx) {
+  const row = s.ops.auditLog[idx];
+  if (!row) return;
+  const hasDiff = row.before != null || row.after != null;
+  openDialog(
+    `操作日誌詳情 · ${esc(row.id || "舊紀錄")}`,
+    `
+      <div class="kv-list">
+        <div class="kv-row"><span>日誌編號</span><strong><code>${esc(row.id || "—")}</code></strong></div>
+        <div class="kv-row"><span>操作人 ／ 角色</span><strong>${esc(row.actor || "—")}${row.role ? `（${esc(row.role)}）` : ""}</strong></div>
+        <div class="kv-row"><span>模組 ／ 操作名稱</span><strong>${esc(row.module || "預測市場")} ／ ${esc(row.op || row.cat || "操作")}</strong></div>
+        <div class="kv-row"><span>業務編號</span><strong><code>${esc(row.biz || row.target || "—")}</code></strong></div>
+        <div class="kv-row"><span>結果</span><strong>${esc(row.result || "成功")}${row.refCode ? `（<code>${esc(row.refCode)}</code>）` : ""}</strong></div>
+        ${row.batchId ? `<div class="kv-row"><span>批次編號</span><strong><code>${esc(row.batchId)}</code></strong></div>` : ""}
+        ${row.caseId ? `<div class="kv-row"><span>覆核案件</span><strong><code>${esc(row.caseId)}</code></strong></div>` : ""}
+        <div class="kv-row"><span>操作 IP ／ 屬地</span><strong class="num">${esc(row.ip || "10.0.*.*")} ／ ${esc(row.ipLoc || "內網")}</strong></div>
+        <div class="kv-row"><span>操作時間</span><strong class="num">${fmt(row.time)}</strong></div>
+      </div>
+      ${
+        hasDiff
+          ? `<div class="log-diff-grid">
+              <div class="log-diff-box"><strong>修改前</strong><pre class="log-json">${esc(formatLogValue(row.before))}</pre></div>
+              <div class="log-diff-box"><strong>修改後</strong><pre class="log-json">${esc(formatLogValue(row.after))}</pre></div>
+            </div>
+            ${row.detail ? `<div class="callout">${esc(row.detail)}</div>` : ""}`
+          : `<div class="log-diff-box"><strong>內容</strong><pre class="log-json">${esc(row.detail || "—")}</pre></div>`
+      }
+    `,
+    `<button class="btn" data-a="dlg-close">關閉</button>`,
+  );
+}
+
 // ---- PAGE 6: 操作說明 (Help & Walkthrough) ----
 function renderHelpPage() {
   return `
     <div class="page-head">
       <div>
         <h1>操作說明與驗收指引</h1>
+        <div class="demo-page-notice" role="note">僅供 Demo 演示，正式後台無此頁。</div>
         <p>本頁對照 PM-V5 正式規則與本機合成模擬範圍，協助產品、營運與 QA 依步驟演練。</p>
       </div>
       <div class="page-actions">
@@ -1660,7 +1823,7 @@ function renderHelpPage() {
         <h3>08A 作廢與 08B 改判雙人覆核</h3>
         <ul>
           <li>在「覆核與異常」以「張專員」提交作廢或改判申請。</li>
-          <li>切至右上角「陳經理（覆核主管）」方能按核准，驗證防本人自審。</li>
+          <li>點右下角「演示」切換為「陳經理（覆核主管）」再按核准，驗證防本人自審。</li>
           <li>作廢按每份 50% 結算並退還原手續費；改判多領立待追回案，不自動扣款。</li>
         </ul>
       </article>
@@ -1997,6 +2160,7 @@ function openMarketInspectDialog(id) {
   const meta = getMeta(m);
   const st = marketStatus(m);
   const pos = totalPositions(m);
+  const tl = (s.ops.timeline || []).filter((t) => t.mid === id).slice(0, 20);
   openDialog(
     esc(c.title),
     `<div class="detail-state"><span class="tag ${st.cls}">${st.label}</span>
@@ -2025,7 +2189,27 @@ function openMarketInspectDialog(id) {
         <div class="kv-row"><span>累計成交 ／ 掛單</span><strong>${marketVolumeShares(m)} 份（${m.fills.length} 筆） ／ 掛單 ${m.orders.length} 筆</strong></div>
         <div class="kv-row"><span>發布鎖定費率</span><strong>面值 ${meta.ruleSnapshot.faceValue} U · ${meta.ruleSnapshot.feeModel === "curve" ? `曲線 k=${meta.ruleSnapshot.feeK}` : `固定 r=${meta.ruleSnapshot.feeR}`}</strong></div>
       </div>
-      </details><div><strong>會員持倉與派付</strong>
+      </details>
+      <details class="source-info">
+        <summary>事件時間軸（${tl.length}）</summary>
+        ${
+          tl.length
+            ? `<ul class="timeline-list">${tl
+                .map(
+                  (t) => `<li class="timeline-item">
+                    <span class="timeline-meta">
+                      <time class="num">${fmtShort(t.time)}</time>
+                      <span class="tag ${t.source === "排程" ? "blue" : t.source === "來源" ? "warn" : t.source === "演示" ? "purple" : ""}">${esc(t.source || "系統")}</span>
+                      ${t.ref ? `<code>${esc(t.ref)}</code>` : ""}
+                    </span>
+                    <span class="timeline-text">${esc(t.text)}</span>
+                  </li>`,
+                )
+                .join("")}</ul>`
+            : `<p class="text-muted" style="margin:6px 0">尚無系統、排程或來源事件。</p>`
+        }
+      </details>
+      <div><strong>會員持倉與派付</strong>
         <div class="table-wrap" style="margin-top:6px">
           <table class="el-table">
             <thead><tr><th>會員</th><th>YES 持有（鎖定）</th><th>NO 持有（鎖定）</th><th>結算派付狀態</th></tr></thead>
@@ -2299,6 +2483,15 @@ function handleAction(actionStr) {
     openBatchRetryPreview();
     return;
   }
+  if (cmd === "log-detail") {
+    openLogDetailDialog(Number(parts[1]));
+    return;
+  }
+  if (cmd === "log-reset") {
+    Object.assign(ui, { logStart: "", logEnd: "", logActor: "", logOp: "", logBiz: "" });
+    render();
+    return;
+  }
   if (cmd === "inspect-market") {
     openMarketInspectDialog(Number(parts[1]));
     return;
@@ -2312,11 +2505,28 @@ function handleAction(actionStr) {
   if (cmd === "publish-confirm") {
     const ids=[...ui.planned].filter(id=>!blockReason(id));
     const sched=ui.publishMode==="schedule";
-    if(!ids.length) {closeDialog();show("請重新選擇場次");return}
+    if(!ids.length) {
+      logRejected({ op: sched ? "預約展示" : "立即展示", biz: sched ? "schedule" : "publish", detail: "無合格場次可展示", refCode: "NO_VALID_TARGET" });
+      closeDialog();show("請重新選擇場次");return;
+    }
+    const beforeMap = {};
+    for (const id of ids) beforeMap[id] = { on: s.ms[id].on, visible: s.ms[id].visible };
     const ok=commit(z=>{
       if(sched) scheduleDisplay(z,ids,localInstant(ui.scheduleAt,z.zone));
       else for(const id of ids) publish(z,id,true);
-    },sched?"已建立預約，將於指定時間重新核對。":"已開啟展示。",{cat:"發布／下架",target:ids.map(i=>"M"+i).join("、"),detail:sched?"預約展示 "+ui.scheduleAt+" "+s.zone:"立即展示"});
+    },sched?"已建立預約，將於指定時間重新核對。":"已開啟展示。",(z)=>{
+      const batchId = ids.length > 1 ? nextBatchId(z) : null;
+      return ids.map(id=>({
+        op: sched ? "預約展示" : "立即展示",
+        biz: marketBiz(z, id),
+        batchId,
+        before: beforeMap[id],
+        after: sched
+          ? { on: z.ms[id].on, visible: z.ms[id].visible, scheduleAt: ui.scheduleAt + " " + z.zone }
+          : { on: z.ms[id].on, visible: z.ms[id].visible },
+        detail: sched ? `預約展示 ${ui.scheduleAt} ${z.zone}` : "立即展示",
+      }));
+    });
     closeDialog();
     if(ok) {
       ui.planned.clear();
@@ -2334,25 +2544,46 @@ function handleAction(actionStr) {
   }
   if(cmd==="sched-del" || cmd==="sched-now"){
     const id=+parts[1], now=cmd==="sched-now";
-    if(!pendingSchedule(id)) return;
+    const sc = pendingSchedule(id);
+    if(!sc) return;
     if(now){
       openDialog("確認提前展示？",`<p>${esc(C[id].title)} 將取消原預約並立即展示。交易開始及截止時間不變。</p>`,`<button class="btn" data-a="dlg-close">返回</button><button class="btn primary" data-a="sched-confirm:${id}">確認立即展示</button>`);
       return;
     }
-    commit(z=>setDisplay(z,z.ms[id],false),"已取消預約。",{cat:"發布／下架",target:"M"+id,detail:"取消展示預約"});
+    commit(z=>setDisplay(z,z.ms[id],false),"已取消預約。",z=>({
+      op:"取消展示預約",
+      biz:marketBiz(z,id),
+      before:{scheduled:true,scheduleId:sc.id,runAt:fmt(sc.runAt)},
+      after:{scheduled:false},
+      detail:"取消展示預約",
+    }));
     closeDialog();ui.evTab="all";render();return;
   }
   if(cmd==="sched-confirm" || cmd==="relist-confirm"){
     const id=+parts[1];
-    if(cmd==="sched-confirm"&&!pendingSchedule(id)) return;
+    const isSchedConfirm = cmd==="sched-confirm";
+    if(isSchedConfirm&&!pendingSchedule(id)) return;
+    const prev = { on: s.ms[id].on, visible: s.ms[id].visible, transferOnly: s.ms[id].transferOnly };
     commit(z=>{
-      if(cmd==="sched-confirm")setDisplay(z,z.ms[id],false);
+      if(isSchedConfirm)setDisplay(z,z.ms[id],false);
       setDisplay(z,z.ms[id],true);
-    },"已開啟一般展示，交易仍依官方時間與停盤限制。",{cat:"發布／下架",target:"M"+id,detail:cmd==="sched-confirm"?"預約改為立即展示":"重新展示"});
+    },"已開啟一般展示，交易仍依官方時間與停盤限制。",z=>({
+      op:isSchedConfirm?"預約改為立即展示":"開啟一般展示",
+      biz:marketBiz(z,id),
+      before:prev,
+      after:{on:z.ms[id].on,visible:z.ms[id].visible,transferOnly:z.ms[id].transferOnly},
+      detail:isSchedConfirm?"預約改為立即展示":"重新開啟一般展示",
+    }));
     closeDialog();ui.evTab="all";render();return;
   }
   if(cmd==="sched-ack"){
-    commit(z=>{const sc=z.ops.schedules.find(x=>x.id===parts[1]);if(sc?.status==="skipped")sc.status="acknowledged"},"已確認預約結果。");return;
+    commit(z=>{const sc=z.ops.schedules.find(x=>x.id===parts[1]);if(sc?.status==="skipped")sc.status="acknowledged"},"已確認預約結果。",{
+      op:"確認預約結果",
+      biz:parts[1],
+      before:{status:"skipped"},
+      after:{status:"acknowledged"},
+      detail:"確認預約未執行通知",
+    });return;
   }
   if(cmd==="relist"){
     const id=+parts[1];
@@ -2374,12 +2605,16 @@ function handleAction(actionStr) {
   if (cmd === "sync") {
     closeDialog();
     const id = Number(parts[1]);
+    const prevMode = s.ops.markets[id].mode;
+    const prevDraft = !!s.ops.markets[id].draftV2;
+    let detectedRuleChange = false;
     commit(
       (z) => {
         const m = z.ms[id];
         const meta = z.ops.markets[id];
         m.sync = z.now;
         if (meta.pendingSyncChange === "rule_change") {
+          detectedRuleChange = true;
           meta.pendingSyncChange = null;
           meta.mode = "paused";
           meta.pauseSeverity = "major";
@@ -2392,19 +2627,34 @@ function handleAction(actionStr) {
             newTitle: C[id].title + "（新版判定草稿）",
           };
           meta.lastSyncSummary = "偵測題意異動：已停盤撤餘並另建 v2 草稿";
+          pushTimeline(z, id, "系統", "同步偵測題意異動，自動停盤並建 v2 草稿", "sync");
           return `${C[id].title}：偵測題意變更，已暫停原場、撤銷餘單並另建 v2 草稿（不共用原倉，未派付）。`;
         }
         meta.lastSyncSummary = "同步完成：題目與截止無異動（未派付）";
         return `${C[id].title}：同步完成，題目及截止時間無異動，未觸發派付。`;
       },
       "",
-      { cat: "同步／結算", target: `M${id}`, detail: `同步三方數據：${C[id].title}` },
+      (z) => ({
+        op: "同步三方數據",
+        biz: marketBiz(z, id),
+        before: { mode: prevMode, draftV2: prevDraft },
+        after: { mode: z.ops.markets[id].mode, draftV2: !!z.ops.markets[id].draftV2, ruleChange: detectedRuleChange },
+        detail: z.ops.markets[id].lastSyncSummary,
+      }),
     );
     return;
   }
 
   if (cmd === "batch-sync-confirm") {
     const ids = [...ui.evChecked].filter((id) => s.ms[id]?.on);
+    if (!ids.length) {
+      logRejected({ op: "批量同步", biz: "batch-sync", detail: "無有效目標場次", refCode: "NO_VALID_TARGET" });
+      closeDialog();
+      show("沒有可同步的場次。");
+      return;
+    }
+    const beforeMap = {};
+    for (const id of ids) beforeMap[id] = { mode: s.ops.markets[id].mode, draftV2: !!s.ops.markets[id].draftV2 };
     commit(
       (z) => {
         let changed = 0;
@@ -2420,6 +2670,7 @@ function handleAction(actionStr) {
             m.orders = [];
             meta.draftV2 = { createdAt: z.now, reason: "供應商修訂", oldTitle: C[id].title, newTitle: C[id].title + "（v2 草稿）" };
             meta.lastSyncSummary = "已停盤並建 v2 草稿";
+            pushTimeline(z, id, "系統", "批量同步偵測題意異動，自動停盤並建 v2 草稿", "batch-sync");
             changed += 1;
           } else {
             meta.lastSyncSummary = "批量同步無異動";
@@ -2428,7 +2679,17 @@ function handleAction(actionStr) {
         return `批量同步完成：共 ${ids.length} 場（異動停盤 ${changed} 場，未觸發派付）。`;
       },
       "",
-      { cat: "同步／結算", target: `批量 ${ids.length} 場`, detail: `批量同步三方數據（${ids.length} 場）` },
+      (z) => {
+        const batchId = nextBatchId(z);
+        return ids.map((id) => ({
+          op: "批量同步",
+          biz: marketBiz(z, id),
+          batchId,
+          before: beforeMap[id],
+          after: { mode: z.ops.markets[id].mode, draftV2: !!z.ops.markets[id].draftV2 },
+          detail: z.ops.markets[id].lastSyncSummary,
+        }));
+      },
     );
     closeDialog();
     return;
@@ -2449,13 +2710,27 @@ function handleAction(actionStr) {
         return `${C[id].title}：已依官方選項 ID（${C[id].result}）補開獎，勝方 ${sideLabel(m.paid.d)}。`;
       },
       "",
-      { cat: "同步／結算", target: `M${id}`, detail: `補開獎並結算：${C[id].title}` },
+      (z) => ({
+        op: "補開獎",
+        biz: marketBiz(z, id),
+        before: { paid: false },
+        after: { paid: true, winner: sideLabel(z.ms[id].paid.d), resultId: C[id].result },
+        detail: `補開獎並結算：${C[id].title}`,
+      }),
     );
     return;
   }
 
   if (cmd === "batch-retry-confirm") {
     const ids = [...ui.evChecked].filter((id) => s.ms[id]?.on);
+    const eligibleIds = ids.filter((id) => canResolve(s, s.ms[id]) && s.ops.markets[id].missed);
+    if (!eligibleIds.length) {
+      logRejected({ op: "批量補開獎", biz: "batch-retry", detail: "無合格可補開獎場次", refCode: "NO_VALID_TARGET" });
+      closeDialog();
+      show("沒有合格可補開獎的場次。");
+      return;
+    }
+    const perResult = {};
     commit(
       (z) => {
         let done = 0;
@@ -2466,15 +2741,29 @@ function handleAction(actionStr) {
             settle(z, m, C[id].result);
             m.paid.at = z.now;
             z.ops.markets[id].payoutStates = { 0: "paid", 1: "paid", 2: "paid" };
+            perResult[id] = { result: "成功", detail: `補開獎完成，勝方 ${sideLabel(m.paid.d)}` };
             done += 1;
           } else {
+            perResult[id] = { result: "拒絕", refCode: "NOT_ELIGIBLE", detail: "未達補開獎條件，已略過" };
             skip += 1;
           }
         }
         return `批量補開獎完成：成功結算 ${done} 場，略過 ${skip} 場。`;
       },
       "",
-      { cat: "同步／結算", target: `批量 ${ids.length} 場`, detail: `批量補開獎執行` },
+      (z) => {
+        const batchId = nextBatchId(z);
+        return ids.map((id) => ({
+          op: "批量補開獎",
+          biz: marketBiz(z, id),
+          batchId,
+          result: perResult[id].result,
+          refCode: perResult[id].refCode || null,
+          before: { paid: perResult[id].result !== "成功" ? !!z.ms[id].paid : false },
+          after: { paid: !!z.ms[id].paid, winner: z.ms[id].paid ? sideLabel(z.ms[id].paid.d) : null },
+          detail: perResult[id].detail,
+        }));
+      },
     );
     closeDialog();
     return;
@@ -2523,15 +2812,23 @@ function handleAction(actionStr) {
 
   if(cmd==="lookup-empty"){
     const id=Number(parts[1]);
+    const prevStates = [...(s.ms[id].paid?.states || [])];
     commit(z=>{
       const m=z.ms[id];
       for(const u of [0,1,2])retryPayout(z,m,u,"not_credited");
-    },"原單已確認未入帳，餘額不變。請另行補派。",{cat:"同步／結算",target:"M"+id,detail:"原單查無入帳，未重送"});
+    },"原單已確認未入帳，餘額不變。請另行補派。",z=>({
+      op:"查證派付原單",
+      biz:marketBiz(z,id),
+      before:{payoutStates:prevStates},
+      after:{payoutStates:[...(z.ms[id].paid?.states || [])]},
+      detail:"原單查無入帳，未重送",
+    }));
     closeDialog();
     return;
   }
   if (cmd === "retry-pay-confirm") {
     const id = Number(parts[1]);
+    const prevStates = [...(s.ms[id].paid?.states || [])];
     commit(
       (z) => {
         const m=z.ms[id];
@@ -2546,7 +2843,13 @@ function handleAction(actionStr) {
         return `原單查證 ${checked} 戶，補派成功 ${retried} 戶。已入帳者已跳過。`;
       },
       "",
-      { cat: "同步／結算", target: `M${id}`, detail: `執行補派查單並完成逐戶對帳` },
+      (z, msg) => ({
+        op: "補派執行",
+        biz: marketBiz(z, id),
+        before: { payoutStates: prevStates },
+        after: { payoutStates: [...(z.ms[id].paid?.states || [])] },
+        detail: msg,
+      }),
     );
     closeDialog();
     return;
@@ -2565,21 +2868,38 @@ function handleAction(actionStr) {
   }
   if(cmd==="unlist-confirm"){
     const id=+parts[1];
+    const prev = { visible: s.ms[id].visible, transferOnly: s.ms[id].transferOnly, orders: s.ms[id].orders.length };
     commit(z=>{
       const m=z.ms[id];setDisplay(z,m,false);
       return m.paused?"已關閉一般展示，停盤持續中。":m.transferOnly?"已改為只轉讓，原掛單已撤銷。":"已關閉展示。";
-    },"",{cat:"發布／下架",target:"M"+id,detail:"關閉一般展示並撤銷未成交委託"});
+    },"",(z, msg)=>({
+      op:"關閉一般展示",
+      biz:marketBiz(z,id),
+      before:prev,
+      after:{visible:z.ms[id].visible,transferOnly:z.ms[id].transferOnly,orders:z.ms[id].orders.length},
+      detail:msg,
+    }));
     closeDialog();return;
   }
 
-  // Pause & Resume
+  // Pause (4a: 停止撮合並撤銷掛單) & Resume
   if (cmd === "pause-dlg") {
     const id = Number(parts[1]);
     const m = s.ms[id];
+    const orderCount = m.orders.length;
+    const holderCount = m.pos.filter(([y, n]) => y > 0 || n > 0).length;
+    const lockedCash = m.orders.reduce((a, o) => a + (o.sell ? 0 : o.p * 10000 * o.q), 0);
+    const lockedShares = m.orders.reduce((a, o) => a + (o.sell ? o.q : 0), 0);
     openDialog(
-      `異常停盤確認 · M${id}`,
+      `停止撮合並撤銷掛單 · M${id}`,
       `
-        <div class="callout danger">停盤後將立即停止撮合、撤銷全部 ${m.orders.length} 筆未成交餘單並釋放保留款；既有成交、持倉與履約款完整保留。</div>
+        <div class="callout danger">確認後立即停止撮合、撤銷全部未成交掛單並釋放保留款與鎖定份額。既有成交、持倉與履約款保留，復盤須依設定覆核。</div>
+        <div class="halt-impact">
+          <div class="halt-impact-item"><span>受影響掛單</span><strong>${orderCount} 筆</strong></div>
+          <div class="halt-impact-item"><span>持倉會員</span><strong>${holderCount} 人</strong></div>
+          <div class="halt-impact-item"><span>將釋放保留款</span><strong>${cashFixed(lockedCash)} U</strong></div>
+          <div class="halt-impact-item"><span>解鎖份額</span><strong>${lockedShares} 份</strong></div>
+        </div>
         <div class="field">
           <label>異常等級（影響 14.14 復盤權限）</label>
           <select id="pauseSeverity">
@@ -2588,13 +2908,13 @@ function handleAction(actionStr) {
           </select>
         </div>
         <div class="field">
-          <label>停盤原因</label>
-          <input id="pauseReason" type="text" value="來源訊號異常，營運手動停盤">
+          <label>原因 <span class="text-danger">*</span></label>
+          <input id="pauseReason" type="text" required placeholder="請輸入停止撮合原因（必填）">
         </div>
       `,
       `
         <button class="btn" data-a="dlg-close">取消</button>
-        <button class="btn danger-solid" data-a="pause-confirm:${id}">確認異常停盤並撤餘</button>
+        <button class="btn danger-solid" data-a="pause-confirm:${id}">確認停止撮合並撤銷掛單</button>
       `,
     );
     return;
@@ -2603,7 +2923,17 @@ function handleAction(actionStr) {
   if (cmd === "pause-confirm") {
     const id = Number(parts[1]);
     const severity = $("#pauseSeverity")?.value || "tech";
-    const reason = $("#pauseReason")?.value?.trim() || "營運手動停盤";
+    const reason = $("#pauseReason")?.value?.trim();
+    if (!reason) {
+      show("請填寫原因後再確認停止撮合並撤銷掛單。");
+      $("#pauseReason")?.focus();
+      return;
+    }
+    const prevM = s.ms[id];
+    const prevMeta = s.ops.markets[id];
+    const releasedCash = prevM.orders.reduce((a, o) => a + (o.sell ? 0 : o.p * 10000 * o.q), 0);
+    const unlockedShares = prevM.orders.reduce((a, o) => a + (o.sell ? o.q : 0), 0);
+    const prev = { mode: prevMeta.mode, paused: prevM.paused, orders: prevM.orders.length };
     commit(
       (z) => {
         const m = z.ms[id];
@@ -2613,10 +2943,25 @@ function handleAction(actionStr) {
         z.ops.markets[id].mode = "paused";
         z.ops.markets[id].pauseSeverity = severity;
         z.ops.markets[id].pauseReason = reason;
-        return `${C[id].title}：已異常停盤並撤銷 ${canceled} 筆餘單。`;
+        return `${C[id].title}：已停止撮合並撤銷 ${canceled} 筆掛單，釋放 ${cashFixed(releasedCash)} U ／ 解鎖 ${unlockedShares} 份。`;
       },
       "",
-      { cat: "風控／設定", target: `M${id}`, detail: `異常停盤（${severity === "major" ? "重大異常" : "技術異常"}）：${reason}` },
+      (z) => ({
+        op: "停止撮合並撤銷掛單",
+        biz: marketBiz(z, id),
+        reason,
+        before: prev,
+        after: {
+          mode: "paused",
+          paused: true,
+          orders: 0,
+          severity,
+          reason,
+          releasedCashU: cash(releasedCash),
+          unlockedShares,
+        },
+        detail: `停止撮合並撤銷掛單（${severity === "major" ? "重大異常" : "技術異常"}）：${reason}`,
+      }),
     );
     closeDialog();
     return;
@@ -2645,6 +2990,7 @@ function handleAction(actionStr) {
 
   if (cmd === "resume-confirm") {
     const id = Number(parts[1]);
+    const prev = { mode: s.ops.markets[id].mode, paused: s.ms[id].paused };
     commit(
       (z) => {
         const meta=z.ops.markets[id];
@@ -2655,27 +3001,41 @@ function handleAction(actionStr) {
         return `${C[id].title}：已解除停盤，展示設定不變，舊掛單不會恢復。`;
       },
       "",
-      { cat: "風控／設定", target: `M${id}`, detail: `覆核復盤：${C[id].title}` },
+      (z) => ({
+        op: "覆核復盤",
+        biz: marketBiz(z, id),
+        before: prev,
+        after: { mode: "normal", paused: false },
+        detail: `覆核復盤：${C[id].title}`,
+      }),
     );
     closeDialog();
     return;
   }
 
-  // Demo Clock & Synthetic Anomaly Injectors
+  // Demo Clock & Synthetic Anomaly Injectors (never written to 操作日誌)
   if(cmd==="source"){
     const id=Number($("#demoMarket")?.value);
+    const labelMap={disabled:"停用",closed:"關閉並進行中",missing:"缺交易開始",featured:"切換精選",stale:"中斷更新",restore:"來源恢復"};
     const patch={disabled:{enabled:false},closed:{closed:true,ongoing:true},missing:{start:null},
       featured:{featured:!s.ms[id]?.source.featured},stale:{fresh:false},
       restore:{enabled:true,closed:false,fresh:true,ongoing:s.now>=s.ms[id]?.source.eventStart,start:initial(site).ms[id]?.source.start}}[parts[1]];
     if(!patch || !s.ms[id])return;
     commit(z=>{
       const m=z.ms[id], meta=z.ops.markets[id];
+      const wasHold = m.hold;
+      const prevOrders = m.orders.length;
       if(!updateSource(z,m,patch,m.source.revision+1))throw Error("無法套用該筆更新");
+      const issue = marketGate(z,m).issue;
+      pushTimeline(z, id, "來源", `來源更新：${labelMap[parts[1]] || parts[1]}${issue ? "（" + issue + "）" : ""}`, `rev:${m.source.revision}`);
       if(m.hold && !["retro_close","conflict"].includes(meta.mode)){
-        meta.mode="paused"; meta.pauseReason=marketGate(z,m).issue || "來源已恢復，請覆核";
+        meta.mode="paused"; meta.pauseReason=issue || "來源已恢復，請覆核";
+        if (!wasHold) {
+          pushTimeline(z, id, "系統", `自動停盤並撤銷 ${prevOrders} 筆掛單`, `rev:${m.source.revision}`);
+        }
       }
-      return C[id].title+" · "+(marketGate(z,m).issue || "來源狀態已更新");
-    },"",{cat:"系統",target:"M"+id,detail:"模擬來源更新 "+parts[1]});
+      return C[id].title+" · "+(issue || "來源狀態已更新");
+    },"",null);
     return;
   }
   if(cmd==="clock-step" || cmd==="clock-next" || ["sim-time","sim-miss","sim-payout-fail","sim-payout-unknown"].includes(cmd)){
@@ -2694,9 +3054,17 @@ function handleAction(actionStr) {
       for(const m of z.ms){
         const meta=z.ops.markets[m.id];
         if((!m.on && !m.fills.length) || m.paid || !closed(z,m) || z.now<m.source.officialEnd || meta.missed) continue;
-        if(!canResolve(z,m)){meta.blockedResult=true;missed++;continue}
+        if(!canResolve(z,m)){
+          meta.blockedResult=true;
+          pushTimeline(z, m.id, "系統", "已到期但受阻，暫停自動結算", "blocked");
+          missed++;continue;
+        }
         if(meta.blockedResult){missed++;continue}
-        if(cmd==="sim-miss"){meta.missed=true;missed++;continue}
+        if(cmd==="sim-miss"){
+          meta.missed=true;
+          pushTimeline(z, m.id, "演示", "模擬漏接官方結果", "sim-miss");
+          missed++;continue;
+        }
         const faults={};
         if(m===faultTarget){
           const side=m.optionMap.findIndex(o=>o.id===C[m.id].result);
@@ -2706,12 +3074,18 @@ function handleAction(actionStr) {
           if(winners.length>1) faults[winners[1]]=cmd==="sim-payout-unknown"?"failed":"unknown";
         }
         if(settle(z,m,C[m.id].result,faults)){
-          if(hasFailedPayout(m)) issues++; else paid++;
+          if(hasFailedPayout(m)){
+            pushTimeline(z, m.id, "系統", "自動結算派付異常（含失敗或待查帳戶）", C[m.id].result);
+            issues++;
+          } else {
+            pushTimeline(z, m.id, "系統", `自動結算並派付完成（勝方 ${sideLabel(m.paid.d)}）`, C[m.id].result);
+            paid++;
+          }
         }
       }
       return [fmtShort(z.now),schedules.length?"重驗預約 "+schedules.length+" 筆":"",
         paid?"完成結算 "+paid+" 場":"",missed?"待核對 "+missed+" 場":"",issues?"派付待處理 "+issues+" 場":""].filter(Boolean).join(" · ");
-    },"",{cat:"系統",target:"演示時鐘",detail:({"sim-time":"截止開獎","sim-miss":"模擬漏接","sim-payout-fail":"模擬入帳前失敗","sim-payout-unknown":"模擬入帳待查","clock-step":"前進 30 分鐘","clock-next":"到下一個預約"})[cmd]});
+    },"",null);
     return;
   }
 
@@ -2722,11 +3096,13 @@ function handleAction(actionStr) {
         if (!target) throw new Error("目前無交易中場次可模擬題意異動");
         z.ops.markets[target.id].pendingSyncChange = "rule_change";
         z.ops.markets[target.id].mode="paused";
+        const canceled = target.orders.length;
         target.orders=[];
+        pushTimeline(z, target.id, "演示", `模擬三方題意異動，暫停並撤銷 ${canceled} 筆掛單`, "sim-rule-change");
         return `已對「${C[target.id].title}」注入合成題意異動，請點該列「同步三方」觀察停盤與建 v2 草稿。`;
       },
       "",
-      { cat: "系統", target: "合成異常", detail: "注入三方題意異動事件" },
+      null,
     );
     return;
   }
@@ -2749,10 +3125,11 @@ function handleAction(actionStr) {
           suspectFillSeqs: suspectSeqs,
           status: "pending",
         };
+        pushTimeline(z, target.id, "來源", `追溯提前截止，隔離 ${suspectSeqs.length} 筆可疑成交`, `rev:${target.source.revision}`);
         return `已模擬 D2 追溯提前截止：「${C[target.id].title}」隔離 ${suspectSeqs.length} 筆成交，請至「覆核與異常」核對。`;
       },
       "",
-      { cat: "覆核／異常", target: "D2 追溯截止", detail: "模擬官方追溯提前截止並隔離可疑成交" },
+      null,
     );
     return;
   }
@@ -2764,10 +3141,11 @@ function handleAction(actionStr) {
         if (!target) throw new Error("請先模擬漏接產生待開獎場次");
         z.ops.markets[target.id].mode = "conflict";
         z.ops.markets[target.id].pauseReason = "三方回傳結果與原選項映射衝突";
+        pushTimeline(z, target.id, "來源", "回傳結果與原選項映射衝突，已隔離", "conflict");
         return `已對「${C[target.id].title}」注入結果衝突並隔離，補開獎已鎖定，請至「覆核與異常」處置。`;
       },
       "",
-      { cat: "覆核／異常", target: "結果衝突", detail: "模擬結果衝突並隔離受影響場次" },
+      null,
     );
     return;
   }
@@ -2781,7 +3159,13 @@ function handleAction(actionStr) {
         return `${C[id].title}：已核對官方唯一結果並解除衝突隔離，現可執行補開獎。`;
       },
       "",
-      { cat: "覆核／異常", target: `M${id}`, detail: `解除結果衝突隔離：${C[id].title}` },
+      (z) => ({
+        op: "解除結果衝突隔離",
+        biz: marketBiz(z, id),
+        before: { mode: "conflict" },
+        after: { mode: "normal" },
+        detail: `解除結果衝突隔離：${C[id].title}`,
+      }),
     );
     return;
   }
@@ -2802,7 +3186,13 @@ function handleAction(actionStr) {
         return `${C[id].title}：已標記轉差額更正（保留原流水，不直接回滾錢包）。`;
       },
       "",
-      { cat: "覆核／異常", target: `M${id}`, detail: `D2 追溯提前截止處置：${decision === "validated" ? "認定有效" : "轉差額更正"}` },
+      (z) => ({
+        op: decision === "validated" ? "D2 認定有效" : "D2 轉差額更正",
+        biz: marketBiz(z, id),
+        before: { retroStatus: "pending" },
+        after: { retroStatus: decision },
+        detail: `D2 追溯提前截止處置：${decision === "validated" ? "認定有效" : "轉差額更正"}`,
+      }),
     );
     return;
   }
@@ -2817,9 +3207,11 @@ function handleAction(actionStr) {
     }
     if(!canResolve(s,s.ms[id])){show("場次未到期或已有覆核，請重新確認");return}
     const pv = calcVoidPreview(s.ms[id]);
+    let createdRevId = "";
     commit(
       (z) => {
         const revId = "REV-" + (++z.seq);
+        createdRevId = revId;
         z.ops.reviews.unshift({
           id: revId,
           type: "void",
@@ -2837,7 +3229,15 @@ function handleAction(actionStr) {
         ui.reviewTab = "queue";
       },
       "已提交 08A 作廢覆核單，請切換至第二名具權限人員覆核。",
-      { cat: "覆核／異常", target: `M${id}`, detail: `提交 08A 正式作廢申請：${reason}` },
+      (z) => ({
+        op: "提交08A作廢覆核",
+        biz: createdRevId,
+        caseId: createdRevId,
+        reason,
+        before: { market: marketBiz(z, id), paid: false },
+        after: { status: "pending", principalU: cash(pv.totalPrincipal), feeRefundU: cash(pv.totalFeeRefund), reason },
+        detail: `提交 08A 正式作廢申請：${reason}`,
+      }),
     );
     return;
   }
@@ -2850,9 +3250,11 @@ function handleAction(actionStr) {
       return;
     }
     const pv = calcCorrectionPreview(s.ms[id], ui.correctWinner);
+    let createdRevId = "";
     commit(
       (z) => {
         const revId = "REV-" + Date.now().toString(36).slice(-4).toUpperCase();
+        createdRevId = revId;
         z.ops.reviews.unshift({
           id: revId,
           type: "correct",
@@ -2870,7 +3272,21 @@ function handleAction(actionStr) {
         ui.reviewTab = "queue";
       },
       "已提交 08B 改判覆核單，請切換至第二名具權限人員覆核。",
-      { cat: "覆核／異常", target: `M${id}`, detail: `提交 08B 改判申請（目標：${sideLabel(ui.correctWinner)}）：${reason}` },
+      (z) => ({
+        op: "提交08B改判覆核",
+        biz: createdRevId,
+        caseId: createdRevId,
+        reason,
+        before: { market: marketBiz(z, id), winner: sideLabel(z.ms[id].paid?.d) },
+        after: {
+          status: "pending",
+          newWinner: sideLabel(ui.correctWinner),
+          reserveNeededU: cash(pv.totalReserveNeeded),
+          pendingRecoveryU: cash(pv.totalPendingRecovery),
+          reason,
+        },
+        detail: `提交 08B 改判申請（目標：${sideLabel(ui.correctWinner)}）：${reason}`,
+      }),
     );
     return;
   }
@@ -2878,11 +3294,15 @@ function handleAction(actionStr) {
   if (cmd === "rev-approve") {
     const revId = parts[1];
     const actor = currentActor();
+    let revType = "";
+    let targetMarketId = null;
     commit(
       (z) => {
         const r = z.ops.reviews.find((x) => x.id === revId && x.status === "pending");
         if (!r) throw new Error("找不到待覆核項目");
         if (r.submitter === actor.name) throw new Error("不可覆核自己提交的申請，請切換操作人員");
+        revType = r.type;
+        targetMarketId = r.marketId;
         const m = z.ms[r.marketId];
         if (r.type === "void") {
           if (m.paid) throw new Error("該場已完成派付，不可套用 08A 直接作廢");
@@ -2934,7 +3354,14 @@ function handleAction(actionStr) {
         return `已由 ${actor.name} 核准並執行 ${r.id}。`;
       },
       "",
-      { cat: "覆核／異常", target: revId, detail: `第二人覆核核准並執行 ${revId}` },
+      (z) => ({
+        op: revType === "void" ? "核准08A作廢覆核" : "核准08B改判覆核",
+        biz: revId,
+        caseId: revId,
+        before: { status: "pending", market: marketBiz(z, targetMarketId) },
+        after: { status: "approved", reviewer: actor.name },
+        detail: `第二人覆核核准並執行 ${revId}`,
+      }),
     );
     return;
   }
@@ -2942,17 +3369,26 @@ function handleAction(actionStr) {
   if (cmd === "rev-reject") {
     const revId = parts[1];
     const actor = currentActor();
+    let targetMarketId = null;
     commit(
       (z) => {
         const r = z.ops.reviews.find((x) => x.id === revId && x.status === "pending");
         if (!r) throw new Error("找不到待覆核項目");
         if (r.submitter === actor.name) throw new Error("不可由提交本人駁回或核准");
+        targetMarketId = r.marketId;
         r.status = "rejected";
         r.reviewer = actor.name;
         r.decidedAt = z.now;
       },
       `已駁回覆核單 ${revId}`,
-      { cat: "覆核／異常", target: revId, detail: `第二人駁回覆核申請 ${revId}` },
+      (z) => ({
+        op: "駁回覆核",
+        biz: revId,
+        caseId: revId,
+        before: { status: "pending", market: marketBiz(z, targetMarketId) },
+        after: { status: "rejected", reviewer: actor.name },
+        detail: `第二人駁回覆核申請 ${revId}`,
+      }),
     );
     return;
   }
@@ -2980,19 +3416,31 @@ function handleAction(actionStr) {
   if (cmd === "recover-case") {
     const [, mId, corrId, uStr] = parts;
     const u = Number(uStr);
+    let step = 0;
+    let prevRec = 0;
+    let nextRec = 0;
     commit(
       (z) => {
         const corr = z.ops.markets[Number(mId)].corrections.find((x) => x.id === corrId);
         const item = corr?.items.find((x) => x.u === u);
         if (!item) return;
+        prevRec = item.recovered;
         const remain = item.pendingRecovery - item.recovered;
-        const step = Math.min(remain, 30 * U);
+        step = Math.min(remain, 30 * U);
         item.recovered += step;
+        nextRec = item.recovered;
         z.ops.cfg.reserveBalance = +(z.ops.cfg.reserveBalance + step / U).toFixed(2);
         return `已登錄 ${MEMBERS[u].name} 實際追回 ${cashFixed(step)} U，並回補至更正預備款。`;
       },
       "",
-      { cat: "覆核／異常", target: corrId, detail: `登錄 08B 追回款回補預備款（${MEMBERS[u].code}）` },
+      {
+        op: "登錄08B追回",
+        biz: corrId,
+        caseId: corrId,
+        before: { recoveredU: cash(prevRec) },
+        after: { recoveredU: cash(nextRec), addedU: cash(step) },
+        detail: `登錄 08B 追回款回補預備款（${MEMBERS[u].code}）`,
+      },
     );
     return;
   }
@@ -3007,7 +3455,14 @@ function handleAction(actionStr) {
         if (item) item.negotiated = true;
       },
       `已標記 ${MEMBERS[u].name} 為協商／分期案件，依 D5 後續改判轉人工覆核不自動關案。`,
-      { cat: "覆核／異常", target: corrId, detail: `標記 D5 協商／分期人工覆核（${MEMBERS[u].code}）` },
+      {
+        op: "標記D5協商分期",
+        biz: corrId,
+        caseId: corrId,
+        before: { negotiated: false },
+        after: { negotiated: true },
+        detail: `標記 D5 協商／分期人工覆核（${MEMBERS[u].code}）`,
+      },
     );
     return;
   }
@@ -3016,9 +3471,11 @@ function handleAction(actionStr) {
   if (cmd === "create-ticket") {
     const [, mId, seq, uStr, deidRef] = parts;
     const summary = $("#ticketSummary")?.value?.trim() || "會員查詢成交與結算明細";
+    let createdTkId = "";
     commit(
       (z) => {
         const tkId = "CS-" + Date.now().toString(36).slice(-4).toUpperCase();
+        createdTkId = tkId;
         z.ops.tickets.unshift({
           id: tkId,
           createdAt: z.now,
@@ -3031,7 +3488,13 @@ function handleAction(actionStr) {
         });
       },
       "已建立客服申訴案件並生成去識別參考碼。",
-      { cat: "覆核／異常", target: `${site}-O${seq}`, detail: `建立客服案件：${summary}` },
+      (z) => ({
+        op: "建立客服案件",
+        biz: createdTkId,
+        caseId: createdTkId,
+        after: { market: marketBiz(z, Number(mId)), order: `${site}-O${seq}`, summary },
+        detail: `建立客服案件：${summary}`,
+      }),
     );
     closeDialog();
     return;
@@ -3055,6 +3518,13 @@ function handleAction(actionStr) {
       show("四個快捷金額須為嚴格遞增的正數。");
       return;
     }
+    const prevFee = {
+      feeModel: s.ops.cfg.feeModel,
+      faceValue: s.ops.cfg.faceValue,
+      feeK: s.ops.cfg.feeK,
+      feeR: s.ops.cfg.feeR,
+      quickAmounts: [...s.ops.cfg.quickAmounts],
+    };
     commit(
       (z) => {
         z.ops.cfg.feeModel = feeModel;
@@ -3065,7 +3535,13 @@ function handleAction(actionStr) {
         ui.draftFeeModel = null;
       },
       "已儲存費率與快捷金額（新費率與面值僅套用於新發布場次）。",
-      { cat: "風控／設定", target: "費率與快捷金額", detail: `更新費率 ${feeModel}（F=${faceValue}, k=${feeK}, r=${feeR}）, 快捷 [${quick.join(",")}]` },
+      {
+        op: "修改費率與快捷金額",
+        biz: "cfg.fee",
+        before: prevFee,
+        after: { feeModel, faceValue, feeK, feeR, quickAmounts: quick },
+        detail: `更新費率 ${feeModel}（F=${faceValue}, k=${feeK}, r=${feeR}）, 快捷 [${quick.join(",")}]`,
+      },
     );
     return;
   }
@@ -3083,6 +3559,7 @@ function handleAction(actionStr) {
       show("所有限額須為大於 0 的數字。");
       return;
     }
+    const prevLim = { ...s.ops.cfg.limits };
     commit(
       (z) => {
         z.ops.cfg.limits = nextLim;
@@ -3119,7 +3596,13 @@ function handleAction(actionStr) {
           : "已儲存站點限額，現有掛單均符合新限額。";
       },
       "",
-      { cat: "風控／設定", target: "站點限額", detail: `更新站點交易限額並執行 D3 重驗` },
+      (_, msg) => ({
+        op: "修改站點限額",
+        biz: "cfg.limits",
+        before: prevLim,
+        after: nextLim,
+        detail: msg,
+      }),
     );
     return;
   }
@@ -3133,6 +3616,7 @@ function handleAction(actionStr) {
       show("單場限額只能低於或等於站點預設限額。");
       return;
     }
+    const prevMarketLim = s.ops.cfg.marketLimits[mId] || { maxOrderAmount: null, maxOpenBuy: null };
     commit(
       (z) => {
         z.ops.cfg.marketLimits[mId] = { maxOrderAmount: mOrd, maxOpenBuy: mBuy };
@@ -3156,7 +3640,13 @@ function handleAction(actionStr) {
         return `已套用 M${mId} 單場下調限額${canceled ? `，依 D3 撤銷 ${canceled} 筆超額買單` : "，無超額掛單"}。`;
       },
       "",
-      { cat: "風控／設定", target: `M${mId}`, detail: `設定單場下調限額（單筆≤${mOrd ?? "預設"}，未成交買單≤${mBuy ?? "預設"}）` },
+      {
+        op: "修改單場限額",
+        biz: `cfg.marketLimits.M${mId}`,
+        before: prevMarketLim,
+        after: { maxOrderAmount: mOrd, maxOpenBuy: mBuy },
+        detail: `設定單場下調限額（單筆≤${mOrd ?? "預設"}，未成交買單≤${mBuy ?? "預設"}）`,
+      },
     );
     return;
   }
@@ -3173,7 +3663,13 @@ function handleAction(actionStr) {
           z.ops.cfg.toggles[field] = false;
         },
         "已關閉此項納入開關。",
-        { cat: "風控／設定", target: field, detail: `關閉營運納入開關：${field}` },
+        {
+          op: "關閉納入開關",
+          biz: `cfg.toggles.${field}`,
+          before: { enabled: true },
+          after: { enabled: false },
+          detail: `關閉營運納入開關：${field}`,
+        },
       );
       return;
     }
@@ -3211,6 +3707,7 @@ function handleAction(actionStr) {
   if (cmd === "toggle-biz-confirm") {
     const field = parts[1];
     const coef = decodeURIComponent(parts[2] || "");
+    const prevCoef = field === "validBet" ? s.ops.cfg.toggles.validBetCoef : field === "rebate" ? s.ops.cfg.toggles.rebateCoef : null;
     commit(
       (z) => {
         z.ops.cfg.toggles[field] = true;
@@ -3218,7 +3715,13 @@ function handleAction(actionStr) {
         if (field === "rebate") z.ops.cfg.toggles.rebateCoef = coef;
       },
       "已完成風險確認並開啟該項設定。",
-      { cat: "風控／設定", target: field, detail: `風險確認後開啟 ${field}${coef ? `（係數 ${coef}）` : ""}` },
+      {
+        op: "開啟納入開關",
+        biz: `cfg.toggles.${field}`,
+        before: { enabled: false, coef: prevCoef || null },
+        after: { enabled: true, coef: coef || null },
+        detail: `風險確認後開啟 ${field}${coef ? `（係數 ${coef}）` : ""}`,
+      },
     );
     closeDialog();
     return;
@@ -3230,12 +3733,19 @@ function handleAction(actionStr) {
       show("請輸入大於 0 的補足金額。");
       return;
     }
+    const prevBal = s.ops.cfg.reserveBalance;
     commit(
       (z) => {
         z.ops.cfg.reserveBalance = +(z.ops.cfg.reserveBalance + amt).toFixed(2);
       },
       `已人工補足更正預備款 +${amt.toFixed(2)} U。`,
-      { cat: "風控／設定", target: "更正預備款", detail: `人工補足更正預備款 +${amt.toFixed(2)} U` },
+      (z) => ({
+        op: "補足更正預備款",
+        biz: "cfg.reserve",
+        before: { reserveBalanceU: prevBal },
+        after: { reserveBalanceU: z.ops.cfg.reserveBalance, addedU: amt },
+        detail: `人工補足更正預備款 +${amt.toFixed(2)} U`,
+      }),
     );
     return;
   }
@@ -3247,13 +3757,20 @@ function handleAction(actionStr) {
       show("請輸入有效的預備款門檻。");
       return;
     }
+    const prev = { resumeMode: s.ops.cfg.resumeMode, reserveFloor: s.ops.cfg.reserveFloor };
     commit(
       (z) => {
         z.ops.cfg.resumeMode = resumeMode;
         z.ops.cfg.reserveFloor = floor;
       },
       "已儲存安全復盤策略與預備款告警門檻。",
-      { cat: "風控／設定", target: "安全策略", detail: `更新 14.14 復盤策略為 ${resumeMode}、預備款門檻 ${floor} U` },
+      {
+        op: "修改安全策略",
+        biz: "cfg.safety",
+        before: prev,
+        after: { resumeMode, reserveFloor: floor },
+        detail: `更新 14.14 復盤策略為 ${resumeMode}、預備款門檻 ${floor} U`,
+      },
     );
     return;
   }
@@ -3263,7 +3780,7 @@ function handleAction(actionStr) {
     if (ui.betMasked) {
       openDialog(
         "授權明碼檢視與匯出確認（15.15）",
-        `<div class="callout warn">依資料合規規則，預設採遮罩檢視與匯出。切換為明碼將記入操作稽核日誌。</div>`,
+        `<div class="callout warn">依資料合規規則，預設採遮罩檢視與匯出。切換為明碼將記入操作日誌。</div>`,
         `
           <button class="btn" data-a="dlg-close">維持遮罩</button>
           <button class="btn primary" data-a="unmask-confirm">授權切換明碼並留痕</button>
@@ -3282,7 +3799,13 @@ function handleAction(actionStr) {
     commit(
       () => {},
       "已授權切換為明碼檢視並記錄留痕。",
-      { cat: "系統", target: "注單明碼授權", detail: "授權開啟注單明碼檢視與匯出（15.15）" },
+      {
+        op: "授權檢視明碼",
+        biz: "mask.unmask",
+        before: { masked: true },
+        after: { masked: false },
+        detail: "授權開啟注單明碼檢視與匯出（15.15）",
+      },
     );
     closeDialog();
     return;
@@ -3313,7 +3836,11 @@ function handleAction(actionStr) {
     commit(
       () => {},
       `已匯出 ${rows.length} 筆成交明細（${ui.betMasked ? "遮罩版" : "授權明碼版"}）。`,
-      { cat: "系統", target: "注單匯出", detail: `匯出注單 CSV（${rows.length} 筆，${ui.betMasked ? "遮罩" : "明碼"}）` },
+      {
+        op: "匯出成交明細",
+        biz: "export.fills",
+        detail: `匯出注單 CSV（${rows.length} 筆，${ui.betMasked ? "遮罩" : "明碼"}）`,
+      },
     );
     return;
   }
@@ -3321,7 +3848,11 @@ function handleAction(actionStr) {
   if (cmd === "export-finance") {
     const {headers,rows}=financeTable();
     downloadCsv(`pm5-${ui.finTab}-${site}.csv`,["站點","時區","單位",...headers],rows.map(row=>[site,s.zone,"U",...row]));
-    commit(()=>{},"已匯出 "+financeTabs[ui.finTab],{cat:"系統",target:"財務匯出",detail:financeTabs[ui.finTab]+" · "+rows.length+" 列"});
+    commit(()=>{},"已匯出 "+financeTabs[ui.finTab],{
+      op:"匯出財務報表",
+      biz:`export.${ui.finTab}`,
+      detail:`${financeTabs[ui.finTab]} · ${rows.length} 列`,
+    });
     return;
   }
 
@@ -3329,7 +3860,7 @@ function handleAction(actionStr) {
   if (cmd === "reset") {
     openDialog(
       `重設本站合成示範資料？`,
-      `<p>將把 <code>pm5.4-${site}</code> 恢復為初始狀態（與玩家端同步重置），所有操作紀錄、模擬交易與設定將清除。</p>`,
+      `<p>將把 <code>pm5.4-${site}</code> 恢復為初始狀態（與玩家端同步重置），所有操作日誌、時間軸、模擬交易與設定將清除。</p>`,
       `
         <button class="btn" data-a="dlg-close">取消</button>
         <button class="btn danger-solid" data-a="reset-confirm">確認重設本站</button>
@@ -3419,7 +3950,6 @@ document.addEventListener("change", (e) => {
   if (t.id === "betMarket") { ui.betMarket = t.value; render(); return; }
   if (t.id === "betSide") { ui.betSide = t.value; render(); return; }
   if (t.id === "finMember") { ui.finMember = t.value; render(); return; }
-  if (t.id === "logCat") { ui.logCat = t.value; render(); return; }
   if (t.id === "cfgFeeModel") {
     ui.draftFeeModel = t.value;
     render();
@@ -3451,12 +3981,6 @@ document.addEventListener("input", (e) => {
     render();
     const inp = $("#betSearch");
     if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
-  } else if (t.id === "logSearch") {
-    ui.logSearch = t.value;
-    const pos = t.selectionStart;
-    render();
-    const inp = $("#logSearch");
-    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
   } else if (t.id === "revReason") {
     ui.reviewReason = t.value;
   } else if (t.id === "calcPrice" || t.id === "calcQty") {
@@ -3465,6 +3989,18 @@ document.addEventListener("input", (e) => {
     render();
     const focused = $(`#${t.id}`);
     if (focused) focused.focus();
+  }
+});
+
+document.addEventListener("submit", (e) => {
+  if (e.target?.id === "log-filter") {
+    e.preventDefault();
+    ui.logStart = $("#logStart")?.value || "";
+    ui.logEnd = $("#logEnd")?.value || "";
+    ui.logActor = $("#logActor")?.value || "";
+    ui.logOp = $("#logOp")?.value || "";
+    ui.logBiz = $("#logBiz")?.value || "";
+    render();
   }
 });
 

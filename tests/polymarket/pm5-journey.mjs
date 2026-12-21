@@ -188,14 +188,14 @@ try {
       // Guest must not see transfer filter or m0
       await guestPage.goto(`${url}/client/polymarket/self.html?site=A&user=guest`);
       await guestPage.waitForSelector("main");
-      assert.equal(await guestPage.locator('[data-a="status:transfer"]').count(), 0);
+      assert.equal(await guestPage.locator('#status option[value="transfer"]').count(), 0);
       assert.doesNotMatch(await guestPage.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
 
       // Member 甲: m0 absent from normal list, disabled with no asks in transfer tab, cannot bid on either mode
       await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha`);
       await alpha.waitForSelector("main");
       assert.doesNotMatch(await alpha.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
-      await click(alpha, "status:transfer");
+      await alpha.selectOption("#status", "transfer");
       assert.match(await alpha.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
       assert.equal(await alpha.locator('.q-px button[disabled]').count(), 2);
 
@@ -229,7 +229,7 @@ try {
 
       // Other member (Member 甲) takes the 5 YES ask via transfer filter (forced IOC, no added pot)
       await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha`);
-      await click(alpha, "status:transfer");
+      await alpha.selectOption("#status", "transfer");
       const buyBtn = alpha.locator('[data-a="open:0:0"].px');
       assert.equal(await buyBtn.isDisabled(), false);
       assert.match(await buyBtn.innerText(), /0\.70/);

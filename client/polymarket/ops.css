@@ -1408,3 +1408,33 @@ dialog.market-side{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(6
 @media (min-width:1200px) and (max-width:1540px) {
  .tree-workspace {grid-template-columns:205px minmax(0,1fr) 238px;gap:10px}
 }
+
+/* Help page demo-only notice & sidebar tag */
+.demo-page-notice{margin:8px 0 6px;padding:10px 14px;border-radius:5px;border:1px solid var(--warn);border-left:4px solid var(--warn);background:var(--warn-bg);color:var(--text-strong);font-size:14px;font-weight:700;line-height:1.45}
+.demo-nav-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:3px;font-size:10.5px;font-weight:700;letter-spacing:.04em;line-height:1.2;background:var(--warn);color:#16181c;flex-shrink:0}
+.menu-link.selected .demo-nav-tag{background:#fff;color:#16181c}
+
+/* Operation log filters & diff dialog */
+.log-filter-form{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;background:var(--panel)}
+.log-filter-field{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.log-filter-field input{width:155px;max-width:100%}
+.log-filter-field input[type="datetime-local"]{width:186px}
+.log-filter-actions{display:flex;gap:8px;align-items:center}
+.log-diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.log-diff-box{display:grid;gap:6px;min-width:0}
+.log-diff-box strong{font-size:12.5px;color:var(--muted)}
+.log-json{margin:0;padding:10px 12px;border-radius:4px;border:1px solid var(--border-subtle);background:var(--soft);font:12px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+@media(max-width:760px){.log-diff-grid{grid-template-columns:1fr}.log-filter-field,.log-filter-field input,.log-filter-field input[type="datetime-local"]{width:100%}}
+
+/* Market detail event timeline */
+.timeline-list{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px;max-height:280px;overflow-y:auto}
+.timeline-item{padding:7px 10px;border:1px solid var(--border-subtle);border-radius:4px;background:var(--soft);display:grid;gap:3px;font-size:12.5px}
+.timeline-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:11.5px}
+.timeline-text{color:var(--text-strong);line-height:1.45}
+
+/* Halt impact summary */
+.halt-impact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.halt-impact-item{padding:9px 12px;border:1px solid var(--border);border-radius:4px;background:var(--soft);display:grid;gap:2px}
+.halt-impact-item span{font-size:12px;color:var(--muted)}
+.halt-impact-item strong{font-size:15px;color:var(--text-strong);font-variant-numeric:tabular-nums}
+@media(max-width:520px){.halt-impact{grid-template-columns:1fr}}
