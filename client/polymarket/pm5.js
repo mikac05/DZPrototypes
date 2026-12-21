@@ -80,7 +80,7 @@ let site = params.get("site") === "B" ? "B" : "A",
   expanded = new Set(),
   myTab = "pos",
   fillQuery = "",
-  chartSide = d,
+  shown = 20,
   budget = "50",
   qty = "10",
   price = "",
@@ -135,9 +135,12 @@ const EN = {
   年度單曲: "Single of the year",
   冬季盃: "Winter Cup",
 };
+// 4c: provider question/event text is fetched in the site's primary language only; UI chrome follows the member locale.
+const SITE_LANG = { A: "zh-TW", B: "en" },
+  primary = () => SITE_LANG[site] || "zh-TW";
 const name = (x) => t(x, EN[x] || x, ccMap(x)),
-  title = (j) => t(C[j].title, C[j].en, C[j].cn),
-  topic = (j) => name(C[j].event),
+  title = (j) => (primary() === "en" ? C[j].en : C[j].title),
+  topic = (j) => (primary() === "en" ? EN[C[j].event] || C[j].event : C[j].event),
   side = (x) => x===-1?t("作廢","Void"):(x ? "NO" : "YES"),
   px = (v) => (v / 100).toFixed(2),
   money = (v) =>
@@ -178,6 +181,47 @@ const fmtParts = (ts, withYear) => {
     const g = gateOf(s.ms[j]);
     return g.close != null && Number.isFinite(g.close) ? g.close : Infinity;
   };
+// Site-zone date parts for an instant; never the device clock.
+const zoneParts = (ts) =>
+    Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: s.zone, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "shortOffset",
+      }).formatToParts(new Date(ts)).map((x) => [x.type, x.value]),
+    ),
+  zoneOff = (ts) => zoneParts(ts).timeZoneName,
+  dayNo = (p) => Date.UTC(+p.year, p.month - 1, +p.day) / 864e5;
+// Card time: today / tomorrow / date, countdown in the final hour; offset only when it differs from now.
+function whenLabel(ts, open = false) {
+  if (ts == null || !Number.isFinite(ts)) return "—";
+  const ms = ts - s.now;
+  if (ms > 0 && ms <= 3600000) {
+    const mn = Math.max(1, Math.ceil(ms / 60000));
+    return open ? t(`${mn} 分後開盤`, `Opens in ${mn} min`) : t(`${mn} 分後截止`, `Closes in ${mn} min`);
+  }
+  const a = zoneParts(ts), n = zoneParts(s.now), diff = dayNo(a) - dayNo(n),
+    day = diff === 0 ? t("今天", "Today") : diff === 1 ? t("明天", "Tomorrow") : (a.year === n.year ? "" : a.year + "/") + a.month + "/" + a.day,
+    hm = `${a.hour}:${a.minute}${a.timeZoneName === n.timeZoneName ? "" : " " + a.timeZoneName}`;
+  return open ? t(`${day} ${hm} 開盤`, `Opens ${day} ${hm}`) : t(`${day} ${hm} 截止`, `Closes ${day} ${hm}`);
+}
+// Detail time: one line; "same time" only for identical instants; offsets shown per time only when they differ.
+function timeLine(g) {
+  const n = zoneParts(s.now),
+    stamps = [g.code === "preopen" ? g.start : null, g.close, g.officialEnd].filter((x) => x != null && Number.isFinite(x)),
+    mixed = new Set(stamps.map(zoneOff)).size > 1,
+    f = (ts) => {
+      if (ts == null || !Number.isFinite(ts)) return "—";
+      const p = zoneParts(ts);
+      return `${p.year === n.year ? "" : p.year + "/"}${p.month}/${p.day} ${p.hour}:${p.minute}${mixed ? " " + p.timeZoneName : ""}`;
+    },
+    it = (l, v) => `<span><em>${l}</em>${v}</span>`,
+    parts = [
+      ...(g.code === "preopen" && g.start != null ? [it(t("開盤", "Opens"), f(g.start))] : []),
+      it(t("截止", "Closes"), f(g.close)),
+      it(t("開獎", "Result"), g.officialEnd == null ? t("依官方公布", "Per official notice") : g.officialEnd === g.close ? t("同時", "Same time") : f(g.officialEnd)),
+    ];
+  return `<p class="when">${parts.join('<i aria-hidden="true">·</i>')}</p><p class="when-zone">${t("站點時間", "Site time")} ${mixed ? "" : zoneOff(stamps[0] ?? s.now) + " · "}${s.zone}</p>`;
+}
 
 // ---------- icons ----------
 const P = {
@@ -520,7 +564,7 @@ function sorted(ms) {
 // Keep card positions stable on live updates; never leak off or transfer markets across scopes.
 function ids() {
   const fresh = sorted(pool());
-  if (!layout) layout = fresh;
+  if (!layout) (layout = fresh), (shown = 20);
   const f = favs();
   const out = layout
     .filter((j) => {
@@ -551,14 +595,11 @@ function qRow(j) {
       return `<button class="px ${x ? "no" : "yes"}" disabled><span>${side(x)}</span><b>${label(st)}</b></button>`;
     return `<button class="px ${x ? "no" : "yes"}" data-a="open:${j}:${x}" aria-label="${side(x)} ${p ? t(`每份 ${px(p)} U`, `${px(p)} U per share`) : t("暫無賣方，可掛限價單", "No seller, place a limit order")}"><span>${side(x)}</span><b>${p ? px(p) + "<small> U</small>" : t("掛單", "Limit")}</b></button>`;
   };
-  const timeText =
-    st === "preopen"
-      ? `${I("clock")}${t("開盤", "Opens")} ${fmtCompact(g.start)}`
-      : `${I("clock")}${endShort(j)}`;
+  const timeText = `${I("clock")}${st === "preopen" ? whenLabel(g.start, true) : whenLabel(g.close)}`;
   const reason = (st === "unverified" || st === "paused") && g.issue ? `<small class="q-reason">${esc(issueText(g.issue))}</small>` : "";
   return `<div class="q ${canTrade(g) ? "" : "dim"}">
   <div class="q-top"><button class="q-title" data-a="open:${j}:0">${title(j)}</button><button class="star ${fav ? "on" : ""}" data-a="star:${j}" aria-pressed="${fav}" aria-label="${fav ? t("取消收藏", "Remove from favorites") : t("收藏", "Add to favorites")}">${I("star")}</button></div>
-  <div class="q-meta">${stChip(m)}<span>${timeText}</span><span>${v ? t(`${v} 份`, `${v} sh`) : t("無成交", "0 sh")}</span></div>
+  <div class="q-meta">${stChip(m)}<span>${timeText}</span>${v ? `<span>${t(`${v} 份`, `${v} sh`)}</span>` : ""}</div>
   ${reason}
   <div class="q-px">${pxBtn(0)}${pxBtn(1)}</div></div>`;
 }
@@ -605,8 +646,9 @@ function listHTML() {
     (dirty
       ? `<div class="upd" role="status">${I("refresh")}<span>${t("報價或狀態有更新，卡片保留原位。", "Prices or status changed. Cards stay in place.")}</span><button data-a="resort">${t("重排", "Re-sort")}</button></div>`
       : "") +
-    `<div class="grid">${[...g].map(([k, js]) => evCard(k, js)).join("")}</div>` +
-    `<p class="list-foot">${t("每份最佳可買價 · 猜對每份 1 U · 本站會員互撮", "Best buy price per share · 1 U if correct · Peer-to-peer on this site")}</p>`
+    `<div class="grid">${[...g].slice(0, shown).map(([k, js]) => evCard(k, js)).join("")}</div>` +
+    (g.size > shown ? `<button class="load-more" data-a="more">${t(`載入更多（還有 ${g.size - shown} 場）`, `Load more (${g.size - shown} left)`)}</button>` : "") +
+    `<p class="list-foot">${t("顯示每份最佳可買價，猜對每份 1 U", "Best buy price per share; 1 U if correct")} · ${t("站點時間", "Site time")} ${zoneOff(s.now)}</p>`
   );
 }
 function home() {
@@ -639,12 +681,14 @@ function home() {
     ],
     advBadge = (sub ? 1 : 0) + (sort !== "smart" ? 1 : 0);
   return `<section class="toolbar" aria-label="${t("搜尋與篩選市場", "Search and filter markets")}">
-  <div class="search-row">
-    <label class="search">${I("search")}<input id="q" type="search" value="${esc(query)}" placeholder="${t("搜尋事件、題目、分類、隊伍", "Search events, questions, categories")}" aria-label="${t("搜尋市場", "Search markets")}" autocomplete="off"></label>
-    <button type="button" class="adv-btn${advOpen || advBadge ? " on" : ""}" data-a="adv" aria-expanded="${advOpen}" aria-controls="adv-panel">${I("sliders")}<span>${t("篩選", "Filters")}</span>${advBadge ? `<em>${advBadge}</em>` : ""}</button>
+  <div class="tb-row">
+    <div class="chips cat-row">${chip("cat:", t("全部", "All"), !cat, "grid")}${gs.map((g) => chip("cat:" + g, name(g), cat === g, groupIcon(g))).join("")}${chip("fav", t("收藏", "Saved"), favOnly, "star")}</div>
+    <div class="tb-tools">
+      <label class="search">${I("search")}<input id="q" type="search" value="${esc(query)}" placeholder="${t("搜尋事件、題目、隊伍", "Search events, questions, teams")}" aria-label="${t("搜尋市場", "Search markets")}" autocomplete="off"></label>
+      <select id="status" class="st-sel" aria-label="${t("市場狀態", "Market status")}">${favOnly ? `<option value="" selected>${t("收藏・全部狀態", "Saved · all")}</option>` : ""}${statusKeys.map((k) => `<option value="${k}" ${!favOnly && status === k ? "selected" : ""}>${label(k)}</option>`).join("")}</select>
+      <button type="button" class="adv-btn${advOpen || advBadge ? " on" : ""}" data-a="adv" aria-expanded="${advOpen}" aria-controls="adv-panel" aria-label="${t("篩選", "Filters")}">${I("sliders")}<span class="adv-l">${t("篩選", "Filters")}</span>${advBadge ? `<em>${advBadge}</em>` : ""}</button>
+    </div>
   </div>
-  <div class="chips cat-row">${chip("cat:", t("全部", "All"), !cat, "grid")}${gs.map((g) => chip("cat:" + g, name(g), cat === g, groupIcon(g))).join("")}${chip("fav", t("收藏", "Saved"), favOnly, "star")}</div>
-  <div class="chips st-row">${statusKeys.map((k) => chip("status:" + k, `${label(k)} <em>${cnt(k)}</em>`, !favOnly && status === k)).join("")}</div>
   ${
     advOpen
       ? `<div id="adv-panel" class="adv-panel">
@@ -672,14 +716,22 @@ function pick(j, x, b, card = false) {
   sell = b;
   page = "trade";
   result = null;
-  chartSide = x;
   const m = s.ms[j],
     g = gateOf(m),
     q = b ? bid(m, x) : ask(m, x);
   price = q ? px(q) : "";
-  qty = String(b ? freeQ(m, x) || 1 : 10);
+  qty = b ? (freeQ(m, x) >= 1 ? "1" : "") : "10";
   ioc = g.code === "transfer" && !b;
-  if (card && !q && g.code !== "transfer") mode = "limit";
+  if (card) {
+    mode = q || g.code === "transfer" ? "quick" : "limit";
+    budget = defaultBudget();
+  }
+}
+// Largest preset not above 50 that the member can afford; blank if none.
+function defaultBudget() {
+  const ps = s.ops?.cfg.quickAmounts || QUICK,
+    ok = ps.filter((v) => v <= 50 && (guest || v * U <= available(s, u)));
+  return ok.length ? String(Math.max(...ok)) : "";
 }
 function plan() {
   const m = s.ms[i],
@@ -734,11 +786,11 @@ function simulate(pl) {
   if (!audit(z)) throw Error("balance");
   return { r, move: z.cash[u] - s.cash[u] };
 }
-function previewRows(pl, { r, move }) {
+function previewRows(pl, { r, move }, compact = false) {
   const m = s.ms[i],
     rest = r.left,
     cancel = pl.q - r.q - rest;
-  let h =
+  const cap =
     row(
       mode === "quick"
         ? sell
@@ -746,19 +798,20 @@ function previewRows(pl, { r, move }) {
           : t("保護價（最高可買）", "Price cap")
         : t("每份限價", "Limit per share"),
       px(pl.p) + " U",
-    ) +
-    row(
+    ),
+    fills = row(
       t("預計立即成交", "Fills now"),
       `${r.q} / ${pl.q} ${sh()}` +
         (r.q ? ` · ${t("均價", "avg")} ${money(r.cost / r.q)} U` : ""),
-    ) +
-    row(t("成交本金", "Principal"), money(r.cost) + " U") +
-    row(t("手續費（吃單方）", "Fee (taker)"), money(r.fees) + " U") +
-    row(
+    ),
+    pay = row(
       sell ? t("本次實收", "You receive") : t("本次支出（含費）", "You pay (incl. fee)"),
       money(Math.abs(move)) + " U",
       "strong",
-    );
+    ),
+    cost = row(t("成交本金", "Principal"), money(r.cost) + " U") + row(t("手續費（吃單方）", "Fee (taker)"), money(r.fees) + " U");
+  let h = compact ? "" : cap + fills + cost + pay;
+  if (compact) h += cost;
   if (rest)
     h += sell
       ? row(t("掛售中（鎖定份額）", "Resting sell (locked)"), `${rest} ${sh()}`)
@@ -799,9 +852,11 @@ function previewRows(pl, { r, move }) {
       );
     h += row(t("賣出後剩餘持倉", "Shares left after sale"), `${Q - r.q} ${sh()}`);
   }
-  if (!r.q && !rest)
-    h += `<p class="err">${I("alert")}${t("保護價內暫無可成交份數，送出會零成交。", "Nothing can fill within the price limit.")}</p>`;
-  return h;
+  const err = !r.q && !rest ? `<p class="err">${I("alert")}${t("保護價內暫無可成交份數，送出會零成交。", "Nothing can fill within the price limit.")}</p>` : "";
+  // Ticket shows the key rows; the full breakdown stays one tap away and is repeated in the confirm dialog.
+  return compact
+    ? cap + fills + pay + `<details class="pv-more" data-k="pv"><summary>${t("明細與情境", "Breakdown and outcomes")}</summary>${h}</details>` + err
+    : h + err;
 }
 function preview() {
   const box = $("#preview"),
@@ -827,7 +882,7 @@ function preview() {
   }
   try {
     const sim = simulate(pl);
-    box.innerHTML = previewRows(pl, sim);
+    box.innerHTML = previewRows(pl, sim, true);
     if (btn) btn.disabled = offline || (!sim.r.q && !sim.r.left);
   } catch (e) {
     box.innerHTML = `<p class="err">${I("alert")}<span>${
@@ -954,31 +1009,6 @@ function ticket(m) {
         : t("限價委託不以更差價成交。改單須先撤單並重新排隊。", "Limit orders never fill worse. Editing cancels and re-queues.")
   }</p></section>`;
 }
-function chart(m, x) {
-  const pts = [...m.fills]
-    .reverse()
-    .map((f) => fillPrice(f, x))
-    .filter((p) => p != null);
-  if (!pts.length)
-    return `<p class="muted chart-empty">${t("尚無本站成交，暫不繪製走勢。", "No trades on this site yet, so there is no line.")}</p>`;
-  const W = 340,
-    H = 140,
-    n = pts.length,
-    X = (k) => (n === 1 ? W / 2 : 12 + (k * (W - 24)) / (n - 1)),
-    Y = (p) => H - 10 - (p / 100) * (H - 20);
-  const grid = [25, 50, 75]
-    .map(
-      (g) =>
-        `<line x1="0" x2="${W}" y1="${Y(g)}" y2="${Y(g)}"/><text x="2" y="${Y(g) - 3}">${px(g)}</text>`,
-    )
-    .join("");
-  const line =
-    n > 1
-      ? `<polyline points="${pts.map((p, k) => `${X(k).toFixed(1)},${Y(p).toFixed(1)}`).join(" ")}"/>`
-      : "";
-  return `<svg class="chart ${x ? "no" : "yes"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t(`${side(x)} 本站成交價，共 ${n} 筆，最新 ${px(pts.at(-1))} U`, `${side(x)} trades on this site: ${n}, latest ${px(pts.at(-1))} U`)}"><g class="g">${grid}</g>${line}${pts.map((p, k) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="${k === n - 1 ? 4.5 : 2.5}"/>`).join("")}</svg>
-  <small class="muted">${t("最新", "Latest")} ${px(pts.at(-1))} U · ${t(`${n} 筆成交`, `${n} trades`)} · ${t("更新於", "Updated")} ${fmt(s.now)}</small>`;
-}
 function trade() {
   const m = s.ms[i],
     j = i,
@@ -990,20 +1020,21 @@ function trade() {
       `<button data-a="nav:home">${t("返回市場", "Back to markets")}</button>`,
     );
   const fav = favs().has(j),
-    cd = countdown(j);
+    cd = countdown(j),
+    last = m.fills[0],
+    recent = last && s.now - last.time <= 864e5 ? `<span>${t("最近成交", "Last trade")} ${tag(last.d)} <b>${px(last.p)} U</b></span>` : "",
+    act = `<div class="d-act">${recent}<button class="linkish" data-a="history">${t("成交紀錄", "Trade history")}${I("arrow")}</button></div>`;
   const head = `<section class="d-head">
   <button class="back" data-a="nav:home">${I("back")}${t("全部市場", "All markets")}</button>
   <div class="d-head-card">
   <div class="d-ev"><span class="cat">${catIcon(j)}</span><span>${topic(j)} · ${name(C[j].group)} · ${name(C[j].sub)}</span></div>
   <div class="d-title"><h1>${title(j)}</h1><button class="star ${fav ? "on" : ""}" data-a="star:${j}" aria-pressed="${fav}" aria-label="${fav ? t("取消收藏", "Remove from favorites") : t("收藏", "Add to favorites")}">${I("star")}</button></div>
   <div class="d-meta">${stChip(m)}${cd ? `<span class="cd">${I("clock")}${cd}<small>${t("（合成時鐘）", "(demo clock)")}</small></span>` : ""}</div>
-  <dl class="times">${g.start != null ? `<div><dt>${t("開始交易", "Trading opens")}</dt><dd>${fmtMs(g.start)}</dd></div>` : ""}<div><dt>${t("交易截止", "Trading closes")}</dt><dd>${fmtMs(g.close)}</dd></div><div><dt>${t("官方開獎", "Official result")}</dt><dd>${g.officialEnd != null ? fmtMs(g.officialEnd) : t("依官方結果", "Per official result")}</dd></div><div><dt>${t("站點時區", "Site time zone")}</dt><dd>${s.zone}</dd></div></dl>
-  <ul class="rules"><li>${t("猜對每份 1 U，猜錯為 0。", "Correct share pays 1 U; wrong pays 0.")}</li><li>${t("本站會員互撮，無對手不會成交。", "Peer-to-peer on this site. No counterparty, no fill.")}</li><li>${t("截止撤銷未成交委託，核對結果後派付。", "Unfilled orders cancel at close; payouts follow verification.")}</li></ul></div></section>`;
+  ${timeLine(g)}${lang !== primary() ? `<p class="lang-note">${I("info")}${t("題目以本站主語系顯示", "Questions are shown in this site's primary language")}</p>` : ""}
+  <ul class="rules"><li>${t("猜對每份 1 U，猜錯為 0。", "Correct share pays 1 U; wrong pays 0.")}</li><li>${t("本站會員互撮，無對手不會成交。", "Peer-to-peer on this site. No counterparty, no fill.")}</li><li>${t("截止撤銷未成交委託，核對結果後派付。", "Unfilled orders cancel at close; payouts follow verification.")}</li></ul>${act}</div></section>`;
   const info = `<section class="d-info">
-  <article class="panel"><header class="ph"><h2>${t("本站成交走勢", "Trades on this site")}</h2>${seg([[0, "YES"], [1, "NO"]], chartSide, "chart:", "sm")}</header>${chart(m, chartSide)}</article>
-  <article class="panel"><header class="ph"><h2>${t("本站最佳報價", "Best prices on this site")}</h2>${tip(t("報價說明", "Quote note"), t("只列每側最佳價，不提供訂單簿或逐檔深度。", "Best price per side only. No order book or depth."))}</header><table class="quote"><thead><tr><th></th><th>${t("可買入", "Buy at")}</th><th>${t("可賣出", "Sell at")}</th></tr></thead><tbody>${[0, 1].map((x) => `<tr><td>${tag(x)}</td><td>${ask(m, x) ? px(ask(m, x)) + " U" : "—"}</td><td>${bid(m, x) ? px(bid(m, x)) + " U" : "—"}</td></tr>`).join("")}</tbody></table></article>
-  <article class="panel"><h2>${t("最近成交", "Recent trades")}</h2>${m.fills.length ? `<ul class="trades">${m.fills.slice(0, 6).map((f) => `<li>${tag(f.d)}<b>${px(f.p)} U</b><span>× ${f.q} ${sh()}</span><small>${fmt(f.time)}</small></li>`).join("")}</ul>` : `<p class="muted">${t("尚無成交。", "No trades yet.")}</p>`}</article>
-  <article class="panel"><details><summary>${t("完整規則與費用", "Full rules and fees")}</summary><ul class="rules">
+  <article class="panel"><details data-k="rules"><summary>${t("完整規則與費用", "Full rules and fees")}</summary><ul class="rules">
+  ${g.code !== "preopen" && g.start != null ? `<li>${t("開始交易", "Trading opened")} ${fmtMs(g.start)}</li>` : ""}
   <li>${t("題目與結果來自授權供應商，本站不改價格、賠率或結果。", "Questions and results come from a licensed provider. The site does not change prices, odds or results.")}</li>
   <li>${t("吃單方付手續費，掛單方免費。費用 = 份數 × 面值 × k × p × (1 − p)，原型 k = 0.04 僅作試算。", "Takers pay a fee; makers pay none. Fee = shares × face value × k × p × (1 − p). Prototype uses k = 0.04 for illustration.")}</li>
   <li>${t("只交易整份，價格最小單位 0.01 U。快速交易帶價格保護，不設無限價市價單。", "Whole shares only, 0.01 U steps. Quick trades carry a price limit; no unlimited market orders.")}</li>
@@ -1418,6 +1449,18 @@ const dlg = (h, body, actions) =>
   `<form method="dialog" class="dlg"><header><h2>${h}</h2><button value="x" class="icon-btn" aria-label="${t("關閉", "Close")}">${I("x")}</button></header>${body}<div class="actions">${actions}</div></form>`;
 const closeBtn = (l) => `<button value="x">${l || t("返回", "Back")}</button>`;
 
+// Paged public trade history for this site (kept small: newest first, 20 at a time).
+let histN = 20;
+function history_(more = false) {
+  histN = more ? histN + 20 : 20;
+  const fs = s.ms[i].fills,
+    rows = fs.slice(0, histN);
+  modal(dlg(
+    t("成交紀錄", "Trade history"),
+    `<p class="dlg-sub">${title(i)}</p>${rows.length ? `<ul class="trades">${rows.map((f) => `<li>${tag(f.d)}<b>${px(f.p)} U</b><span>× ${f.q} ${sh()}</span><small>${fmt(f.time)}</small></li>`).join("")}</ul>` : `<p class="muted">${t("尚無成交。", "No trades yet.")}</p>`}`,
+    (fs.length > histN ? `<button type="button" data-a="histmore">${t("較早紀錄", "Older")}</button>` : "") + closeBtn(t("關閉", "Close")),
+  ));
+}
 // ---------- actions ----------
 const show = (x) => {
   clearTimeout(notice);
@@ -1514,7 +1557,9 @@ function act(a) {
     const f = freeQ(s.ms[i], d);
     qty = String(j === 100 ? f : Math.floor((f * j) / 100));
     if (+qty < 1) show(t("取整後為 0 份，無法送出。", "Rounds down to 0 shares; nothing to submit."));
-  } else if (k === "chart") chartSide = j;
+  } else if (k === "more") shown += 20;
+  else if (k === "history") return history_();
+  else if (k === "histmore") return history_(true);
   else if (k === "mytab") {
     page = "my";
     myTab = x;
@@ -1801,6 +1846,11 @@ document.onchange = (e) => {
   else if (a.id === "sort") {
     sort = v;
     layout = null;
+  } else if (a.id === "status") {
+    if (!v) return;
+    status = v;
+    favOnly = false;
+    layout = null;
   } else return;
   render();
   if (demoOpen && (a.id === "user" || a.id === "lang")) $("#" + a.id)?.focus();
@@ -1853,11 +1903,34 @@ window.addEventListener("storage", (e) => {
     return;
   }
   if (e.key !== key()) return;
+  refresh();
+});
+// 4d demo: in-place refresh. Keeps focus, caret, scroll and open sections; a pending review must be confirmed again.
+function refresh() {
   s = read();
+  const review = dl.open && dl.dataset.kind === "modal" && pending;
   pending = null;
-  if (dl.open && dl.dataset.kind === "modal") dl.close();
+  if (review) dl.close();
+  const a = document.activeElement,
+    id = a?.id,
+    ss = a?.selectionStart,
+    se = a?.selectionEnd,
+    y = scrollY,
+    open = [...document.querySelectorAll("#app details[data-k][open]")].map((x) => x.dataset.k);
   render();
-  show(t("市場已更新，請重新核對報價", "Market updated. Check prices again"));
+  for (const k of open) document.querySelector(`#app details[data-k="${k}"]`)?.setAttribute("open", "");
+  const el = id && document.getElementById(id);
+  if (el) {
+    el.focus({ preventScroll: true });
+    try {
+      if (ss != null) el.setSelectionRange(ss, se);
+    } catch {}
+  }
+  scrollTo(0, y);
+  if (review) show(t("市場已更新，請重新確認試算", "Market updated. Review your order again"));
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
 });
 addEventListener("offline", () => {
   offline = true;
