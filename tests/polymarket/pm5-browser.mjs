@@ -47,7 +47,7 @@ try {
     assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), "overflow "+width+" "+a.url());
   };
   await go(p,"client/polymarket/team.html");
-  assert.equal(await p.locator('#overview table:first-of-type').first().locator("tbody tr").count(),8);
+  assert.equal(await p.locator('#overview table:first-of-type').first().locator("tbody tr").count(),13);
   for(const id of ["system","admin-ui","admin-api","member-ui","member-api"]){
     await p.locator('nav a[href="#'+id+'"]').click();
     await p.locator('#'+id).waitFor();
@@ -62,7 +62,7 @@ try {
   assert.equal(await o.locator("#site, #zone, .clock-pill").count(),0);
   assert.equal(await o.locator('[data-a^="sim-"]').count(),0);
   await click(o,"fab");
-  assert.equal(await o.locator("#demo-panel [data-a^=\"sim-\"]").count(),6);
+  assert.equal(await o.locator("#demo-panel [data-a^=\"sim-\"]").count(),7);
   assert.equal(await o.locator("#demo-panel #site, #demo-panel #zone").count(),0);
   await o.keyboard.press("Escape");
   assert.equal(await o.locator("#demo-panel").count(),0);
@@ -70,7 +70,7 @@ try {
     await click(o,"nav:"+id);
     await fit(o,1440);
   }
-  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.3-A")));
+  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.4-A")));
   await click(o,"tree-select-all");
   await click(o,"publish-preview");
   await click(o,"publish-confirm");
@@ -78,8 +78,10 @@ try {
   await click(o,"nav:events");
   await go(p,"client/polymarket/self.html");
   const action = k=>p.locator('[data-a="'+k+'"]:visible').first().click();
-  for(const w of [360,390,768,1440])await fit(p,w);
+  for(const w of [320,360,375,390,480,768,1440])await fit(p,w);
   await fit(p,390);
+  const price=await p.locator(".px").first().boundingBox();
+  assert(price.y+price.height<740);
   await action("guide");
   await action("guide:close");
   await action("open:0:0");
@@ -92,9 +94,19 @@ try {
   await action("send");
   assert.equal((await state()).cash[1],939040000);
   await o.getByText(/100 份/).first().waitFor();
-  // VERIFY
+  await action("sn:account");
+  assert.equal(await p.locator(".acct tbody tr").count(),1);
+  await p.locator(".acct .order-link").click();
+  assert.equal(await p.locator("#fills tbody tr").count(),1);
+  // Only member fills appear in the prediction-market product tab.
   await click(o,"nav:betsSite");
   assert.equal(await o.locator(".native tbody tr").count(),2);
+  await o.locator('[data-report="game"]').click();
+  assert.equal(await o.locator(".native tbody tr").count(),0);
+  await o.locator('[data-report="pm"]').click();
+  await o.locator(".native tbody button").first().click();
+  assert.match(await o.locator("dialog").innerText(),/關聯成交明細/);
+  await o.keyboard.press("Escape");
   await click(o,"nav:ledgerSite");
   assert.equal(await o.locator(".native tbody tr").count(),3);
   await o.locator('[name=type]').selectOption("手續費");
@@ -104,6 +116,7 @@ try {
   await click(o,"fab");
   await click(o,"sim-miss");
   await click(o,"fab");
+  await click(o,"more:0");
   await click(o,"sync:0");
   assert.equal((await state()).ms[0].paid,null);
   await click(o,"retry-res:0");
@@ -113,6 +126,65 @@ try {
   assert.equal(await o.locator(".native tbody td").last().innerText(),"100");
   await click(o,"nav:dailySite");
   assert.equal(await o.locator(".native tbody td").last().innerText(),"2");
+  // Reset only this disposable test context.
+  const reset=async()=>{
+    await o.evaluate(()=>localStorage.removeItem("pm5.4-A"));
+    await o.reload();
+    await go(p,"client/polymarket/self.html");
+  };
+  await reset();
+  await click(o,"nav:tree");
+  await click(o,"tree-select-all");
+  await o.locator("#publishMode").selectOption("schedule");
+  await o.locator("#scheduleAt").fill("2027-01-01T20:30");
+  await o.locator("#scheduleAt").dispatchEvent("change");
+  await click(o,"publish-preview");
+  await click(o,"publish-confirm");
+  assert.equal((await state()).ms[3].on,false);
+  await click(o,"schedule-view:3");
+  assert.equal(await o.locator('[data-a^="sched-run"]').count(),0);
+  await o.keyboard.press("Escape");
+  await click(o,"fab");
+  await click(o,"clock-next");
+  assert.equal((await state()).ms[3].on,true);
+  assert.equal((await state()).now,(await state()).ms[3].source.start-1800000);
+  await click(o,"clock-step:30");
+  assert.equal((await state()).now,(await state()).ms[3].source.start);
+  await click(o,"fab");
+  for(const kind of ["fail","unknown","void"]){
+    await reset();
+    for(const step of ["open:0:0","amt:100","review","send"])await action(step);
+    await click(o,"fab");
+    await click(o,kind==="void"?"sim-miss":"sim-payout-"+kind);
+    await click(o,"fab");
+    assert.equal((await state()).cash[1],939040000);
+    if(kind==="void"){
+      await click(o,"nav:reviews");
+      await click(o,"rev-tab:void");
+      await o.locator("#revReason").fill("Synthetic void result");
+      await click(o,"submit-void:0");
+      const rev=(await state()).ops.reviews[0];
+      assert.equal(rev.status,"pending");
+      await click(o,"fab");
+      await o.locator("#actor").selectOption("op_b");
+      await click(o,"fab");
+      await click(o,"rev-approve:"+rev.id);
+      const z=await state();
+      assert(z.ms[0].paid.void);
+      assert.equal(z.cash[1],990000000);
+      assert.equal(z.fees,0);
+      assert.equal(z.ledger.filter(e=>e.type==="退費").length,1);
+      continue;
+    }
+    await click(o,"nav:finance");
+    await click(o,"fin-tab:pnl");
+    assert.match(await o.locator(".finance-table").innerText(),/待入帳 100.00/);
+    await click(o,"nav:events");
+    await click(o,"retry-pay:0");
+    await click(o,"retry-pay-confirm:0");
+    assert.equal((await state()).cash[1],1039040000);
+    assert.equal((await state()).ledger.filter(e=>e.type==="結算").length,1);
+  }
   await go(o,"backoffice/polymarket/self.html?site=B");
   await click(o,"nav:betsSite");
   assert.match(await o.locator(".native tbody").innerText(),/查無資料/);

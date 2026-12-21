@@ -9,8 +9,8 @@ import {
   settle,
   available,
   publish,
-  supply,
-  merge,
+  marketGate, setDisplay, setHold, updateSource, retryPayout, closeAt, runSchedules, localInstant, scheduleDisplay,
+  merge, memberLeg, positionSummary, marketAccounting,
   U,
 } from "../../client/polymarket/pm5-book.js";
 test("partial fill, taker fee and retained maker, pair merge", () => {
@@ -49,19 +49,12 @@ test("cutoff, missing result, conflict and repeated payout", () => {
   assert.equal(s.cash[0], 1039040000);
   assert(audit(s));
 });
-test("optional inventory takes only resting bids at member price", () => {
-  const s = initial(),
-    m = s.ms[3];
-  publish(s, 3, true, 10);
-  order(s, 3, 0, 0, false, 60, 10);
-  supply(s, m);
-  assert.equal(m.net, 5904000);
-  assert.equal(s.fees, 96000);
-  assert.equal(m.fills[0].taker, 3);
-  advance(s, Date.parse(catalog[3].endDate));
-  settle(s, m, catalog[3].result);
-  assert.equal(s.cash[3], 995904000);
-  assert(audit(s));
+test("first release has no pool funding or tenant order", () => {
+  const s = initial();
+  assert.throws(() => publish(s,3,true,10));
+  assert.throws(() => order(s,0,3,0,false,60,1));
+  assert.equal(s.ms[3].pot,0);
+  assert.ok(audit(s));
 });
 
 test("S01 settlement follows immutable option mapping, reject changed meaning", () => {
@@ -90,4 +83,171 @@ test("D1 transfer only, no new pairs or resting buys",()=>{
   const r=order(s,0,1,0,false,60,10);
   assert.equal(r.q,5);assert.equal(r.left,0);
   assert.equal(m.pot,10*U);assert(audit(s));
+});
+
+test("L01 schedule uses tenant time, rejects early execution, duplicates and stale work",()=>{
+  const s=initial(), m=s.ms[3], at=localInstant("2027-01-01T20:30",s.zone);
+  assert.equal(at,s.now+30*60000);
+  assert.equal(localInstant("2027-01-01T07:30","America/New_York"),at);
+  assert.throws(()=>localInstant("2027-03-14T02:30","America/New_York"));
+  assert.throws(()=>localInstant("2027-11-07T01:30","America/New_York"));
+  assert.throws(()=>scheduleDisplay(s,[3],Date.parse(catalog[3].endDate)));
+  const sc=scheduleDisplay(s,[3],at);
+  assert.throws(()=>scheduleDisplay(s,[3],at));
+  assert.equal(runSchedules(s).length,0);
+  assert.equal(m.on,false);
+  advance(s,at);
+  assert.equal(sc.status,"executed");
+  assert.equal(m.on,true);
+  assert.equal(marketGate(s,m).code,"preopen");
+  assert.throws(()=>order(s,3,0,0,false,50,1));
+  advance(s,marketGate(s,m).start);
+  assert.equal(marketGate(s,m).code,"open");
+  assert.equal(runSchedules(s).length,0);
+  const b=initial();
+  scheduleDisplay(b,[3],at).status="cancelled";
+  advance(b,at);
+  assert.equal(b.ms[3].on,false);
+});
+test("L02 source flags cannot enable trade or authorize a winner",()=>{
+  for(const key of ["enabled","closed","start"]){
+    const s=initial(),m=s.ms[0];
+    updateSource(s,m,{[key]:null},2);
+    assert.throws(()=>order(s,0,1,0,false,60,5));
+    assert.equal(m.orders.length,0);
+  }
+  const s=initial(),m=s.ms[0];
+  updateSource(s,m,{closed:true,ongoing:true,featured:true},3);
+  assert.equal(marketGate(s,m).code,"paused");
+  assert.equal(m.paid,null);
+  assert.equal(updateSource(s,m,{closed:false},2),false);
+  assert.throws(()=>setHold(s,m,false));
+  updateSource(s,m,{closed:false,ongoing:false},4);
+  assert.equal(marketGate(s,m).code,"paused");
+  setHold(s,m,false);
+  assert.equal(marketGate(s,m).code,"open");
+  assert.equal(m.orders.length,0);
+});
+test("T04 hold > visibility, resale cannot silently reopen or create pairs",()=>{
+  const s=initial(),m=s.ms[0];
+  order(s,0,0,0,false,60,10);
+  setHold(s,m,true);
+  setDisplay(s,m,false);
+  assert.equal(marketGate(s,m).code,"paused");
+  assert.equal(marketGate(s,m).listed,false);
+  setHold(s,m,false);
+  assert.equal(marketGate(s,m).code,"transfer");
+  assert.equal(m.orders.length,0);
+  order(s,0,0,0,true,55,4);
+  assert.equal(order(s,0,1,0,false,55,8).q,4);
+  assert.equal(m.orders.length,0);
+  assert.equal(m.pot,10*U);
+  advance(s,closeAt(s,m));
+  assert.throws(()=>setDisplay(s,m,true));
+  settle(s,m,"0-0");
+  assert.deepEqual(m.paid.amounts,[6*U,4*U,0,0]);
+  assert(audit(s));
+});
+test("hold blocks a merge even with an available pair",()=>{
+  const s=initial(),m=s.ms[2];
+  for(const d of [0,1]){order(s,2,0,d,false,50,2);order(s,2,1,1-d,false,50,2)}
+  setHold(s,m,true);
+  assert.throws(()=>merge(s,m,0,2));
+  assert.equal(m.pot,4*U);
+  assert(audit(s));
+});
+test("S02 pay only on confirmation, no replay or duplicate credits",()=>{
+  const s=initial(),m=s.ms[0];
+  for(const u of [0,1]) order(s,0,u,0,false,60,5);
+  advance(s,closeAt(s,m));
+  const before=[...s.cash];
+  assert(settle(s,m,'0-0',{0:'unknown',1:'failed'}));
+  assert.deepEqual(s.cash,before);
+  assert.equal(m.pot,10*U);
+  assert(audit(s));
+  assert.equal(retryPayout(s,m,0,'unknown'),false);
+  assert.equal(retryPayout(s,m,0,'retry'),false);
+  assert.equal(retryPayout(s,m,0,'confirmed'),true);
+  assert.equal(retryPayout(s,m,0,'confirmed'),false);
+  assert.equal(retryPayout(s,m,1,'retry'),true);
+  assert.equal(retryPayout(s,m,1,'retry'),false);
+  assert.equal(m.pot,0);
+  assert.equal(s.ledger.filter(e=>e.type==="結算").length,2);
+  assert(audit(s));
+});
+
+test("V04 one resting order, three fills, six sides, one cancelled share",()=>{
+  const s=initial(),m=s.ms[2];
+  order(s,2,0,0,false,60,10);
+  const original=m.orders[0].n;
+  for(const q of [3,4,2])order(s,2,1,1,false,40,q);
+  assert.equal(m.orders[0].q,1);
+  assert.equal(m.fills.length,3);
+  assert.equal(new Set(m.fills.map(f=>f.ref)).size,3);
+  assert.equal(m.fills.flatMap(f=>[memberLeg(f,0),memberLeg(f,1)]).length,6);
+  assert(m.fills.every(f=>memberLeg(f,0).seq===original));
+  assert.equal(positionSummary(m,0).S[0].q,9);
+  setDisplay(s,m,false);
+  assert.equal(m.orders.length,0);
+  assert.equal(m.pot,9*U);
+  assert.equal(available(s,0),s.cash[0]);
+  assert(audit(s));
+});
+test("V06 opening, resale and current owners reconcile with fees for either winner",()=>{
+  for(const side of [0,1]){
+    const s=initial(),m=s.ms[0];
+    order(s,0,1,0,false,60,100,true);
+    order(s,0,0,0,false,75,40);
+    order(s,0,1,0,true,75,40,true);
+    assert.equal(positionSummary(m,1).resale,5316000);
+    assert.equal(positionSummary(m,1).netSales,29700000);
+    assert.equal(m.pot,100*U);
+    advance(s,closeAt(s,m));
+    settle(s,m,"0-"+side);
+    const a=marketAccounting(m);
+    assert.deepEqual([a.opening,a.payouts,a.buyFees,a.sellFees,a.netFees,a.difference],
+      [100*U,100*U,960000,300000,1260000,0]);
+    const pnl=[0,1,2].map(u=>{const r=positionSummary(m,u);return r.realized+r.settle});
+    assert.deepEqual(pnl,side?[-30*U,-31260000,60*U]:[10*U,28740000,-40*U]);
+    assert.equal(pnl.reduce((a,b)=>a+b,0)+s.fees,0);
+    assert(audit(s));
+    s.ledger[0].delta++;
+    assert(!audit(s));
+  }
+});
+test("V05 unsettled receivable is neither a loss nor cash",()=>{
+  const s=initial(),m=s.ms[0];
+  order(s,0,1,0,false,60,100,true);
+  advance(s,m.source.officialEnd);
+  settle(s,m,"0-0",{1:"unknown"});
+  const r=positionSummary(m,1);
+  assert.equal(r.receivable,100*U);
+  assert.equal(r.settlement,null);
+  assert.equal(r.settle,0);
+  assert.equal(s.cash[1],939040000);
+  assert.equal(marketAccounting(m).awaiting,100*U);
+  const ref=m.paid.refs[1];
+  assert(retryPayout(s,m,1,"not_credited"));
+  assert.equal(s.cash[1],939040000);
+  assert.equal(m.paid.states[1],"failed");
+  assert(retryPayout(s,m,1,"retry"));
+  assert.equal(s.ledger[0].ref,ref);
+  assert(!retryPayout(s,m,1,"retry"));
+  assert.equal(positionSummary(m,1).settlement,39040000);
+  assert(audit(s));
+});
+test("V02 independent clocks, optional flags, no earlier payout or late resurrection",()=>{
+  const s=initial(),m=s.ms[2];
+  updateSource(s,m,{featured:null,ongoing:null},2);
+  assert.equal(marketGate(s,m).code,"open");
+  advance(s,closeAt(s,m));
+  assert.equal(marketGate(s,m).code,"pending");
+  assert.throws(()=>settle(s,m,catalog[2].result));
+  assert.equal(updateSource(s,m,{tradeClose:m.source.officialEnd},3),false);
+  advance(s,m.source.officialEnd);
+  assert(settle(s,m,catalog[2].result));
+  const b=initial(),n=b.ms[0];
+  updateSource(b,n,{allowInPlay:false,ongoing:null},2);
+  assert.equal(marketGate(b,n).code,"paused");
+  assert.equal(n.orders.length,0);
 });
