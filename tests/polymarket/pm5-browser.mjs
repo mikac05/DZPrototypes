@@ -48,7 +48,7 @@ try {
   };
   await go(p,"client/polymarket/team.html");
   assert.equal(await p.locator('#overview table:first-of-type').first().locator("tbody tr").count(),13);
-  for(const id of ["system","admin-ui","admin-api","member-ui","member-api"]){
+  for(const id of ["rules","system","admin-ui","admin-api","member-ui","member-api"]){
     await p.locator('nav a[href="#'+id+'"]').click();
     await p.locator('#'+id).waitFor();
     assert(!(await p.locator('#'+id).innerText()).includes("|---"));
@@ -57,7 +57,7 @@ try {
     assert((await readFile(await download.path(),"utf8")).includes("<article>"));
   }
   const [all]=await Promise.all([p.waitForEvent("download"),p.locator("#all").click()]);
-  assert.equal((await readFile(await all.path(),"utf8")).split("<article>").length,7);
+  assert.equal((await readFile(await all.path(),"utf8")).split("<article>").length,8);
   await go(o,"backoffice/polymarket/self.html");
   assert.equal(await o.locator("#site, #zone, .clock-pill").count(),0);
   assert.equal(await o.locator('[data-a^="sim-"]').count(),0);

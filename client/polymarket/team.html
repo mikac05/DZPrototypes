@@ -2,17 +2,18 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>預測市場｜機制與規則</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#182f42;background:#f4f7f9;font:16px/1.8 system-ui,"Microsoft JhengHei",sans-serif}header,nav,main{padding:0 max(4%,(100% - 1100px)/2)}header{background:#102e42;color:white;padding-block:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}strong{margin-right:auto;font-size:19px}a{color:#036960;text-underline-offset:4px}header a{color:#fff}nav{display:flex;overflow:auto;white-space:nowrap;background:#fff;position:sticky;top:0;border-bottom:1px solid #dde6e8}nav a{padding:14px 16px;text-decoration:none;font-size:15px;color:#496073}nav a[aria-current]{color:#006559;box-shadow:inset 0 -3px #008d80;font-weight:bold}article{background:white;padding:clamp(14px,3vw,42px);border-radius:12px;margin-bottom:50px;overflow-wrap:anywhere}h1{font-size:28px;margin:0}h2{font-size:21px;margin-top:30px}h3{font-size:18px;color:#13685e}li{margin-bottom:8px}.scroll,pre{overflow:auto}pre{background:#142d41;color:white;padding:18px;border-radius:6px;white-space:pre-wrap}table{border-collapse:collapse;font-size:15px;width:100%}td,th{text-align:left;border:1px solid #d9e4e9;vertical-align:top;padding:10px 14px;min-width:120px}th{background:#ebf5f5}td:first-child{font-weight:600}#overview .scroll:first-of-type td:first-child{width:28%}tr:nth-child(even){background:#f9fbfc}.actions{display:flex;gap:10px;align-items:center;padding:18px 0;flex-wrap:wrap;font-size:14px;color:#496073}.actions span{margin-right:auto}button{color:white;background:#006d64;border:0;border-radius:6px;padding:9px 15px;font:inherit;cursor:pointer}
+*{box-sizing:border-box}body{margin:0;color:#182f42;background:#f4f7f9;font:16px/1.8 system-ui,"Microsoft JhengHei",sans-serif}header,nav,main{padding:0 max(4%,(100% - 1100px)/2)}header{background:#102e42;color:white;padding-block:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}strong{margin-right:auto;font-size:19px}a{color:#036960;text-underline-offset:4px}header a{color:#fff}nav{display:flex;overflow:auto;white-space:nowrap;background:#fff;position:sticky;top:0;border-bottom:1px solid #dde6e8}nav a{padding:14px 16px;text-decoration:none;font-size:15px;color:#496073}nav a[aria-current]{color:#006559;box-shadow:inset 0 -3px #008d80;font-weight:bold}article{background:white;padding:clamp(14px,3vw,42px);border-radius:12px;margin-bottom:50px;overflow-wrap:anywhere}h1{font-size:28px;margin:0}h2{font-size:21px;margin-top:30px}h3{font-size:18px;color:#13685e}li{margin-bottom:8px}blockquote{margin:16px 0;padding:12px 16px;background:#f2f8f8;border-left:4px solid #008d80;border-radius:0 6px 6px 0;color:#2c465a}blockquote p{margin:0}code{background:#eef4f6;padding:2px 6px;border-radius:4px;font-size:0.92em}pre code{background:transparent;padding:0}.scroll,pre{overflow:auto}pre{background:#142d41;color:white;padding:18px;border-radius:6px;white-space:pre-wrap}table{border-collapse:collapse;font-size:15px;width:100%}td,th{text-align:left;border:1px solid #d9e4e9;vertical-align:top;padding:10px 14px;min-width:120px}th{background:#ebf5f5}td:first-child{font-weight:600}#overview .scroll:first-of-type td:first-child{width:28%}tr:nth-child(even){background:#f9fbfc}.actions{display:flex;gap:10px;align-items:center;padding:18px 0;flex-wrap:wrap;font-size:14px;color:#496073}.actions span{margin-right:auto}button{color:white;background:#006d64;border:0;border-radius:6px;padding:9px 15px;font:inherit;cursor:pointer}
 @media(max-width:600px){header strong{width:100%}header{gap:10px;padding-block:14px}td,th{min-width:98px;padding:8px}nav a{padding:12px 10px}ol,ul{padding-left:20px}}
 @media print{header,nav,.actions{display:none}article{padding:0}main{padding:0}body,table{font-size:10pt}.scroll{overflow:visible}td,th{min-width:0;padding:5px}tr,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}pre{color:black}article{break-before:page}}
 </style></head>
 <body><header><strong>NGSS3　/　預測市場</strong><a href="../../backoffice/polymarket/self.html" target="_blank">後台 Demo ↗</a><a href="self.html" target="_blank">會員 Demo ↗</a></header>
 <nav><a href="#overview">00　總覽與驗收</a>
-<a href="#system">01　系統後端</a>
-<a href="#admin-ui">02　後台前端</a>
-<a href="#admin-api">03　後台後端</a>
-<a href="#member-ui">04　用戶前端</a>
-<a href="#member-api">05　用戶後端</a></nav>
+<a href="#rules">01　交易規則</a>
+<a href="#system">02　系統後端</a>
+<a href="#admin-ui">03　後台前端</a>
+<a href="#admin-api">04　後台後端</a>
+<a href="#member-ui">05　用戶前端</a>
+<a href="#member-api">06　用戶後端</a></nav>
 <main><div class="actions"><span>V5 / 1.2　·　2026.12.21　·　本機合成資料</span><button id="save">下載本篇</button><button id="all">下載完整設計</button><button onclick="window.print()">列印本篇</button></div>
 <article id="overview"><h1>總覽與驗收</h1><h2>一句話說明</h2>
 <p>會員在本站互相買賣官方是非題的 YES 或 NO 份額。題目結束後，持有猜對那一方的人每份領 1 U，猜錯領 0。租戶負責選題、決定要不要展示、收手續費，<strong>不當莊家</strong>。</p>
@@ -206,6 +207,315 @@
 <li>角色權限、無障礙裝置與正式會計整合。</li>
 </ul>
 <p>Demo 只用本機合成資料，沒有接真實供應商、錢包或權限。設定頁的費率、分潤與部分風控只供試算。</p></article>
+<article id="rules"><h1>交易規則</h1><blockquote>
+<p>版本：V5 / 1.2（2026-12-21）· 彙整自 PM-V5 現行設計、決策索引、團隊規則、產品規格 與 後端規格。除特別標註 <code>Open</code>（待確認）或 <code>Prototype-only</code>（試算／示範值）外，均為已確認（<code>User-confirmed</code>）產品規則。</p>
+</blockquote>
+<h2>1. 市場模式、範圍與角色邊界</h2>
+<ul>
+<li><strong>題型與架構</strong>：首期僅開放供應商提供的<strong>官方二元市場</strong>（YES／NO 兩個結果）。結算時猜對一方每份領取面值 F（例如 1 U），猜錯領 0。架構預留原生多結果與衍生市場模型，首期不啟用。</li>
+<li><strong>撮合範圍</strong>：<strong>同站、單一幣別、純會員互撮</strong>。不跨站（即使同租戶亦不跨站），首期不開啟租戶庫存或造市池（market-making pool），不承諾無條件退出，沒有對手時可零成交。</li>
+<li><strong>租戶權責</strong>：租戶只負責選題、控制「一般展示」開關與展示開始時間、設定費率／限額／快捷金額，<strong>不當莊家</strong>，不可修改題意、價格、賠率或官方結果，也不可指定成交對手。</li>
+<li><strong>資訊揭露與訂單簿</strong>：訪客可瀏覽本站已展示市場、公開價格與本站真實成交紀錄；下單與收藏須先登入（登入後返回原題，<strong>絕不自動下單</strong>）。首期簡易與限價模式<strong>皆不展示訂單簿或逐檔深度</strong>，無對手時不產生假價格；走勢圖僅採用本站真實成交（無成交不畫線、單筆僅標點）。</li>
+</ul>
+<h2>2. 上架、展示權限與供應商時間規則</h2>
+<h3>2.1 租戶可編輯與唯讀邊界</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>類別</th>
+<th>欄位與操作</th>
+<th>規則</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>租戶可編輯</td>
+<td>一般展示開關、展示開始時間（立即或預約）</td>
+<td>按站點時區設定，預約時間必須早於交易截止；關閉展示同時取消舊預約，舊排程重送不可重新上架</td>
+</tr>
+<tr>
+<td>供應商唯讀</td>
+<td>活動開始、交易開放、交易截止、官方開獎時間</td>
+<td>後台只能看、不能改，API 拒絕越權寫入並留稽核；<strong>不提供手動「提前開盤」操作</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3>2.2 展示與交易時段規則</h3>
+<ul>
+<li><strong>早展示、未開盤</strong>：展示時間早於供應商開放時間時，會員端僅能唯讀看題與開盤時間，<strong>開放前不可下單，也不可預掛</strong>。</li>
+<li><strong>晚展示、不延長</strong>：晚於開放時間才展示，通過重驗即可交易；截止仍依供應商原定時間，<strong>不順延</strong>。</li>
+<li><strong>預約重驗</strong>：預約到點自動重驗；若已截止、來源版本異動、正在停盤或來源異常，則跳過並記錄原因。</li>
+<li><strong>區間口徑</strong>：可交易時段採 <strong>[交易開放, 交易截止)</strong>（含開始時刻、不含截止時刻）。</li>
+<li><strong><code>endDate</code> 採用條件</strong>：來源提供獨立交易截止時優先採用且不得超過安全界線；若僅提供 <code>endDate</code>（官方截止），僅在該題型契約確認可交易至此時才作交易截止，未確認者可選但唯讀；缺有效官方截止者禁選。無可靠開放訊號時維持唯讀，不得以展示時間、活動開始或進行中旗標推定開盤。</li>
+<li><strong>賽中交易與賽前限定</strong>：合格且具備可靠停盤訊號與延遲驗證的場次，可開放賽中交易至交易截止；若結果可能提前成立且無可靠即時停盤訊號，僅在有可靠開賽時間時開放賽前交易，開賽即停撮。</li>
+</ul>
+<h3>2.3 來源異動與改題處置</h3>
+<ul>
+<li><strong>無涉判定的圖文</strong>：可自動更新。</li>
+<li><strong>官方提前截止（D2）</strong>：立即改採較早的截止界線，隔離自新截止時刻起的可疑成交及下游轉售、合併，依原約與官方規則判定效力；需要更正時另立差額調整單，<strong>不刪單、不直接回滾錢包</strong>。</li>
+<li><strong>官方延後截止</strong>：僅在「從未成交且目前無掛單」時自動跟隨；已有成交或仍有掛單時停盤待人工覆核，復盤不復活舊單。</li>
+<li><strong>成交後題意／判定條件變更</strong>：即使來源 ID 相同，原市場立即停盤並保留原規則、成交與持倉；另建新版草稿由租戶決定是否發布，新舊市場不共用訂單簿或持倉。</li>
+</ul>
+<h2>3. 可成交條件與四個來源旗標</h2>
+<p>每次報價、送單與撮合前皆依序檢查以下五關，任何一關不通過即不得成交（列表、詳情、深連結、送單判定一致）：</p>
+<ol>
+<li><strong>版本與順序</strong>：舊訊息不可覆蓋新狀態；無版本且順序不明時重查快照。</li>
+<li><strong>禁止交易條件</strong>：已截止、提前收到正式結果、關鍵來源中斷或過期、或市場已停盤 → 立刻停止撮合並撤銷未成交掛單。</li>
+<li><strong>四個來源旗標（從嚴判定）</strong>：四者皆不可單獨當作官方結果；旗標互相矛盾（例如「已關閉」與「正在進行」同為真，或交易截止晚於開獎時刻）一律停撮並記錄衝突待人工核對。</li>
+<li><strong>展示與交易時段</strong>：一般開倉須已展示、已達驗證開放時間且未截止；只轉讓須符合 D1 資格。</li>
+<li><strong>會員資格與風控</strong>：會員資格有效且未超過各項交易限額。</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>來源旗標</th>
+<th>是（true）</th>
+<th>否（false）</th>
+<th>未知（unknown）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是否已关闭（是否已關閉）</td>
+<td>停撮撤餘，結果另核</td>
+<td>繼續檢查其他條件</td>
+<td>不開新交易，既有場次按訊號失效停撮</td>
+</tr>
+<tr>
+<td>是否启用（是否啟用）</td>
+<td>繼續檢查其他條件</td>
+<td>不新展示、停撮撤餘，保留會員權利</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>是否正在进行（是否正在進行）</td>
+<td>核對活動時段與賽中許可</td>
+<td>不單獨放行，依供應商時間判斷</td>
+<td>安全判斷依賴時停撮，否則僅標「進度未知」</td>
+</tr>
+<tr>
+<td>是否精选推荐（是否精選推薦）</td>
+<td>已展示且合格時可排進推薦</td>
+<td>一般排序</td>
+<td>不推薦，不影響交易（精選不得覆蓋限制）</td>
+</tr>
+</tbody>
+</table></div>
+<h2>4. 下單、報價與撮合規則</h2>
+<h3>4.1 報價與數量規格</h3>
+<ul>
+<li><strong>連續即時撮合</strong>，僅交易<strong>整份</strong>（至少 1 份，不接受 0 份或小數份）。</li>
+<li>每份面值 F 依幣別設定並於上架後鎖定；價格最小刻度為面值的 1%（共 1–99 格；當 F = 1 U 時報價範圍為 0.01–0.99 U）。系統拒絕無法在錢包帳務單位中精確表示 F/100 與 F/2 的設定。</li>
+<li>帳務計算一律使用定點十進位或整數，禁止以畫面四捨五入後的數字回算。</li>
+</ul>
+<h3>4.2 轉售與互補開倉</h3>
+<ul>
+<li>轉售與互補開倉共用<strong>最佳價格優先、同價按掛單時間優先</strong>排序。</li>
+<li><strong>轉售（Resale）</strong>：持有人將已有份額賣給同邊買家，按掛單方價格成交；市場總份數與履約款<strong>不變</strong>。</li>
+<li><strong>互補開倉（開新份額）</strong>：一方買 YES、另一方買 NO，兩者限價合計 ≥ F 即成交並各得 1 份。<strong>先掛單方支付自己的限價 P，後進新單支付面值餘額 F − P（價格改善歸新單，平台不取價差）</strong>；每成交 1 對，履約款增加 F。</li>
+</ul>
+<h3>4.3 下單模式與改單、截止</h3>
+<p>所有模式均允許部分成交，<strong>不提供無價格限制的市價單</strong>：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模式</th>
+<th>輸入方式</th>
+<th>撮合與餘量規則</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>快速買入</td>
+<td>含手續費總支出上限（或租戶設定的 4 個遞增固定快捷金額，超限禁用）</td>
+<td>以確認時最佳可買價為保護上限，只買足額整份；保護價內可接受更佳價，量減不強制二次確認；未成交餘量立刻撤銷，未使用資金留在錢包</td>
+</tr>
+<tr>
+<td>快速賣出</td>
+<td>份數，或按未鎖定可售份數選 25%、50%、75%、全部（向下取整，取整為 0 不可送單）</td>
+<td>以確認時最佳可售價為保護下限；保護價內可成交，未成交餘量立刻撤銷</td>
+</tr>
+<tr>
+<td>限價單</td>
+<td>價格（1%–99% 面值）與整份數</td>
+<td>預設保留餘單至本站交易截止（高風險賽中市場可設較短效期並於送單前揭露），亦可選擇「未成交立即撤銷（IOC）」</td>
+</tr>
+<tr>
+<td>修改委託</td>
+<td>新的價格或份數</td>
+<td>先撤銷原未成交部分，確認撤單成功並刷新餘量與資金後再送新單，<strong>重新排隊</strong>；已成交部分不變</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>送單前揭露</strong>：必列方向、限價／保護價、預計成交與餘量、保留款、本金、手續費、總支出／淨收；買入必列猜對、猜錯與作廢（含退費）三種情境損益，並提示試算非成交保證。</li>
+<li><strong>截止裁決</strong>：以成交成立時間裁決。到達交易截止立即撤銷所有未成交掛單並釋放資金／份額；截止前已受理但未撮合者不得成交，截止前已成立的成交不因錢包入帳延遲而失效。</li>
+</ul>
+<h2>5. 資金、保留款、持倉合併與估值</h2>
+<ul>
+<li><strong>錢包與資金來源</strong>：沿用主錢包並獨立記帳，<strong>僅使用可用現金</strong>，不使用彩金或信用額度。賣出、合併、派付須逐筆確認入帳後才計入可用餘額。</li>
+<li><strong>買單保留與賣單鎖定</strong>：</li>
+<li>買單下單時先保留最高可能本金與最高可能手續費；成交後按餘單重算並即時釋放多餘保留款（餘單成為掛單後僅保留本金）。</li>
+<li>賣單可分筆掛售，僅鎖定掛售份數；鎖定中的份額不可再賣或合併。</li>
+<li><strong>完整對合併（Merge）</strong>：同時持有同題 YES 與 NO 各未鎖定份額時，可自選整對數 q（或全部，上限為兩側未鎖定量的較小值）換回 q × F，<strong>不收手續費</strong>，履約款同步減少 q × F。<strong>停盤期間禁止合併</strong>。</li>
+<li><strong>成本與已實現損益</strong>：</li>
+<li>採<strong>含買入手續費的移動加權平均成本</strong>（平均成本 a = C / Q，空倉歸零）。</li>
+<li>買入 q 份：成本 C 增加（成交本金 + 買入手續費）。</li>
+<li>賣出 q 份：按賣出前均價移除成本 q × a（全部售罄時移除全部剩餘成本消除尾差），已實現損益 = 賣出本金 − 賣出手續費 − 移除成本。</li>
+<li>合併 q 對：已實現損益 = q × F − 移除的兩側成本。</li>
+<li>結算：已實現損益 = 實際派付 − 剩餘成本（尚未入帳的派付不計入損益）。</li>
+<li><strong>持倉估值（僅供顯示，不計入可用餘額，不修改帳務）</strong>：</li>
+<li><strong>最近成交價模式（預設）</strong>：取該選項最新有效成交實付單價 P（互補成交各側取各自價格），估值 = Q × P，未實現損益 = Q × P − C，不預扣假設賣費；已標記異常的成交價不納入資產彙總。</li>
+<li><strong>可售試算模式（可切換並記住個人偏好）</strong>：排除禁止互撮掛單，僅取當下<strong>單一最佳可售價</strong>（不向下一檔累計），試算份數 = min(未鎖定份額, 該價合格可成交量)，扣除預估賣費估算可售部分損益並標示覆蓋份數；不可交易時停用。</li>
+<li>無有效成交或無買方時顯示「無成交參考／暫無買方」，<strong>不可當作 0 計入整體損益</strong>。</li>
+</ul>
+<h2>6. 手續費、分潤與營運統計開關</h2>
+<ul>
+<li><strong>收費對象與時點</strong>：<strong>僅吃單方（Taker）付費，掛單方（Maker）免費</strong>。同一委託逐筆依實際成交角色計費。買入時加收、賣出時從收入扣除；<strong>撤單、合併、正常派付皆不收費</strong>。</li>
+<li><strong>計費公式</strong>（新費率與面值設定只套用於之後新上架的市場，不回溯既有市場）：</li>
+<li><strong>預設價格曲線</strong>：手續費 = q × F × k × p × (1 − p)，其中 p = 成交價 ÷ F，k 為曲線係數（Demo 試算值 k = 0.04 為 <code>Prototype-only</code>）。</li>
+<li><strong>可選固定比例</strong>：手續費 = q × 成交價 × r（r 為固定費率）。</li>
+<li><strong>分批取整補差</strong>：同一委託累計高精度未捨入費用，每次應收 = 取整後累計應收 − 先前已收（依錢包最小單位累計四捨五入），避免分筆成交重複取整多收。</li>
+<li><strong>營運衍生開關（獨立開關、預設關閉）</strong>：</li>
+<li><strong>代理佣金</strong>：啟用前須顯示風險提示與試算；啟用時按「扣退費與沖正後的淨手續費」計算。</li>
+<li><strong>有效投注與洗碼</strong>：啟用前須顯示風險提示與試算；各按「淨實付手續費 × 核定係數」計算（未設係數禁止開啟），不以成交面額累加。</li>
+<li><strong>VIP、會員經驗與活動任務</strong>：預設不計入。</li>
+<li><strong>系統商分潤（06.6／15.1，<code>Open</code>）</strong>：尚未定案；若合約採分潤，暫以淨手續費每日試算、每月覆核，未確認前不可自動扣款或分帳。</li>
+</ul>
+<h2>7. 資格、防自成交與交易風控</h2>
+<ul>
+<li><strong>資格與斷線</strong>：</li>
+<li>符合站點與地區資格者直接開通；資格來源故障或無法確認資格時，拒絕新單並自動撤銷未成交掛單與解鎖（恢復後不自動重掛）。</li>
+<li><strong>單一會員斷線不撤原掛單</strong>；送單逾時須以原請求編號自動查原單，確認未建立前不可重送。</li>
+<li>僅預測市場交易權被停用時：禁新買賣、撤餘解鎖，原持倉保留至正式結算，查詢權保留。</li>
+<li><strong>防自成交（Self-Trade Prevention）</strong>：</li>
+<li>涵蓋轉售與互補開倉，禁止<strong>本人、已確認同一控制人、已確認同一實際受益人</strong>帳戶互撮。</li>
+<li>撮合時<strong>跳過</strong>禁止互撮的掛單並保留原掛單，繼續依價時序比對合格對手；報價與試算同步排除，且不洩漏對手身分。</li>
+<li>僅相同 IP 或裝置只作風險觀察線索，不單因子封鎖。</li>
+<li><strong>限額、每日額度與盤中降限（D3）</strong>：</li>
+<li>控管維度：單筆金額與份數、每人每場持倉上限、每人未成交買單總額、掛單數、跨市場每日累計買入金額（採站點預設，可按市場調低）。</li>
+<li><strong>每日買入額度</strong> = 當日已成交買入本金 + 未成交買單預占本金（<strong>不含手續費</strong>）。撤單釋放預占，<strong>賣出不回補</strong>。按站點時區每日零時換日重算（非固定 24 小時），跨日舊單優先占額，超額整單撤銷。</li>
+<li><strong>盤中調低限額（D3）</strong>：新限額立即生效，先扣已使用額，按原掛單順序保留合格者，<strong>超額整單撤餘解鎖，不強平既有持倉</strong>。</li>
+<li><strong>異常處置與復盤</strong>：</li>
+<li>帳戶風險分級：低風險記錄觀察、中風險告警、高風險暫停交易並撤餘覆核（不自動更改既有成交或凍結會員資金）。</li>
+<li>按帳戶與市場分級限制試算及掛撤單頻率（保留正常撤單通道）；高風險賽中掛單可設較短效期。</li>
+<li><strong>異常跳價（14.11 首期 B）</strong>：單純跳價先告警；資料過期或中斷失效時立即停盤撤餘。</li>
+<li><strong>復盤規則（14.14）</strong>：預設所有停盤須檢查通過並<strong>人工覆核</strong>後方可復盤（選配 A 僅允許一般技術異常通過檢查後自動復盤，重大異常仍須人工）；<strong>復盤絕不復活舊掛單，截止後永不復盤</strong>。</li>
+</ul>
+<h2>8. 關閉展示（只轉讓 D1）與停盤規則</h2>
+<ul>
+<li><strong>關閉「一般展示」</strong>：</li>
+<li><strong>無持倉</strong>：撤銷所有掛單並解鎖，直接下架，不再公開、不收新單。</li>
+<li><strong>有持倉（D1 只轉讓）</strong>：彈窗確認受影響掛單與持倉數 → 撤銷全部既有未成交買賣單並解鎖 → 移出首頁、搜尋、分類與推薦。持有人可從「我的持倉」重新掛賣；本站合格買家僅能從「只轉讓」篩選即時承接現有賣單，<strong>未吃到的買單餘量立刻撤銷（強制 IOC），禁止互補開倉（不新增完整對與履約款）</strong>，無賣單時停用買入，不保證成交。</li>
+<li><strong>停盤與展示分開管理</strong>：</li>
+<li>異常停盤立即停止一切成交（含轉售）、撤銷所有掛單並<strong>禁止合併</strong>，保留持倉與履約款。</li>
+<li><strong>重新開啟展示不會解除停盤；解除停盤也不會恢復展示</strong>（原為只轉讓者復盤後仍維持隱藏只轉讓）。</li>
+</ul>
+<h2>9. 截止、開獎、派付、作廢與更正</h2>
+<h3>9.1 一般結算與派付（07）</h3>
+<ul>
+<li>截止撤餘並核對成交後鎖定持倉快照，按<strong>現持倉</strong>派付（勝方每份 F、敗方 0，已賣出份額不再領）。</li>
+<li><strong>提前收到正式結果</strong>：立即停盤撤餘解鎖，保留持倉與履約款，待原定官方開獎時刻再核對結算。</li>
+<li>正常到期且來源、場次、版本、選項 ID（<strong>嚴禁依陣列順序判勝負</strong>）、結果唯一性與履約款均核對通過 → 自動結算派付。</li>
+<li><strong>四種結算進度（帳本入帳前分開判定）</strong>：</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>狀態</th>
+<th>定義</th>
+<th>處置規則</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正常待結果</td>
+<td>尚未到官方開獎時間或仍在正常等待期</td>
+<td>等待，不告警為漏接</td>
+</tr>
+<tr>
+<td>漏接結果</td>
+<td>逾時未收到官方結果</td>
+<td>自動重查並支援租戶單場／批量「補開獎」（預覽確認、逐場回報）；「同步三方數據」只核對差異、<strong>不派錢</strong>；逾時不自動判輸贏或退款</td>
+</tr>
+<tr>
+<td>派付失敗</td>
+<td>已確認款項未入帳</td>
+<td>僅對失敗帳戶以<strong>原唯一派付編號</strong>補派</td>
+</tr>
+<tr>
+<td>入帳待查（未知）</td>
+<td>無法確認是否已入帳</td>
+<td>先查原單：已入帳標完成；確認未入帳轉失敗再另補派，未明前不重付、不動餘額</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>防重與隔離</strong>：每筆派付採唯一編號（站點 + 上架版本 + 結算義務 + 帳戶 + 幣別 + 款項類型），同一編號只能入帳一次；<strong>已成功入帳永不沖回</strong>（更正僅另立調整單）。個別失敗不影響他人，錢包整體故障則整批暫停。個人結算完成通知一次（含未獲勝者）。</li>
+</ul>
+<h3>9.2 正式作廢（08A）</h3>
+<ul>
+<li>僅限<strong>尚未派付</strong>、上架原約允許且下單前已明示之市場；須由租戶一人提交、<strong>第二名有權人員覆核（雙人覆核）</strong>後執行，不可自訂價格或勝方。</li>
+<li>現有 YES、NO 持有人每份各領 <strong>0.5 × F</strong>（保留已完成轉售與合併，已合併份額不重建、不再派付；須揭露可能產生損益，不稱為全額退還本金）。</li>
+<li>另按原收費流水將該市場<strong>全部實收手續費退還原付費人</strong>（含已退出或合併者），退費與履約款分帳，並連動沖正對應佣金／有效投注／洗碼紀錄。</li>
+</ul>
+<h3>9.3 派付中或完成後改判與更正（08B、D5）</h3>
+<ul>
+<li>僅接受符合上架明示條件與期限、具正式來源與版本紀錄的更正；立即暫停受影響市場後續派付、封鎖舊批並查清在途款。</li>
+<li>逐帳戶計算差額 = 最新有效應得結算本金 − 累計已實際入帳結算本金淨額（已作廢退費後改回正常結果，原退費不重收，退費不計入結算本金淨額；多次作廢同一筆原費不得重複退）。</li>
+<li>經<strong>雙人覆核</strong>後建立防重調整單：</li>
+<li><strong>少給（正差額）</strong>：先核對未分配履約款，不足由<strong>租戶更正預備款</strong>墊付；預備款不足則暫停該次更正批次、保留會員應收並告警人工補足。</li>
+<li><strong>多給（負差額）</strong>：<strong>絕不自動追扣、不產生負餘額</strong>，建立待處理案件；追回款回補預備款。</li>
+<li><strong>多次改判（D5）</strong>：按實際入帳及已實際追回本金重算（未追回不當已回收）；涉及協商、分期或已結佣金者轉人工覆核，不自動關案或扣款。提供會員個人明細與申訴入口。</li>
+</ul>
+<h2>10. 帳務不變式、平台投注紀錄（D4）與財務三表</h2>
+<h3>10.1 核心帳務不變式</h3>
+<ul>
+<li>未結算時：YES 總份數 × F = NO 總份數 × F = 履約款。</li>
+<li>每筆轉售：買方實付 = 賣方淨收 + 手續費。</li>
+<li>每對開倉：YES 買方實付 + NO 買方實付 = F + 手續費。</li>
+<li>全站守恆：所有會員錢包 + 實收手續費 + 所有履約款 = 期初總額（除總量外，逐戶、逐選項 ID 與入帳狀態皆須一致）。</li>
+</ul>
+<h3>10.2 紀錄分層與平台投注紀錄（D4）</h3>
+<ul>
+<li><strong>委託（未成交／掛餘／撤單）</strong>：僅留在預測市場「我的交易 → 委託」，不產生平台投注列。</li>
+<li><strong>實際成交</strong>：併入租戶「遊戲管理 → 投注紀錄 → 預測市場」與會員「帳戶 → 投注紀錄 → 預測市場」同源分頁，<strong>一筆撮合對買賣雙方各列一筆會員側明細</strong>（會員只見本人，後台按角色遮罩）；市場成交量按成交號（<code>fillId</code>）去重只算一次。</li>
+<li><strong>合併、派付、退費、更正</strong>：各自獨立記帳並關聯市場持倉，不回填至每筆成交列；<strong>不混入既有遊戲投注額、殺率與派彩統計</strong>。</li>
+</ul>
+<h3>10.3 財務與對帳三張表</h3>
+<p>按站點時區每日零時日切，跨期退費與沖正在本期另列調整並追溯原期：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>報表</th>
+<th>核算公式與重點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>履約收支</td>
+<td>期初未清履約款 + 新開倉本金 − 已確認合併兌付 − 已確認正常或作廢派付 − 期末未清履約款（在倉、待付、在途互斥）= 0。轉售不改變履約款</td>
+</tr>
+<tr>
+<td>會員交易損益</td>
+<td>分列轉售已實現、合併已實現、結算已實現；退費與更正另記，未實現估值另列。未入帳派付不算損益</td>
+</tr>
+<tr>
+<td>租戶手續費</td>
+<td>買方實收 + 賣方實收 − 退費 − 費用沖正（為手續費淨額，不等於租戶淨利）</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>零值顯示規則</strong>：僅在功能已啟用、資料完整且結算確為零時顯示 <code>0</code>；未啟用（如造市池）顯示 <code>—</code>、缺資料標 <code>待核對</code>、在途款標 <code>處理中</code>。</li>
+</ul>
+<h2>11. 上線前仍待確認事項（Open）</h2>
+<ul>
+<li><strong>供應商契約</strong>：正式開盤／截止訊號、各題型 <code>endDate</code> 可否作交易截止、四個旗標的精確語義／父子繼承與失效門檻、更正有效期限與完整特殊事件樣本。</li>
+<li><strong>錢包能力</strong>：保留款、部分扣款、解鎖、逐筆查原單、防重複入帳與沖正能力聯調。</li>
+<li><strong>現站報表與權限</strong>：投注紀錄會員端與租戶端加分頁、下游遊戲統計排除預測市場、匯出分流與角色權限配置。</li>
+<li><strong>營運與商務參數</strong>：正式費率、快捷金額、各項限額、倒數／重試／升級時限、預備款最低額與 06.6 系統商分潤合約。</li>
+</ul></article>
 <article id="system"><h1>系統後端</h1><h2>一筆交易的完整流程</h2>
 <ol>
 <li><strong>接收題目</strong>：保存供應商原始資料（題意、判定規則、選項 ID、各種時間、四個旗標）和版本號。</li>
