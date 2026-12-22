@@ -3,18 +3,22 @@
 <title>預測市場｜機制與規則</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182f42;background:#f4f7f9;font:16px/1.8 system-ui,"Microsoft JhengHei",sans-serif}header,nav,main{padding:0 max(4%,(100% - 1100px)/2)}header{background:#102e42;color:white;padding-block:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}strong{margin-right:auto;font-size:19px}a{color:#036960;text-underline-offset:4px}header a{color:#fff}header select{background:#18415a;color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:6px;padding:5px 8px;font:inherit;font-size:14px;cursor:pointer}header select:focus-visible{outline:2px solid #7fe3d8;outline-offset:2px}header select option{color:#182f42;background:#fff}nav{display:flex;overflow:auto;white-space:nowrap;background:#fff;position:sticky;top:0;border-bottom:1px solid #dde6e8}nav a{padding:14px 16px;text-decoration:none;font-size:15px;color:#496073}nav a[aria-current]{color:#006559;box-shadow:inset 0 -3px #008d80;font-weight:bold}article{background:white;padding:clamp(14px,3vw,42px);border-radius:12px;margin-bottom:50px;overflow-wrap:anywhere}h1{font-size:28px;margin:0}h2{font-size:21px;margin-top:30px}h3{font-size:18px;color:#13685e}li{margin-bottom:8px}blockquote{margin:16px 0;padding:12px 16px;background:#f2f8f8;border-left:4px solid #008d80;border-radius:0 6px 6px 0;color:#2c465a}blockquote p{margin:0}code{background:#eef4f6;padding:2px 6px;border-radius:4px;font-size:0.92em}pre code{background:transparent;padding:0}.scroll,pre{overflow:auto}pre{background:#142d41;color:white;padding:18px;border-radius:6px;white-space:pre-wrap}table{border-collapse:collapse;font-size:15px;width:100%}td,th{text-align:left;border:1px solid #d9e4e9;vertical-align:top;padding:10px 14px;min-width:120px}th{background:#ebf5f5}td:first-child{font-weight:600}#overview .scroll:first-of-type td:first-child{width:28%}tr:nth-child(even){background:#f9fbfc}.actions{display:flex;gap:10px;align-items:center;padding:18px 0;flex-wrap:wrap;font-size:14px;color:#496073}.actions span{margin-right:auto}button{color:white;background:#006d64;border:0;border-radius:6px;padding:9px 15px;font:inherit;cursor:pointer}
-@media(max-width:600px){header strong{width:100%}header{gap:10px;padding-block:14px}td,th{min-width:98px;padding:8px}nav a{padding:12px 10px}ol,ul{padding-left:20px}}
 @media print{header,nav,.actions{display:none}article{padding:0}main{padding:0}body,table{font-size:10pt}.scroll{overflow:visible}td,th{min-width:0;padding:5px}tr,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}pre{color:black}article{break-before:page}}
+/* lab */#lab strong{font-size:inherit;margin:0}.lab-card{border:1px solid #d9e4e9;border-radius:10px;padding:16px;margin:0 0 16px;min-width:0}.lab-card h3{margin:0 0 10px}.lab-card h4{margin:18px 0 8px;font-size:16px}#lab table{font-size:14px}#lab td,#lab th{min-width:72px;padding:7px 10px}.lab-grid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}.lab-grid>section{grid-row:1/3;position:sticky;top:66px;max-height:calc(100vh - 76px);overflow:auto}.lab-grid>:last-child{grid-column:2}@media(min-width:1500px){.lab-grid>:last-child{grid-column:3;grid-row:1}}.lab-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:16px}.lab-bar>label{flex:1 1 280px;min-width:0}#lab label{font-size:14px;display:block}#lab input:not([type=checkbox]),#lab select,#lab textarea{width:100%;min-height:36px;font:inherit;padding:5px 9px;border:1px solid #9fb4bf;border-radius:6px;background:#fff;color:#182f42}#lab textarea{font:13px/1.6 ui-monospace,Consolas,monospace;margin:10px 0}.lab-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#lab button{min-height:34px;background:#fff;color:#0a5a52;border:1px solid #8fb8b3;padding:4px 11px;font-size:14px}#lab button:hover:not(:disabled){background:#ebf5f5}#lab button.lab-main,#lab button.on{background:#006d64;color:#fff;border-color:#006d64}#lab button:disabled,#lab button.lab-main:disabled{background:#f4f7f9;color:#667985;border-color:#d9e4e9;cursor:not-allowed}#lab :focus-visible{outline:3px solid #e08a00;outline-offset:2px}.lab-main{width:auto}.lab-grid .lab-main{width:100%;margin:8px 0}.lab-seg{display:flex;margin:6px 0}#lab .lab-seg button{flex:1;border-radius:0;margin-left:-1px}#lab .lab-seg button:first-child{border-radius:6px 0 0 6px}#lab .lab-seg button:last-child{border-radius:0 6px 6px 0}.lab-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lab .lab-check{display:flex;align-items:center;gap:8px;min-height:34px}.lab-check input{width:17px;height:17px}.lab-steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0 0 16px}.lab-steps li{margin:0}#lab .lab-steps button{font-size:14px;text-align:left}#lab .lab-steps .later button{border-style:dashed;color:#496073}#lab .lab-steps .bad button{border-color:#b3372b;color:#9d2b20}#lab .lab-steps .on button{background:#006d64;color:#fff}#lab .lab-steps .bad.on button{background:#9d2b20;color:#fff}.lab-gates{list-style:none;padding:0;margin:0}.lab-ok{color:#00705f}.lab-no,.lab-bad{color:#9d2b20}.lab-na{color:#667985}.lab-hit td{background:#e6f5f0}.lab-tag{display:inline-block;font-size:13px;font-weight:600;background:#e6f0f5;color:#22506b;border-radius:4px;padding:1px 8px}.lab-tag.warn{background:#fdf0d5;color:#7a4b00}.lab-open{background:#fffaf0;border-color:#e6cf9c}div.lab-open{border:1px solid #e6cf9c;border-radius:8px;padding:12px 16px;margin-top:14px}.lab-fee{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+/* PC only: the lab uses the full window width */main:has(#lab:not([hidden])){padding-inline:max(24px,(100% - 1760px)/2)}#lab{padding:20px 24px}
+@media(min-width:1500px){.lab-grid{grid-template-columns:290px minmax(0,1.15fr) minmax(0,1fr)}}
+@media print{#lab button,#lab-json{display:none}}
 </style></head>
 <body><header><strong>NGSS3　/　預測市場</strong><a href="../../backoffice/polymarket/self.html" target="_blank">後台 Demo ↗</a><a href="self.html" target="_blank">會員 Demo ↗</a><select id="lang" data-no-i18n aria-label="語言"><option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option></select></header>
 <nav><a href="#overview">00　總覽與驗收</a>
 <a href="#rules">01　交易規則</a>
-<a href="#system">02　系統後端</a>
-<a href="#admin-ui">03　後台前端</a>
-<a href="#admin-api">04　後台後端</a>
-<a href="#member-ui">05　用戶前端</a>
-<a href="#member-api">06　用戶後端</a></nav>
-<main><div class="actions"><span>V5 / 1.2　·　2026.12.21　·　本機合成資料</span><button id="save">下載本篇</button><button id="all">下載完整設計</button><button onclick="window.print()">列印本篇</button></div>
+<a href="#lab">02　交易實驗室</a>
+<a href="#system">03　系統後端</a>
+<a href="#admin-ui">04　後台前端</a>
+<a href="#admin-api">05　後台後端</a>
+<a href="#member-ui">06　用戶前端</a>
+<a href="#member-api">07　用戶後端</a></nav>
+<main><div class="actions"><span>V5 / 1.2　·　2026.12.22　·　本機合成資料</span><button id="save">下載本篇</button><button id="all">下載完整設計</button><button onclick="window.print()">列印本篇</button></div>
 <article id="overview"><h1>總覽與驗收</h1><h2>一句話說明</h2>
 <p>會員在本站互相買賣官方是非題的 YES 或 NO 份額。題目結束後，持有猜對那一方的人每份領 1 U，猜錯領 0。租戶負責選題、決定要不要展示、收手續費，<strong>不當莊家</strong>。</p>
 <h2>核心規則</h2>
@@ -31,12 +35,12 @@
 <td>只用供應商提供的官方二元題（只有 YES／NO 兩個結果）。租戶挑要上架的題目，不能改題目、價格或結果。</td>
 </tr>
 <tr>
-<td>租戶能設定什麼？</td>
+<td>租戶能設定哪些上架時間？</td>
 <td>只有「一般展示」開關和展示開始時間（立即或預約）。交易開始、交易截止、活動時間、開獎時間全部照供應商資料，後台只能看、不能改。</td>
 </tr>
 <tr>
 <td>什麼時候能下單？</td>
-<td>五個條件同時成立：已展示、到了供應商的開放時間、還沒截止、來源資料正常、會員有資格。可以先展示讓會員看題，但開放前不能下單，也不能預掛。</td>
+<td>五個條件同時成立：已展示（已關閉展示、只剩轉讓的題目除外，持有人仍可掛售、其他人可承接）、到了供應商的開放時間、還沒截止、來源資料正常、會員有資格。可以先展示讓會員看題，但開放前不能下單，也不能預掛。</td>
 </tr>
 <tr>
 <td>跟誰成交？</td>
@@ -95,7 +99,7 @@
 <tr>
 <td>1</td>
 <td>甲掛買 YES 10 份，每份 0.60</td>
-<td>凍結 6.00 + 最高手續費，還沒扣款</td>
+<td>先凍結 6.00 + 最高手續費 0.10；沒有立即成交，釋放 0.10，掛單期間凍結 6.00</td>
 </tr>
 <tr>
 <td>2</td>
@@ -254,7 +258,7 @@
 </tr>
 <tr>
 <td>來源旗標</td>
-<td>已關閉、停用、狀態不明或資料互相矛盾時都不能交易；精選只影響排序。</td>
+<td>已關閉、停用、這兩個旗標不明或資料互相矛盾時都不能交易；「進行中」不明只在安全判斷需要它時才停；精選只影響排序。</td>
 </tr>
 <tr>
 <td>關閉展示</td>
@@ -282,23 +286,16 @@
 </tr>
 </tbody>
 </table></div>
-<h2>上線前還要確認</h2>
-<ul>
-<li>供應商：開放與截止訊號、endDate 能否當交易截止、四個旗標的實際意思與更新時效。</li>
-<li>錢包：<strong>系統須實作凍結金額</strong>（凍結、部分扣款、釋放、依冪等鍵查單，凍結不過期、不可提款、不計流水），以及防重複入帳。</li>
-<li>現站報表：投注紀錄能否加分頁、遊戲統計能否排除預測市場、匯出格式。</li>
-<li>角色權限、無障礙裝置與正式會計整合。</li>
-</ul>
 <p>Demo 只用本機合成資料，沒有接真實供應商、錢包或權限。設定頁的費率、分潤與部分風控只供試算。</p></article>
 <article id="rules"><h1>交易規則</h1><blockquote>
-<p>版本：V5 / 1.2（2026-12-21）· 彙整自 PM-V5 現行設計、決策索引、團隊規則、產品規格 與 後端規格。除特別標註 <code>Open</code>（待確認）或 <code>Prototype-only</code>（試算／示範值）外，均為已確認（<code>User-confirmed</code>）產品規則。</p>
+<p>版本：V5 / 1.2（2026-12-22 更新）· 彙整自 PM-V5 現行設計、決策索引、團隊規則、產品規格 與 後端規格。除特別標註 <code>Open</code>（待確認）、<code>Prototype-only</code>（試算／示範值）或 <code>Recommendation</code>（建議做法）外，均為已確認（<code>User-confirmed</code>）產品規則。</p>
 </blockquote>
 <h2>1. 市場模式、範圍與角色邊界</h2>
 <ul>
 <li><strong>題型與架構</strong>：首期僅開放供應商提供的<strong>官方二元市場</strong>（YES／NO 兩個結果）。結算時猜對一方每份領取面值 F（例如 1 U），猜錯領 0。架構預留原生多結果與衍生市場模型，首期不啟用。</li>
 <li><strong>撮合範圍</strong>：<strong>同站、單一幣別、純會員互撮</strong>。不跨站（即使同租戶亦不跨站），首期不開啟租戶庫存或造市池（market-making pool），不承諾無條件退出，沒有對手時可零成交。</li>
 <li><strong>租戶權責</strong>：租戶只負責選題、控制「一般展示」開關與展示開始時間、設定費率／限額／快捷金額，<strong>不當莊家</strong>，不可修改題意、價格、賠率或官方結果，也不可指定成交對手。</li>
-<li><strong>資訊揭露與訂單簿</strong>：訪客可瀏覽本站已展示市場、公開價格與本站真實成交紀錄；下單與收藏須先登入（登入後返回原題，<strong>絕不自動下單</strong>）。首期簡易與限價模式<strong>皆不展示訂單簿或逐檔深度</strong>，無對手時不產生假價格；走勢圖僅採用本站真實成交（無成交不畫線、單筆僅標點）。</li>
+<li><strong>資訊揭露與訂單簿</strong>：訪客可瀏覽本站已展示市場、公開價格與本站真實成交紀錄；下單與收藏須先登入（登入後返回原題，<strong>絕不自動下單</strong>）。首期簡易與限價模式<strong>皆不展示訂單簿或逐檔深度</strong>，無對手時不產生假價格；不顯示走勢圖與最佳報價表；24 小時內有成交才顯示一行「最近成交」，另有「成交紀錄」連結。</li>
 </ul>
 <h2>2. 上架、展示權限與供應商時間規則</h2>
 <h3>2.1 租戶可編輯與唯讀邊界</h3>
@@ -328,15 +325,15 @@
 <li><strong>早展示、未開盤</strong>：展示時間早於供應商開放時間時，會員端僅能唯讀看題與開盤時間，<strong>開放前不可下單，也不可預掛</strong>。</li>
 <li><strong>晚展示、不延長</strong>：晚於開放時間才展示，通過重驗即可交易；截止仍依供應商原定時間，<strong>不順延</strong>。</li>
 <li><strong>預約重驗</strong>：預約到點自動重驗；若已截止、來源版本異動、正在停盤或來源異常，則跳過並記錄原因。</li>
-<li><strong>區間口徑</strong>：可交易時段採 <strong>交易開放, 交易截止)</strong>（含開始時刻、不含截止時刻）。</li>
+<li><strong>區間口徑</strong>：可交易時段採 <strong>[交易開放, 交易截止)</strong>（含開始時刻、不含截止時刻）。</li>
 <li><strong><code>endDate</code> 採用條件</strong>：來源提供獨立交易截止時優先採用且不得超過安全界線；若僅提供 <code>endDate</code>（官方截止），僅在該題型契約確認可交易至此時才作交易截止，未確認者可選但唯讀；缺有效官方截止者禁選。無可靠開放訊號時維持唯讀，不得以展示時間、活動開始或進行中旗標推定開盤。</li>
 <li><strong>賽中交易與賽前限定</strong>：合格且具備可靠停盤訊號與延遲驗證的場次，可開放賽中交易至交易截止；若結果可能提前成立且無可靠即時停盤訊號，僅在有可靠開賽時間時開放賽前交易，開賽即停撮。</li>
 </ul>
 <h3>2.3 來源異動與改題處置</h3>
 <ul>
 <li><strong>無涉判定的圖文</strong>：可自動更新。</li>
-<li><strong>官方提前截止（D2）</strong>：立即改採較早的截止界線，隔離自新截止時刻起的可疑成交及下游轉售、合併，依原約與官方規則判定效力；需要更正時另立差額調整單，<strong>不刪單、不直接回滾錢包</strong>。</li>
-<li><strong>官方延後截止</strong>：僅在「從未成交且目前無掛單」時自動跟隨；已有成交或仍有掛單時停盤待人工覆核，復盤不復活舊單。</li>
+<li><strong>官方提前截止（D2）</strong>：立即改採較早的截止界線，隔離自新截止時刻起的可疑成交及下游轉售、合併，依原約與官方規則判定效力；認定無效時由人工逐案處理並留下調整紀錄，系統不自動分攤差額，處理完成前該場不派付；<strong>不刪單、不直接回滾錢包</strong>（2026-12-22 定案）。</li>
+<li><strong>官方延後截止</strong>：僅在「從未成交且目前無掛單」時自動跟隨；已有成交或仍有掛單時停盤撤餘；人工確認原約未變、可安全復盤後，更新截止時間並通知持倉會員，再恢復交易，不復活舊單。</li>
 <li><strong>成交後題意／判定條件變更</strong>：即使來源 ID 相同，原市場立即停盤並保留原規則、成交與持倉；另建新版草稿由租戶決定是否發布，新舊市場不共用訂單簿或持倉。</li>
 </ul>
 <h2>3. 可成交條件與四個來源旗標</h2>
@@ -385,6 +382,9 @@
 </tbody>
 </table></div>
 <h2>4. 下單、報價與撮合規則</h2>
+<blockquote>
+<p>可以動手操作的版本在 <a href="#lab">交易實驗室</a>：逐步看掛單、撮合、扣款、結算與更正，也能自己下單。</p>
+</blockquote>
 <h3>4.1 報價與數量規格</h3>
 <ul>
 <li><strong>連續即時撮合</strong>，僅交易<strong>整份</strong>（至少 1 份，不接受 0 份或小數份）。</li>
@@ -396,8 +396,10 @@
 <li>轉售與互補開倉共用<strong>最佳價格優先、同價按掛單時間優先</strong>排序。</li>
 <li><strong>轉售（Resale）</strong>：持有人將已有份額賣給同邊買家，按掛單方價格成交；市場總份數與履約款<strong>不變</strong>。</li>
 <li><strong>互補開倉（開新份額）</strong>：一方買 YES、另一方買 NO，兩者限價合計 ≥ F 即成交並各得 1 份。<strong>先掛單方支付自己的限價 P，後進新單支付面值餘額 F − P（價格改善歸新單，平台不取價差）</strong>；每成交 1 對，履約款增加 F。</li>
+<li><strong>比價方式</strong>：買單比價時，對側買單先換算為 F − 對方限價，再與同邊賣單排在同一序列。</li>
+<li><strong>兩張賣單不互相成交</strong>：賣 YES 與賣 NO 不會自動配對；只有同一會員持有整對時才能自行合併。</li>
 </ul>
-<p><strong>兩種成交算例</strong>（F = 1 U，吃單費係數 k = 0.04 僅供試算；吃單費 = 份數 × F × k × p × (1 − p)，掛單方免費）</p>
+<p><strong>兩種成交算例</strong>（F = 1 U，吃單費係數 k = 0.04 僅供試算；金額以百萬分之一 U 列出，錢包單位較粗時依累計取整；吃單費 = 份數 × F × k × p × (1 − p)，掛單方免費）</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -464,7 +466,7 @@
 <tr>
 <td>限價單</td>
 <td>價格（1%–99% 面值）與整份數</td>
-<td>預設保留餘單至本站交易截止（高風險賽中市場可設較短效期並於送單前揭露），亦可選擇「未成交立即撤銷（IOC）」</td>
+<td>預設保留餘單至本站交易截止（高風險賽中市場採較短效期，送單前揭露，到期撤餘），亦可選擇「未成交立即撤銷（IOC）」</td>
 </tr>
 <tr>
 <td>修改委託</td>
@@ -481,17 +483,17 @@
 <ul>
 <li><strong>錢包與資金來源</strong>：沿用主錢包並獨立記帳，<strong>僅使用可用現金</strong>，不使用彩金或信用額度。賣出、合併、派付須逐筆確認入帳後才計入可用餘額。</li>
 <li><strong>買單保留與賣單鎖定</strong>：</li>
-<li>買單下單時先保留最高可能本金與最高可能手續費；成交後按餘單重算並即時釋放多餘保留款（餘單成為掛單後僅保留本金）。曲線費率在 p = 0.50 最高，限價高於 0.50 時以 0.50 計算最高手續費；固定費率以限價計。</li>
-<li>保留款以主錢包凍結金額承載（2026-12-21 定案）：會員總餘額不變、可用餘額減少；凍結確認後委託才進撮合簿。錢包系統須實作凍結、部分扣款、釋放與查單，細節見[後端規格。</li>
+<li>買單下單時先保留最高可能本金與最高可能手續費；成交後按餘單重算並即時釋放多餘保留款（餘單成為掛單後僅保留本金）。曲線費率在 p = 0.50 最高，限價高於 0.50 時以 0.50 計算最高手續費；固定費率以限價計。凍結額按最小帳務單位向上取整，實際扣款不得超過凍結額。</li>
+<li>保留款以主錢包凍結金額承載（2026-12-21 定案）：會員總餘額不變、可用餘額減少；凍結確認後委託才進撮合簿。錢包系統須實作凍結、部分扣款、釋放與查單，細節見後端規格。</li>
 <li>賣單可分筆掛售，僅鎖定掛售份數；鎖定中的份額不可再賣或合併。</li>
-<li><strong>完整對合併（Merge）</strong>：同時持有同題 YES 與 NO 各未鎖定份額時，可自選整對數 q（或全部，上限為兩側未鎖定量的較小值）換回 q × F，<strong>不收手續費</strong>，履約款同步減少 q × F。<strong>停盤期間禁止合併</strong>。</li>
+<li><strong>完整對合併（Merge）</strong>：同時持有同題 YES 與 NO 各未鎖定份額時，可自選整對數 q（或全部，上限為兩側未鎖定量的較小值）換回 q × F，<strong>不收手續費</strong>，履約款同步減少 q × F。<strong>停盤期間及交易截止後禁止合併</strong>。只轉讓期間可以合併；整場持倉全部合併完時，市場自動下架。</li>
 <li><strong>成本與已實現損益</strong>：</li>
 <li>採<strong>含買入手續費的移動加權平均成本</strong>（平均成本 a = C / Q，空倉歸零）。</li>
 <li>買入 q 份：成本 C 增加（成交本金 + 買入手續費）。</li>
 <li>賣出 q 份：按賣出前均價移除成本 q × a（全部售罄時移除全部剩餘成本消除尾差），已實現損益 = 賣出本金 − 賣出手續費 − 移除成本。</li>
 <li>合併 q 對：已實現損益 = q × F − 移除的兩側成本。</li>
 <li>結算：已實現損益 = 實際派付 − 剩餘成本（尚未入帳的派付不計入損益）。</li>
-<li><strong>持倉估值（僅供顯示，不計入可用餘額，不修改帳務）</strong>：</li>
+<li><strong>持倉估值（預設模式與最佳價範圍已確認，計算細節為 <code>Recommendation</code>；僅供顯示，不計入可用餘額，不修改帳務）</strong>：</li>
 <li><strong>最近成交價模式（預設）</strong>：取該選項最新有效成交實付單價 P（互補成交各側取各自價格），估值 = Q × P，未實現損益 = Q × P − C，不預扣假設賣費；已標記異常的成交價不納入資產彙總。</li>
 <li><strong>可售試算模式（可切換並記住個人偏好）</strong>：排除禁止互撮掛單，僅取當下<strong>單一最佳可售價</strong>（不向下一檔累計），試算份數 = min(未鎖定份額, 該價合格可成交量)，扣除預估賣費估算可售部分損益並標示覆蓋份數；不可交易時停用。</li>
 <li>無有效成交或無買方時顯示「無成交參考／暫無買方」，<strong>不可當作 0 計入整體損益</strong>。</li>
@@ -503,6 +505,7 @@
 <li><strong>預設價格曲線</strong>：手續費 = q × F × k × p × (1 − p)，其中 p = 成交價 ÷ F，k 為曲線係數（Demo 試算值 k = 0.04 為 <code>Prototype-only</code>）。</li>
 <li><strong>可選固定比例</strong>：手續費 = q × 成交價 × r（r 為固定費率）。</li>
 <li><strong>分批取整補差</strong>：同一委託累計高精度未捨入費用，每次應收 = 取整後累計應收 − 先前已收（依錢包最小單位累計四捨五入），避免分筆成交重複取整多收。</li>
+<li><strong>費率檢查</strong>：設定費率時即驗證，賣出手續費不得高於該筆賣出收入。</li>
 <li><strong>營運衍生開關（獨立開關、預設關閉）</strong>：</li>
 <li><strong>代理佣金</strong>：啟用前須顯示風險提示與試算；啟用時按「扣退費與沖正後的淨手續費」計算。</li>
 <li><strong>有效投注與洗碼</strong>：啟用前須顯示風險提示與試算；各按「淨實付手續費 × 核定係數」計算（未設係數禁止開啟），不以成交面額累加。</li>
@@ -514,18 +517,18 @@
 <li><strong>資格與斷線</strong>：</li>
 <li>符合站點與地區資格者直接開通；資格來源故障或無法確認資格時，拒絕新單並自動撤銷未成交掛單與解鎖（恢復後不自動重掛）。</li>
 <li><strong>單一會員斷線不撤原掛單</strong>；送單逾時須以原請求編號自動查原單，確認未建立前不可重送。</li>
-<li>僅預測市場交易權被停用時：禁新買賣、撤餘解鎖，原持倉保留至正式結算，查詢權保留。</li>
+<li>僅預測市場交易權被停用時：禁新買賣與合併、撤餘解鎖，原持倉保留至正式結算，查詢權保留。</li>
 <li><strong>防自成交（Self-Trade Prevention）</strong>：</li>
 <li>涵蓋轉售與互補開倉，禁止<strong>本人、已確認同一控制人、已確認同一實際受益人</strong>帳戶互撮。</li>
 <li>撮合時<strong>跳過</strong>禁止互撮的掛單並保留原掛單，繼續依價時序比對合格對手；報價與試算同步排除，且不洩漏對手身分。</li>
 <li>僅相同 IP 或裝置只作風險觀察線索，不單因子封鎖。</li>
 <li><strong>限額、每日額度與盤中降限（D3）</strong>：</li>
-<li>控管維度：單筆金額與份數、每人每場持倉上限、每人未成交買單總額、掛單數、跨市場每日累計買入金額（採站點預設，可按市場調低）。</li>
-<li><strong>每日買入額度</strong> = 當日已成交買入本金 + 未成交買單預占本金（<strong>不含手續費</strong>）。撤單釋放預占，<strong>賣出不回補</strong>。按站點時區每日零時換日重算（非固定 24 小時），跨日舊單優先占額，超額整單撤銷。</li>
+<li>控管維度：單筆金額與份數、每人每場持倉上限（單邊持有份數加未成交買單份數，2026-12-22 定案）、每人未成交買單總額、掛單數、跨市場每日累計買入金額（採站點預設，可按市場調低）。</li>
+<li><strong>每日買入額度</strong> = 當日已成交買入本金 + 未成交買單預占本金（<strong>不含手續費</strong>）。撤單釋放預占，<strong>賣出、合併、派付與退費均不回補</strong>。按站點時區每日零時換日重算（非固定 24 小時），跨日舊單優先占額，超額整單撤銷。</li>
 <li><strong>盤中調低限額（D3）</strong>：新限額立即生效，先扣已使用額，按原掛單順序保留合格者，<strong>超額整單撤餘解鎖，不強平既有持倉</strong>。</li>
 <li><strong>異常處置與復盤</strong>：</li>
 <li>帳戶風險分級：低風險記錄觀察、中風險告警、高風險暫停交易並撤餘覆核（不自動更改既有成交或凍結會員資金）。</li>
-<li>按帳戶與市場分級限制試算及掛撤單頻率（保留正常撤單通道）；高風險賽中掛單可設較短效期。</li>
+<li>按帳戶與市場分級限制試算及掛撤單頻率（保留正常撤單通道）；高風險賽中掛單採較短效期，長度依站點設定，開賽前掛的單從開賽起算（<code>Recommendation</code>），送單前顯示到期時間。</li>
 <li><strong>異常跳價（14.11 首期 B）</strong>：單純跳價先告警；資料過期或中斷失效時立即停盤撤餘。</li>
 <li><strong>復盤規則（14.14）</strong>：預設所有停盤須檢查通過並<strong>人工覆核</strong>後方可復盤（選配 A 僅允許一般技術異常通過檢查後自動復盤，重大異常仍須人工）；<strong>復盤絕不復活舊掛單，截止後永不復盤</strong>。</li>
 </ul>
@@ -537,8 +540,12 @@
 <li><strong>停盤與展示分開管理</strong>：</li>
 <li>異常停盤（租戶按鈕「停止撮合並撤銷掛單」）立即停止一切成交（含轉售）、撤銷所有掛單並<strong>禁止合併</strong>，保留持倉與履約款。確認前列出原因、受影響掛單、持倉人數與將釋放金額。<strong>不提供保留掛單的凍結</strong>，租戶也不能指定個別委託、會員、方向或價格阻擋成交（2026-12-21）。</li>
 <li><strong>重新開啟展示不會解除停盤；解除停盤也不會恢復展示</strong>（原為只轉讓者復盤後仍維持隱藏只轉讓）。</li>
+<li>停盤中到達交易截止即轉入待結果，之後不再復盤；停盤與關閉展示都不影響持有人的結算權利。</li>
 </ul>
 <h2>9. 截止、開獎、派付、作廢與更正</h2>
+<blockquote>
+<p><strong>作廢與更正不做雙人覆核</strong>（2026-12-22，<code>User-confirmed</code>）。執行方式為 <code>Recommendation</code>：由一名具該項權限的人員查看系統試算、填寫原因並二次確認後執行。結果只能取自官方正式來源，不可輸入勝方、結算價或個人金額；試算後資料有變即須重新預覽，同一案件只執行一次，並寫入操作日誌。</p>
+</blockquote>
 <h3>9.1 一般結算與派付（07）</h3>
 <ul>
 <li>截止撤餘並核對成交後鎖定持倉快照，按<strong>現持倉</strong>派付（勝方每份 F、敗方 0，已賣出份額不再領）。</li>
@@ -578,22 +585,26 @@
 </tbody>
 </table></div>
 <ul>
+<li><strong>結果衝突</strong>：派付前官方結果互相矛盾、版本或選項不符時，只隔離該場，查明唯一正式結果後才結算，不影響同事件其他場次。</li>
+<li><strong>平局、退賽、中斷或取消</strong>：依各題上架規則與相符的官方正式結果逐題判定；NO 是正常結果，不等於作廢。</li>
+<li><strong>長期延期或無結果</strong>：保留持倉與履約款，按官方期限與站點時限升級人工處理；沒有依據不得自行判輸贏或作廢。</li>
 <li><strong>防重與隔離</strong>：每筆派付採唯一編號（站點 + 上架版本 + 結算義務 + 帳戶 + 幣別 + 款項類型），同一編號只能入帳一次；<strong>已成功入帳永不沖回</strong>（更正僅另立調整單）。個別失敗不影響他人，錢包整體故障則整批暫停。個人結算完成通知一次（含未獲勝者）。</li>
 </ul>
 <h3>9.2 正式作廢（08A）</h3>
 <ul>
-<li>僅限<strong>尚未派付</strong>、上架原約允許且下單前已明示之市場；須由租戶一人提交、<strong>第二名有權人員覆核（雙人覆核）</strong>後執行，不可自訂價格或勝方。</li>
+<li>僅限<strong>尚未派付</strong>、上架原約允許且下單前已明示之市場，由有權人員單人確認後執行。<strong>已開始派付才收到作廢</strong>，改依 9.3 計算差額，不重新派付整場。</li>
 <li>現有 YES、NO 持有人每份各領 <strong>0.5 × F</strong>（保留已完成轉售與合併，已合併份額不重建、不再派付；須揭露可能產生損益，不稱為全額退還本金）。</li>
 <li>另按原收費流水將該市場<strong>全部實收手續費退還原付費人</strong>（含已退出或合併者），退費與履約款分帳，並連動沖正對應佣金／有效投注／洗碼紀錄。</li>
 </ul>
 <h3>9.3 派付中或完成後改判與更正（08B、D5）</h3>
 <ul>
+<li><strong>改判為作廢</strong>：本金按每份 0.5 × F 計算差額，另退尚未退過的原手續費；每筆原費最多退一次，之後再改判也不重收。</li>
 <li>僅接受符合上架明示條件與期限、具正式來源與版本紀錄的更正；立即暫停受影響市場後續派付、封鎖舊批並查清在途款。</li>
 <li>逐帳戶計算差額 = 最新有效應得結算本金 − 累計已實際入帳結算本金淨額（已作廢退費後改回正常結果，原退費不重收，退費不計入結算本金淨額；多次作廢同一筆原費不得重複退）。</li>
-<li>經<strong>雙人覆核</strong>後建立防重調整單：</li>
+<li>有權人員單人確認後建立防重調整單：</li>
 <li><strong>少給（正差額）</strong>：先核對未分配履約款，不足由<strong>租戶更正預備款</strong>墊付；預備款不足則暫停該次更正批次、保留會員應收並告警人工補足。</li>
 <li><strong>多給（負差額）</strong>：<strong>絕不自動追扣、不產生負餘額</strong>，建立待處理案件；追回款回補預備款。</li>
-<li><strong>多次改判（D5）</strong>：按實際入帳及已實際追回本金重算（未追回不當已回收）；涉及協商、分期或已結佣金者轉人工覆核，不自動關案或扣款。提供會員個人明細與申訴入口。</li>
+<li><strong>多次改判（D5）</strong>：按實際入帳及已實際追回本金重算（未追回不當已回收）；涉及協商、分期或已結佣金者轉人工處理，不自動關案或扣款。每次改判以最新差額更新同一待處理案件，舊金額留作歷程，不疊加。提供會員個人明細與申訴入口。</li>
 </ul>
 <h2>10. 帳務不變式、平台投注紀錄（D4）與財務三表</h2>
 <h3>10.1 核心帳務不變式</h3>
@@ -601,7 +612,7 @@
 <li>未結算時：YES 總份數 × F = NO 總份數 × F = 履約款。</li>
 <li>每筆轉售：買方實付 = 賣方淨收 + 手續費。</li>
 <li>每對開倉：YES 買方實付 + NO 買方實付 = F + 手續費。</li>
-<li>全站守恆：所有會員錢包 + 實收手續費 + 所有履約款 = 期初總額（除總量外，逐戶、逐選項 ID 與入帳狀態皆須一致）。</li>
+<li>全站守恆（只計預測市場帳變，先剔除存提款與其他產品）：所有會員錢包（含凍結金額）+ 淨手續費（已扣退費）+ 所有履約款 + 更正預備款 = 期初總額（除總量外，逐戶、逐選項 ID 與入帳狀態皆須一致）。</li>
 </ul>
 <h3>10.2 紀錄分層與平台投注紀錄（D4）</h3>
 <ul>
@@ -635,14 +646,8 @@
 </table></div>
 <ul>
 <li><strong>零值顯示規則</strong>：僅在功能已啟用、資料完整且結算確為零時顯示 <code>0</code>；未啟用（如造市池）顯示 <code>—</code>、缺資料標 <code>待核對</code>、在途款標 <code>處理中</code>。</li>
-</ul>
-<h2>11. 上線前仍待確認事項（Open）</h2>
-<ul>
-<li><strong>供應商契約</strong>：正式開盤／截止訊號、各題型 <code>endDate</code> 可否作交易截止、四個旗標的精確語義／父子繼承與失效門檻、更正有效期限與完整特殊事件樣本。</li>
-<li><strong>錢包能力</strong>：保留款、部分扣款、解鎖、逐筆查原單、防重複入帳與沖正能力聯調。</li>
-<li><strong>現站報表與權限</strong>：投注紀錄會員端與租戶端加分頁、下游遊戲統計排除預測市場、匯出分流與角色權限配置。</li>
-<li><strong>營運與商務參數</strong>：正式費率、快捷金額、各項限額、倒數／重試／升級時限、預備款最低額與 06.6 系統商分潤合約。</li>
 </ul></article>
+<article id="lab"><h1>交易實驗室</h1><div id="lab-root" data-no-i18n></div></article>
 <article id="system"><h1>系統後端</h1><h2>一筆交易的完整流程</h2>
 <ol>
 <li><strong>接收題目</strong>：保存供應商原始資料（題意、判定規則、選項 ID、各種時間、四個旗標）和版本號。</li>
@@ -699,7 +704,7 @@
 <li>資料是不是最新版本？舊訊息不能蓋掉新狀態，順序不明就重新抓一次。</li>
 <li>是否已截止、提前出結果、來源中斷、被停盤？任一成立就停止成交並撤銷掛單。</li>
 <li>來源旗標有沒有擋住交易？（見下表）</li>
-<li>是否已展示、到了開放時間、在交易時段內（含開始、不含截止）？</li>
+<li>是否已展示（只轉讓的題目例外，只收轉讓）、到了開放時間、在交易時段內（含開始、不含截止）？</li>
 <li>會員有沒有資格、有沒有超過限額？</li>
 </ol>
 <p>列表、題目頁、深連結、送單都用同一套判斷，結果必須一致。</p>
@@ -744,15 +749,16 @@
 <li>旗標互相矛盾（例如「已關閉」又「正在進行」）一律停止交易，記錄衝突等人工核對。</li>
 <li>旗標不能當成官方結果。關閉但沒結果，不能當作 NO、作廢或已派付。</li>
 <li>官方提前截止：立刻改用較早的截止時間，隔離之後的可疑成交待查。</li>
-<li>官方延後截止：只有從沒成交、也沒有掛單時才自動跟著延後，其他情況停盤等人工覆核。</li>
+<li>官方延後截止：只有從沒成交、也沒有掛單時才自動跟著延後，其他情況先停盤。人工確認題意沒變、可以安全復盤後，更新截止時間並通知持倉會員，再恢復交易。</li>
 </ul>
 <h2>撮合規則</h2>
 <ul>
-<li>只交易整份。價格從 0.01 到 0.99 U，每格 0.01。</li>
+<li>只交易整份。面值依幣別設定、上架後鎖定；本頁都以 1 U 舉例，價格從 0.01 到 0.99 U，每格是面值的 1%。</li>
 <li>價格好的先成交，同價先掛的先成交。</li>
 <li><strong>轉售</strong>：持有人把份額賣給同一邊的買家，總份數和履約款不變。</li>
 <li><strong>開新份額</strong>：YES 買價 + NO 買價 ≥ 1 U 就成交。先掛的人付自己的價，後來的人付 1 U 減掉對方價。每成交一對，履約款增加 1 U。</li>
 <li>不能跟自己、同一控制人或同一受益人的帳戶成交。系統直接跳過這些單，找下一個合格對手。</li>
+<li>兩張賣單不會互相成交。賣 YES 和賣 NO 不會自動配對，要自己持有整對才能合併。</li>
 <li>只轉讓時不走「開新份額」，買單只能吃現有賣單，沒吃到的部分取消。</li>
 <li>快速單：以確認時的最佳價為保護價，只成交保護價以內的份數，其餘立刻取消。</li>
 <li>限價單：預設保留到截止，也可以選「沒成交的立刻取消」。</li>
@@ -767,8 +773,8 @@
 </thead>
 <tbody>
 <tr>
-<td>單價</td>
-<td>份數 × 價格。帳務用整數或定點數計算，不能拿畫面上四捨五入過的數字回推。</td>
+<td>單價與本金</td>
+<td>單價 = 面值 × 價格比例；本金 = 份數 × 單價。帳務用整數或定點數計算，不能拿畫面上四捨五入過的數字回推。</td>
 </tr>
 <tr>
 <td>手續費（預設曲線）</td>
@@ -784,15 +790,23 @@
 </tr>
 <tr>
 <td>買單保留款</td>
-<td>用主錢包的「凍結金額」承載：總餘額不變、可用餘額減少。下單先凍結最多可能花的本金和手續費（曲線費率以 0.50 計最高手續費），凍結確認後才進撮合；成交從凍結款扣款，掛著的只留本金，其餘立刻釋放。</td>
+<td>用主錢包的「凍結金額」承載：總餘額不變、可用餘額減少。下單先凍結最多可能花的本金和手續費（曲線費率在 0.50 最高；限價高於 0.50 以 0.50 計，低於 0.50 以限價計），凍結確認後才進撮合；成交從凍結款扣款，掛著的只留本金，其餘立刻釋放。</td>
 </tr>
 <tr>
 <td>賣單</td>
 <td>只鎖要賣的份數。鎖住的份數不能再賣或合併。</td>
 </tr>
 <tr>
+<td>持倉上限</td>
+<td>單邊持有份數加未成交買單一起算。調低上限時，依掛單先後保留，超額整張撤，已有持倉不動。</td>
+</tr>
+<tr>
+<td>停用交易權</td>
+<td>掛單全部撤銷，不能買賣也不能合併。持倉保留到結算，紀錄照常可查。</td>
+</tr>
+<tr>
 <td>合併</td>
-<td>同時有 YES 和 NO 各 q 份，可換回 q × 1 U，不收費。停盤時不能合併。</td>
+<td>同時有 YES 和 NO 各 q 份，可換回 q × 1 U，不收費。停盤時和截止後不能合併；只轉讓時可以，整場持倉都合併完就自動下架。</td>
 </tr>
 <tr>
 <td>成本</td>
@@ -800,7 +814,7 @@
 </tr>
 <tr>
 <td>每日買入額度</td>
-<td>當天已成交的買入本金 + 還沒成交的買單本金，不含手續費。撤單會釋放，賣出不會加回。按站點時區零點換日。</td>
+<td>當天已成交的買入本金 + 還沒成交的買單本金，不含手續費。撤單會釋放；賣出、合併、派付和退費都不會加回。按站點時區零點換日。</td>
 </tr>
 </tbody>
 </table></div>
@@ -809,13 +823,13 @@
 <li>還沒結算時：YES 總份數 × 1 U = NO 總份數 × 1 U = 履約款。</li>
 <li>每筆轉售：買方付的錢 = 賣方淨收 + 手續費。</li>
 <li>每對新份額：雙方付的錢 = 新增履約款 + 手續費。</li>
-<li>所有會員錢包 + 手續費 + 所有履約款 = 期初總額。</li>
+<li>所有會員錢包（含凍結）+ 淨手續費 + 所有履約款 + 更正預備款 = 期初總額。只算預測市場的帳，存提款和其他產品先剔除。</li>
 <li>不只看總數，每個人、每一邊的持有量和入帳都要對得上。</li>
 </ul>
 <h2>結算與派付</h2>
 <ul>
 <li>截止時鎖定持有量，派給「現在持有」贏的一方的人，每份 1 U。已賣掉的份額不會再領。</li>
-<li>每筆派付有唯一編號（站點 + 題目版本 + 會員 + 款項類型）。重試一律用原編號，同一編號只能入帳一次。</li>
+<li>每筆派付有唯一編號（站點 + 題目版本 + 結算義務 + 會員 + 幣別 + 款項類型）。重試一律用原編號，同一編號只能入帳一次。</li>
 <li>入帳前先分狀態：</li>
 </ul>
 <div class="scroll"><table>
@@ -829,7 +843,7 @@
 <tbody>
 <tr>
 <td>等待開獎</td>
-<td>還沒到官方開獎時間</td>
+<td>還沒到官方開獎時間，或還在正常等待期</td>
 <td>等待</td>
 </tr>
 <tr>
@@ -839,7 +853,7 @@
 </tr>
 <tr>
 <td>漏接結果</td>
-<td>時間到了、沒有其他問題，但沒收到結果</td>
+<td>超過正常等待期、沒有其他問題，但仍沒收到結果</td>
 <td>補開獎，重新抓官方結果</td>
 </tr>
 <tr>
@@ -857,8 +871,11 @@
 <ul>
 <li>已成功入帳的派付不會被沖回。要改只能另開調整單。</li>
 <li>個別帳戶失敗不影響其他人；錢包整體故障就整批暫停。</li>
-<li><strong>正式作廢</strong>：限尚未派付、上架規則允許的題目，兩人覆核後執行。YES、NO 每份各領 0.5 U，另把全場手續費退給原付費人。</li>
-<li><strong>派付後改判</strong>：兩人覆核後，逐人算「新的應得 − 已實際入帳」。少給的先由租戶更正預備款補；多給的建案處理，不自動扣會員的錢。</li>
+<li>停盤中到了截止時間，直接進入等待開獎，不再復盤。停盤和關閉展示都不影響持有人領錢。</li>
+<li>長期延期或一直沒有結果：保留持倉和履約款，定期升級人工處理，不能自行判輸贏或作廢。</li>
+<li>作廢和改判<strong>不做雙人覆核</strong>：一名有權限的人看過試算、填原因、二次確認後執行。</li>
+<li><strong>正式作廢</strong>：限尚未派付、上架規則允許的題目。YES、NO 每份各領 0.5 U，另把全場手續費退給原付費人。已經開始派付才收到作廢，改用下面的差額算法，還沒退過的手續費照退，每筆最多退一次。</li>
+<li><strong>派付後改判</strong>：先暫停後續派付、查清在途款，再逐人算「新的應得 − 已實際入帳」。少給的先用還沒分配的履約款，不足再由租戶更正預備款補；多給的建案處理，不自動扣會員的錢。再次改判時用最新差額更新同一案件，不疊加。</li>
 </ul>
 <h2>財務三表</h2>
 <div class="scroll"><table>
@@ -915,12 +932,12 @@
 <tr>
 <td>預測市場 → 覆核與異常</td>
 <td>作廢、改判、結果衝突、截止異動</td>
-<td>提交人不能自己覆核</td>
+<td>單人預覽並二次確認，不做雙人覆核</td>
 </tr>
 <tr>
 <td>預測市場 → 營運與風控設定</td>
 <td>費率、快捷金額、限額、佣金開關</td>
-<td>新設定只影響之後上架的題目</td>
+<td>費率和面值只影響之後上架的題目；調低限額立即生效，超額掛單整張撤銷</td>
 </tr>
 <tr>
 <td>預測市場 → 成交明細</td>
@@ -1059,7 +1076,7 @@
 <tr>
 <td>截止異動</td>
 <td>官方追溯提前截止</td>
-<td>核對受影響的成交</td>
+<td>核對受影響的成交。有效就解除隔離；無效由人工逐案處理，完成前不派付</td>
 </tr>
 <tr>
 <td>待重新核對</td>
@@ -1068,7 +1085,7 @@
 </tr>
 <tr>
 <td>待補開獎</td>
-<td>時間到了但沒收到結果</td>
+<td>超過正常等待期仍沒收到結果</td>
 <td>補開獎</td>
 </tr>
 <tr>
@@ -1197,14 +1214,14 @@
 <td>版本過期的請求拒絕</td>
 </tr>
 <tr>
-<td>覆核（POST /ops/reviews）</td>
-<td>作廢、改判</td>
-<td>提交人不能自己覆核；不能直接輸入勝方或金額</td>
+<td>作廢／改判（POST /ops/reviews）</td>
+<td>預覽試算，二次確認後執行</td>
+<td>沒有該項權限、試算已過期或重複執行都會拒絕；不能直接輸入勝方或金額</td>
 </tr>
 <tr>
 <td>改設定（POST /ops/config-versions）</td>
 <td>費率、限額、開關</td>
-<td>只影響之後上架的題目</td>
+<td>費率和面值只影響之後上架的題目；限額立即重驗現有掛單</td>
 </tr>
 <tr>
 <td>查投注紀錄（GET /ops/bet-records）</td>
@@ -1234,9 +1251,9 @@
 <h2>權限與稽核</h2>
 <ul>
 <li>從登入身分取得租戶、站點和角色，不能只相信網址上的 ID。</li>
-<li>作廢和改判要兩個不同的人：一人提交、另一人覆核。</li>
+<li>作廢和改判各自授權，由一名有權限的人填原因並二次確認後執行，不做雙人覆核。</li>
 <li>每個人員操作寫進「系統管理 → 操作日誌」：時間、操作人、操作名稱、業務編號、前後差異（寫入時已遮罩）。批量操作每場各一筆並共用批次編號；全部不合格也記一筆拒絕。</li>
-<li>雙人覆核的送審和核准（或駁回）各記一筆，不能自己審自己。</li>
+<li>作廢和改判每次執行記一筆，內容包含原因、官方結果版本和試算摘要。</li>
 <li>排程、來源更新、自動停盤和結算記在「已選事件」的場次時間軸，可連回觸發的人員操作。</li>
 <li>查詢和匯出只看得到自己租戶、站點的紀錄，下載時重新驗證權限。</li>
 <li>系統商只能收到租戶提供的去識別資料，不能直接查其他站的會員。</li>
@@ -1258,7 +1275,7 @@
 <li>截止時間寫「今天 22:00 截止」「明天 00:00 截止」「01/05 22:00 截止」，最後一小時改倒數；列表底部標一次站點時區。</li>
 <li>桌面同一排卡片一樣高，價格按鈕對齊在底部。</li>
 <li>兩邊價格各自顯示，不合併成「勝率」。</li>
-<li>某一邊沒人賣時，點下去進入限價掛單，不會顯示假價格。</li>
+<li>某一邊沒有可成交的對手時，點下去進入限價掛單，不會顯示假價格。</li>
 <li>同一事件有多題時先顯示兩題，可展開其他題。</li>
 <li>價格在原位更新，列表不會自己跳動；手動重排或切換分類時才重新排序。</li>
 </ul>
@@ -1400,7 +1417,7 @@
 </tr>
 <tr>
 <td>資料跳號或重複</td>
-<td>重新抓一次完整資料，舊資料不能讓已截止的題目重新開放</td>
+<td>重複的忽略；跳號就重新抓一次完整資料，舊資料不能讓已截止的題目重新開放</td>
 </tr>
 </tbody>
 </table></div>
@@ -1459,7 +1476,7 @@
 <tr>
 <td>合併（POST /merges）</td>
 <td>YES、NO 各 q 份換回 q U</td>
-<td>停盤時拒絕</td>
+<td>停盤時和截止後拒絕</td>
 </tr>
 <tr>
 <td>我的資料（GET /me/positions、/me/orders、/me/fills、/me/settlements）</td>
@@ -1528,7 +1545,7 @@
 </tr>
 <tr>
 <td>POSITION_LIMIT</td>
-<td>可賣份數不足或超過持倉上限</td>
+<td>可賣份數不足。超過持倉上限的代碼待定</td>
 </tr>
 <tr>
 <td>PENDING</td>
@@ -1558,15 +1575,1381 @@
 <li>委託和成交只能查本站資料，跨站請求一律拒絕。</li>
 </ul></article>
 </main>
-<script>
-const articles=[...document.querySelectorAll('article')];
+<script id="zh-code">
 const ZH_PHRASES=[['覆核','复核'],['反覆','反复'],['覆蓋','覆盖']];
-const ZH_MAP=Object.fromEntries("並并 佇伫 併并 來来 係系 倉仓 個个 們们 倫伦 側侧 偵侦 偽伪 備备 傳传 傷伤 僅仅 價价 億亿 儘尽 優优 儲储 兌兑 內内 兩两 冊册 冪幂 凍冻 別别 刪删 則则 剛刚 創创 劃划 動动 務务 勝胜 勢势 勵励 匯汇 區区 協协 參参 員员 問问 啞哑 啟启 單单 嗎吗 嘗尝 嚴严 囉啰 圍围 圓圆 圖图 團团 執执 報报 場场 塊块 墊垫 壓压 壞坏 夠够 娛娱 學学 實实 寧宁 審审 寫写 寬宽 寶宝 將将 專专 尋寻 對对 導导 層层 屬属 師师 帳账 帶带 幣币 幫帮 幾几 庫库 廢废 廣广 張张 強强 彈弹 彙汇 後后 徑径 從从 復复 恆恒 態态 憑凭 應应 戀恋 戰战 戲戏 戶户 捨舍 掃扫 掛挂 採采 換换 損损 搖摇 摺折 擁拥 擇择 擊击 擋挡 擔担 據据 擬拟 擴扩 擾扰 攔拦 敗败 數数 斷断 於于 時时 晉晋 晝昼 暫暂 書书 會会 東东 條条 業业 極极 構构 樂乐 標标 樣样 樹树 機机 橫横 檔档 檢检 檻槛 欄栏 權权 歡欢 歲岁 歷历 歸归 殺杀 決决 沒没 沖冲 況况 洩泄 淨净 淺浅 減减 測测 準准 滾滚 滿满 漲涨 潔洁 潤润 濟济 濾滤 瀏浏 灣湾 為为 無无 熱热 營营 爭争 狀状 狹狭 獎奖 獨独 獲获 現现 環环 產产 畫画 異异 當当 發发 盃杯 盞盏 盡尽 監监 盤盘 盪荡 確确 碼码 礎础 礙碍 稅税 種种 稱称 竊窃 筆笔 節节 範范 篩筛 簡简 籤签 紀纪 約约 紅红 納纳 紐纽 純纯 紙纸 級级 細细 終终 組组 結结 絕绝 給给 統统 綁绑 經经 綠绿 維维 網网 線线 編编 練练 縣县 縮缩 縱纵 總总 繪绘 繼继 續续 罰罚 義义 習习 聯联 聲声 聽听 腦脑 臉脸 臨临 臺台 與与 舉举 舊旧 莊庄 萬万 著着 蓋盖 薦荐 藍蓝 蘋苹 處处 號号 虧亏 蝕蚀 術术 衝冲 裏里 補补 裝装 裡里 製制 複复 見见 規规 視视 覽览 觀观 觸触 訂订 計计 訊讯 訖讫 託托 記记 訪访 設设 許许 訴诉 註注 評评 詢询 試试 話话 該该 詳详 誌志 認认 誘诱 語语 誠诚 誤误 說说 誰谁 調调 請请 論论 諾诺 謂谓 謝谢 證证 識识 譯译 議议 護护 讀读 變变 讓让 負负 財财 貨货 責责 買买 貸贷 費费 資资 賠赔 賣卖 賴赖 賺赚 賽赛 贏赢 跡迹 軍军 軟软 軸轴 較较 載载 輕轻 輪轮 輯辑 輸输 轉转 辦办 這这 連连 週周 進进 遊游 運运 過过 達达 遞递 適适 遲迟 選选 還还 邊边 鄉乡 釋释 釐厘 鈕钮 鈴铃 銀银 銷销 鋪铺 鋼钢 錄录 錢钱 錨锚 錯错 錶表 鍵键 鍾钟 鎖锁 鏈链 鐘钟 鑄铸 長长 門门 閉闭 開开 間间 閱阅 關关 陣阵 陳陈 隊队 階阶 際际 隨随 險险 隱隐 隻只 雙双 雜杂 離离 電电 靈灵 靜静 響响 頁页 頂顶 項项 順顺 須须 預预 頓顿 領领 頭头 頸颈 頻频 題题 額额 顏颜 願愿 類类 顯显 風风 餅饼 餘余 駁驳 驗验 驟骤 體体 鬆松 鬥斗 麼么 黃黄 點点 齊齐".split(' ').filter(p=>p.length===2).map(p=>[p[0],p[1]]));
+const ZH_MAP=Object.fromEntries("並并 牽牵 攤摊 疊叠 貼贴 湊凑 佇伫 併并 來来 係系 倉仓 個个 們们 倫伦 側侧 偵侦 偽伪 備备 傳传 傷伤 僅仅 價价 億亿 儘尽 優优 儲储 兌兑 內内 兩两 冊册 冪幂 凍冻 別别 刪删 則则 剛刚 創创 劃划 動动 務务 勝胜 勢势 勵励 匯汇 區区 協协 參参 員员 問问 啞哑 啟启 單单 嗎吗 嘗尝 嚴严 囉啰 圍围 圓圆 圖图 團团 執执 報报 場场 塊块 墊垫 壓压 壞坏 夠够 娛娱 學学 實实 寧宁 審审 寫写 寬宽 寶宝 將将 專专 尋寻 對对 導导 層层 屬属 師师 帳账 帶带 幣币 幫帮 幾几 庫库 廢废 廣广 張张 強强 彈弹 彙汇 後后 徑径 從从 復复 恆恒 態态 憑凭 應应 戀恋 戰战 戲戏 戶户 捨舍 掃扫 掛挂 採采 換换 損损 搖摇 摺折 擁拥 擇择 擊击 擋挡 擔担 據据 擬拟 擴扩 擾扰 攔拦 敗败 數数 斷断 於于 時时 晉晋 晝昼 暫暂 書书 會会 東东 條条 業业 極极 構构 樂乐 標标 樣样 樹树 機机 橫横 檔档 檢检 檻槛 欄栏 權权 歡欢 歲岁 歷历 歸归 殺杀 決决 沒没 沖冲 況况 洩泄 淨净 淺浅 減减 測测 準准 滾滚 滿满 漲涨 潔洁 潤润 濟济 濾滤 瀏浏 灣湾 為为 無无 熱热 營营 爭争 狀状 狹狭 獎奖 獨独 獲获 現现 環环 產产 畫画 異异 當当 發发 盃杯 盞盏 盡尽 監监 盤盘 盪荡 確确 碼码 礎础 礙碍 稅税 種种 稱称 竊窃 筆笔 節节 範范 篩筛 簡简 籤签 紀纪 約约 紅红 納纳 紐纽 純纯 紙纸 級级 細细 終终 組组 結结 絕绝 給给 統统 綁绑 經经 綠绿 維维 網网 線线 編编 練练 縣县 縮缩 縱纵 總总 繪绘 繼继 續续 罰罚 義义 習习 聯联 聲声 聽听 腦脑 臉脸 臨临 臺台 與与 舉举 舊旧 莊庄 萬万 著着 蓋盖 薦荐 藍蓝 蘋苹 處处 號号 虧亏 蝕蚀 術术 衝冲 裏里 補补 裝装 裡里 製制 複复 見见 規规 視视 覽览 觀观 觸触 訂订 計计 訊讯 訖讫 託托 記记 訪访 設设 許许 訴诉 註注 評评 詢询 試试 話话 該该 詳详 誌志 認认 誘诱 語语 誠诚 誤误 說说 誰谁 調调 請请 論论 諾诺 謂谓 謝谢 證证 識识 譯译 議议 護护 讀读 變变 讓让 負负 財财 貨货 責责 買买 貸贷 費费 資资 賠赔 賣卖 賴赖 賺赚 賽赛 贏赢 跡迹 軍军 軟软 軸轴 較较 載载 輕轻 輪轮 輯辑 輸输 轉转 辦办 這这 連连 週周 進进 遊游 運运 過过 達达 遞递 適适 遲迟 選选 還还 邊边 鄉乡 釋释 釐厘 鈕钮 鈴铃 銀银 銷销 鋪铺 鋼钢 錄录 錢钱 錨锚 錯错 錶表 鍵键 鍾钟 鎖锁 鏈链 鐘钟 鑄铸 長长 門门 閉闭 開开 間间 閱阅 關关 陣阵 陳陈 隊队 階阶 際际 隨随 險险 隱隐 隻只 雙双 雜杂 離离 電电 靈灵 靜静 響响 頁页 頂顶 項项 順顺 須须 預预 頓顿 領领 頭头 頸颈 頻频 題题 額额 顏颜 願愿 類类 顯显 風风 餅饼 餘余 駁驳 驗验 驟骤 體体 鬆松 鬥斗 麼么 黃黄 點点 齊齐".split(' ').filter(p=>p.length===2).map(p=>[p[0],p[1]]));
 function toZhCN(input){
  let out=String(input??'');
  for(const [tw,cn] of ZH_PHRASES) if(out.includes(tw)) out=out.replaceAll(tw,cn);
  return out.replace(/./gu,c=>ZH_MAP[c]||c);
 }
+</script>
+<script id="lab-code">
+(()=>{
+// Synthetic accounts, integer micro-U, prices in cents. No remote calls.
+const U = 1000000,
+  // Fee terms are fixed when a market is first listed (13.11). Missing terms mean the demo default.
+  TERMS = { model: "curve", k: 0.04, r: 0.02 },
+  exactFee = (p, q, t = TERMS) =>
+    +(t.model === "fixed" ? t.r * 10000 * p * q : t.k * 100 * p * (100 - p) * q).toFixed(6),
+  fee = (p, q, t) => Math.round(exactFee(p, q, t)),
+  // The curve peaks at 0.50, a fixed rate peaks at the limit. Freezes round up.
+  peakBuyFee = (p, q, t = TERMS) => Math.ceil(exactFee(t.model === "fixed" ? p : Math.min(p, 50), q, t)),
+  peakBuyFreeze = (p, q, t) => p * 10000 * q + peakBuyFee(p, q, t);
+const catalog = [
+  [
+    "體育",
+    "足球",
+    "港灣盃決賽",
+    "藍隊會贏得冠軍嗎？",
+    "Will Blue win the cup?",
+    "2027-01-01T22:00:00+08:00",
+    0,
+  ],
+  [
+    "體育",
+    "足球",
+    "港灣盃決賽",
+    "全場會有至少三球嗎？",
+    "At least three goals?",
+    "2027-01-01T22:00:00+08:00",
+    1,
+  ],
+  [
+    "娛樂",
+    "電影",
+    "城市影展",
+    "晨光會拿下最佳影片嗎？",
+    "Will Daybreak win Best Picture?",
+    "2027-01-02T00:30:00+08:00",
+    1,
+  ],
+  [
+    "科技",
+    "應用",
+    "年度榜單",
+    "首週下載量會達百萬嗎？",
+    "One million downloads in week one?",
+    "2027-01-04T01:00:00Z",
+    0,
+  ],
+  [
+    "體育",
+    "足球",
+    "春季聯賽",
+    "開幕戰會平手嗎？",
+    "Opening game draw?",
+    null,
+    0,
+  ],
+  [
+    "娛樂",
+    "音樂",
+    "年度單曲",
+    "新歌會登頂嗎？",
+    "Will the new single rank first?",
+    "2027-01-04T15:00:00Z",
+    1,
+  ],
+  [
+    "體育",
+    "足球",
+    "冬季盃",
+    "白隊會晉級嗎？",
+    "Will White advance?",
+    "2027-01-03T18:00:00+09:00",
+    0,
+  ],
+].map(([group, sub, event, title, en, endDate, w], i) => ({
+  eventId: i < 2 ? "cup" : "event-" + i,
+  group,
+  sub,
+  event,
+  title,
+  en,
+  endDate,
+  options: ["YES", "NO"].map((outcome, d) => ({
+    outcome,
+    id: i + "-" + (i === 5 ? 0 : d),
+  })),
+  result: i + "-" + w,
+  special: i === 6,
+}));
+function block(c) {
+  if (!c.endDate) return "缺結束時間";
+  if (
+    !/(Z|[+-]\d\d:\d\d)$/.test(c.endDate) ||
+    !Number.isFinite(Date.parse(c.endDate))
+  )
+    return "時間格式待查";
+  if (c.special) return "特殊事件另傳";
+  if (
+    c.options.length !== 2 ||
+    new Set(c.options.map((x) => x.id)).size !== 2 ||
+    c.options.some((x) => !x.id || !x.outcome)
+  )
+    return "選項待核對";
+  return "";
+}
+const now0 = Date.parse("2027-01-01T12:00:00Z");
+function initial(site = "A") {
+  const s = {
+    site,
+    now: now0,
+    zone: site === "A" ? "Asia/Taipei" : "America/New_York",
+    seq: 0,
+    cash: [1000 * U, 1000 * U, 1000 * U, 1000 * U],
+    ledger: [],
+    fees: 0,
+    log: [],
+    ms: catalog.map((c, i) => ({
+      id: i,
+      optionMap: structuredClone(c.options),
+      question: c.title,
+      on: !block(c) && (site === "A" ? i < 3 : i === 3),
+      pos: Array.from({ length: 4 }, () => [0, 0]),
+      pot: 0,
+      orders: [],
+      fills: [],
+      visible: !block(c) && (site === "A" ? i < 3 : i === 3),
+      transferOnly:false, paused:false, hold:false, source:sourceFor(c,i),
+      participantSource:"member", fundingAccount:null, poolId:null, poolVersion:null,
+      paid: null,
+      sync: 0,
+    })),
+  };
+  if (site === "A") {
+    // A separate demo participant provides real, cancellable depth.
+    order(s, 0, 2, 1, false, 40, 100);
+    order(s, 0, 2, 0, false, 55, 80);
+    order(s, 1, 2, 0, false, 63, 50);
+    order(s, 1, 2, 1, false, 32, 90);
+  }
+  return s;
+}
+// These fixtures represent one validated supplier mapping, not actual vendor fields.
+function sourceFor(c, i) {
+  const end = c.endDate ? Date.parse(c.endDate) : null;
+  return {
+    revision: 1, receivedAt: now0, enabled: true, closed: false,
+    ongoing: false, featured: i === 0, fresh: true,
+    start: i === 3 ? now0 + 3600000 : now0 - 3600000,
+    eventStart: end && end - 3600000, eventEnd: end, officialEnd: end,
+    tradeClose: i === 2 ? end - 1800000 : end,
+    allowEndFallback: true, allowInPlay: true, voidAllowed: true,
+  };
+}
+
+function closeAt(s,m) {
+  const a=m.source, ceiling=a.officialEnd;
+  if (!Number.isFinite(ceiling)) return null;
+  const end=a.tradeClose ?? (a.allowEndFallback ? ceiling : null);
+  if (!Number.isFinite(end)) return null;
+  if (!a.allowInPlay && !Number.isFinite(a.eventStart)) return null;
+  return Math.min(end,ceiling,a.allowInPlay ? Infinity : a.eventStart);
+}
+const closed = (s,m) => {
+  const t=closeAt(s,m);
+  return t !== null && s.now>=t;
+};
+function sourceIssue(s,m) {
+  const a=m.source, end=closeAt(s,m);
+  if (block(catalog[m.id]) || !validMap(m,catalog[m.id])) return "來源規則待核對";
+  if (!a.fresh) return "來源更新中斷";
+  if (a.closed===true) return a.ongoing===true ? "來源狀態衝突" : "來源已關閉";
+  if (a.enabled===false) return "來源已停用";
+  if (a.closed!==false || a.enabled!==true) return "來源狀態待確認";
+  if (a.earlyResult) return "提前收到結果";
+  if (end===null || !Number.isFinite(a.start)) return "交易時間待確認";
+  if (a.start>=end || a.tradeClose>a.officialEnd) return "交易時間衝突";
+  if (!a.allowInPlay && a.ongoing!==false) return "賽前交易已停止";
+  return "";
+}
+function marketGate(s,m) {
+  const {start,officialEnd}=m.source, close=closeAt(s,m);
+  const listed=!!(m.on && m.visible && !m.transferOnly);
+  const issue=sourceIssue(s,m), hold=m.paused || m.hold;
+  const code=m.paid ? "settled" : !m.on && !m.fills.length ? "off" : closed(s,m) ? "pending" : !m.on ? "off"
+    : hold ? "paused" : issue ? "unverified" : s.now<start ? "preopen"
+    : m.transferOnly && m.pot>0 ? "transfer" : listed ? "open" : "off";
+  return {code,listed,start,close,officialEnd,issue,
+    canMerge:code==="open" || code==="transfer"};
+}
+
+function setHold(s,m,value) {
+  if(m.paid || closed(s,m)) throw Error("已截止，不能切換停盤狀態");
+  if(!value && sourceIssue(s,m)) throw Error(sourceIssue(s,m));
+  if(value) m.orders=[];
+  m.hold=!!value;
+  m.paused=!!value;
+}
+function setDisplay(s,m,on) {
+  if (m.paid || closed(s,m)) throw Error("已截止，不可變更展示");
+  if (on) {
+    if (m.source.enabled!==true || m.source.closed!==false || !m.source.fresh ||
+        closeAt(s,m)===null || block(catalog[m.id]) || !validMap(m,catalog[m.id]))
+      throw Error("來源或時間待核對");
+    const cfg=s.ops?.cfg;
+    if(!m.terms && !m.wasShown && !m.fills.length && cfg) m.terms={model:cfg.feeModel,k:cfg.feeK,r:cfg.feeR};
+    m.wasShown=true;
+    m.on=true;
+    m.visible=true;
+    m.transferOnly=false;
+  } else {
+    if(m.on)m.wasShown=true;
+    m.orders=[];
+    m.visible=false;
+    m.transferOnly=m.pot>0;
+    m.on=m.transferOnly;
+    for(const sc of s.ops?.schedules||[]) if(sc.status==="pending" && sc.marketIds.includes(m.id)){
+      sc.marketIds=sc.marketIds.filter(id=>id!==m.id);
+      if(!sc.marketIds.length) sc.status="cancelled";
+    }
+  }
+}
+
+// Changes from older provider snapshots never undo a safety hold or reopen a market.
+function updateSource(s,m,patch,revision) {
+  if (m.paid || !Number.isSafeInteger(revision) || revision<=m.source.revision) return false;
+  const wasClosed=closed(s,m), old=closeAt(s,m);
+  const next={...m.source,...patch,revision,receivedAt:s.now};
+  const newClose=closeAt(s,{...m,source:next});
+  if(wasClosed && (newClose===null || newClose>old)) return false;
+  const extension=old!==null && newClose>old && (m.orders.length || m.fills.length);
+  m.source=next;
+  const delayedStart=s.now<next.start && (m.orders.length>0 || m.fills.length>0);
+  if(extension || sourceIssue(s,m) || delayedStart || closed(s,m)){
+    m.orders=[];
+    if(m.on && !closed(s,m)) m.paused=m.hold=true;
+  }
+  return true;
+}
+
+// Interpret a datetime-local value in the site zone, rejecting DST gaps and repeated times.
+function localInstant(value,zone) {
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) throw Error("請選擇完整時間");
+  const naive=Date.parse(value+":00Z");
+  if(!Number.isFinite(naive)) throw Error("日期無效");
+  const fmt=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",
+    day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const matches=[];
+  for(let shift=-14*60;shift<=14*60;shift+=15){
+    const candidate=naive+shift*60000;
+    if(fmt.format(candidate).replace(" ","T")===value) matches.push(candidate);
+  }
+  if(matches.length!==1) throw Error("站點時間不存在或重複，請改選其他時間");
+  return matches[0];
+}
+function scheduleDisplay(s,ids,at) {
+  s.ops ??= {};
+  s.ops.schedules ??= [];
+  const markets=[...new Set(ids)].map(i=>s.ms[i]);
+  if(!Number.isSafeInteger(at)||at<=s.now||!markets.length) throw Error("請選擇未來的展示時間");
+  for(const m of markets) {
+    if(!m || m.on || block(catalog[m.id]) || at>=closeAt(s,m) || !m.source.fresh ||
+       m.source.enabled!==true || m.source.closed!==false) throw Error("場次已展示、來源異常或預約時間超過交易截止");
+    if(s.ops.schedules.some(sc=>sc.status==="pending" && sc.marketIds.includes(m.id))) throw Error("已有預約");
+  }
+  const sc={id:"S"+(++s.seq),runAt:at,createdAt:s.now,status:"pending",
+    marketIds:markets.map(m=>m.id),versions:Object.fromEntries(markets.map(m=>[m.id,m.source.revision]))};
+  s.ops.schedules.unshift(sc);
+  return sc;
+}
+function runSchedules(s) {
+  const out=[];
+  for(const sc of s.ops?.schedules||[]){
+    if(sc.status!=="pending" || s.now<sc.runAt) continue;
+    sc.results=sc.marketIds.map(id=>{
+      const m=s.ms[id];
+      let reason="";
+      if(m.on) reason="已展示";
+      else if(closed(s,m)) reason="已截止";
+      else if(m.source.revision!==sc.versions[id]) reason="來源異動，請重選";
+      else if(m.hold || m.paused) reason="暫停中";
+      else try {publish(s,id,true)} catch {reason="來源待核對"}
+      return {id,reason};
+    });
+    sc.status=sc.results.some(r=>r.reason)?"skipped":"executed";
+    sc.executedAt=s.now;
+    out.push(sc);
+    s.ops.timeline ??= [];
+    for (const r of sc.results) {
+      s.ops.timeline.unshift({
+        time: s.now,
+        mid: r.id,
+        source: "排程",
+        text: r.reason ? `預約未執行：${r.reason}` : "預約展示已執行",
+        ref: sc.id,
+      });
+    }
+  }
+  return out;
+}
+const available = (s, u) =>
+  s.cash[u] -
+  s.ms
+    .flatMap((m) => m.orders)
+    .reduce((v, o) => v + (o.u === u && !o.sell ? o.p * 10000 * o.q : 0), 0);
+const free = (m, u, d) =>
+  m.pos[u][d] -
+  m.orders.reduce(
+    (v, o) => v + (o.u === u && o.sell && o.d === d ? o.q : 0),
+    0,
+  );
+// Confirmed same controller or beneficiary (04.3). Their resting orders are skipped, not cancelled.
+const linked = (m, a, b) => (m.links || []).some((g) => g.includes(a) && g.includes(b));
+function depth(m, u, d, sell) {
+  return m.orders
+    .filter(
+      (o) =>
+        o.u !== u && !linked(m, o.u, u) && o.q && (!m.transferOnly || o.d === d) && (o.d === d ? o.sell !== sell : !o.sell && !sell),
+    )
+    .map((o) => ({ o, p: o.d === d ? o.p : 100 - o.p }))
+    .sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.o.n - b.o.n);
+}
+function post(s, m, u, type, delta, ref) {
+  if (!delta) return;
+  const before = s.cash[u];
+  s.cash[u] += delta;
+  s.ledger.unshift({ u, type, delta, before, after:s.cash[u], ref, time:s.now, market:m.id });
+}
+function validMap(m,c) {
+  return m.question === c.title && m.optionMap?.length===2 && new Set(m.optionMap.map(x=>x.id)).size===2 && m.optionMap.every(x =>
+    c.options.some(o => o.id === x.id && o.outcome === x.outcome));
+}
+function transfer(s, m, o, q, p, cost, ref) {
+  const sign = o.sell ? -1 : 1;
+  m.pos[o.u][o.d] += q * sign;
+  post(s,m,o.u,o.sell ? "賣出" : "買入",-sign * p * q * 10000,ref);
+  post(s,m,o.u,"手續費",-cost,ref);
+  o.q -= q;
+}
+function order(s, i, u, d, sell, p, q, ioc = false) {
+  const m = s.ms[i];
+  if (isSuspended(s, u)) throw Error("suspended");
+  expireOrders(s);
+  if (
+    !["open","transfer"].includes(marketGate(s,m).code) ||
+    closed(s, m) ||
+    block(catalog[i]) ||
+    ![0, 1, 2].includes(u) ||
+    ![0, 1].includes(d) ||
+    ![q, p].every(Number.isInteger) ||
+    q < 1 ||
+    q > 10000 ||
+    p < 1 ||
+    p > 99
+  )
+    throw Error("invalid");
+  if (m.transferOnly && !sell) ioc=true;
+  if (sell && free(m, u, d) < q)
+    throw Error("balance");
+  if (!sell) {
+    let remain = q,
+      required = 0;
+    for (const { o, p: v } of depth(m, u, d, false)) {
+      if (!remain || v > p) break;
+      const n = Math.min(remain, o.q);
+      required += n * v * 10000 + Math.ceil(exactFee(v, n, m.terms));
+      remain -= n;
+    }
+    const needed = ioc
+      ? required
+      : Math.max(required + remain * p * 10000, peakBuyFreeze(p, q, m.terms));
+    if (needed > available(s, u))
+      throw Error("balance");
+  }
+  let exact = 0;
+  const a = { n: ++s.seq, u, d, sell, p, q, qty0: q, time: s.now, exp: orderExpiry(s, m) },
+    r = { q: 0, cost: 0, fees: 0, left: 0 };
+  for (const { o, p: v } of depth(m, u, d, sell)) {
+    if (!a.q || (sell ? v < p : v > p)) break;
+    const n = Math.min(o.q, a.q),
+      // Round the running total of this order, then charge the difference (06.4).
+      f = Math.round(exact += exactFee(v, n, m.terms)) - r.fees;
+    if (o.d !== d) m.pot += n * U;
+    const ref = "F" + a.n + "-" + o.n;
+    transfer(s, m, o, n, o.p, 0,ref);
+    transfer(s, m, a, n, v, f,ref);
+    s.fees += f;
+    r.q += n;
+    r.cost += n * v * 10000;
+    r.fees += f;
+    m.fills.unshift({
+      ref, makerOrder:o.n, revision:m.source.revision, source:"member", fundingAccount:null, poolId:null, poolVersion:null,
+      maker: o.u,
+      makerSide: o.d,
+      makerSell: o.sell,
+      taker: u,
+      d,
+      sell,
+      p: v,
+      q: n,
+      f,
+      seq: a.n,
+      time: s.now,
+    });
+  }
+  m.orders = m.orders.filter((o) => o.q);
+  if (a.q && !ioc && !(m.transferOnly && !sell)) {
+    m.orders.push(a);
+    r.left = a.q;
+  }
+  return r;
+}
+function merge(s, m, u, q) {
+  if (isSuspended(s, u)) throw Error("suspended");
+  if (
+    !Number.isInteger(q) ||
+    q <= 0 ||
+    q > Math.min(...[0, 1].map((d) => free(m, u, d, q))) ||
+    !marketGate(s,m).canMerge
+  )
+    throw Error("balance");
+  m.merged ??= [0, 0, 0, 0];
+  m.merged[u] += q;
+  (m.mergeLog ??= []).push({u,q,time:s.now,seq:++s.seq});
+  m.pos[u] = m.pos[u].map((x) => x - q);
+  m.pot -= q * U;
+  post(s,m,u,"合併",q*U,"M"+m.id+"-G"+s.seq);
+  if(m.transferOnly && !m.pot) setDisplay(s,m,false);
+}
+function publish(s,i,on,budget=0) {
+  if(budget!==0) throw Error("首期未開放造市");
+  setDisplay(s,s.ms[i],on);
+}
+// High-risk in-play markets: resting orders live m.riskMinutes, counted from the event start at the earliest (14.13).
+function orderExpiry(s,m) {
+  if(!m.riskMinutes) return null;
+  return Math.min(Math.max(s.now,m.source.eventStart||0)+m.riskMinutes*60000, closeAt(s,m)??Infinity);
+}
+function expireOrders(s) {
+  for(const m of s.ms) {
+    const due=m.orders.filter(o=>o.exp && o.exp<=s.now);
+    if(!due.length) continue;
+    m.orders=m.orders.filter(o=>!due.includes(o));
+    m.expired=[...due.map(({n,u,d,sell,p,q,exp})=>({n,u,d,sell,p,q,time:exp})),...(m.expired||[])].slice(0,50);
+  }
+}
+// Trading rights off: no new trades or merges, open orders canceled, positions kept to settlement.
+function setSuspended(s,u,on) {
+  s.suspended=(s.suspended||[]).filter(x=>x!==u);
+  if(!on) return;
+  s.suspended.push(u);
+  for(const m of s.ms) m.orders=m.orders.filter(o=>o.u!==u);
+}
+const isSuspended=(s,u)=>!!s.suspended?.includes(u);
+function advance(s,time) {
+  if(time<s.now || !Number.isFinite(time)) throw Error("time");
+  s.now=time;
+  expireOrders(s);
+  for(const m of s.ms) {
+    if(m.source.eventStart && time>=m.source.eventStart && !m.source.closed)
+      m.source.ongoing=time<m.source.eventEnd;
+    if(closed(s,m) || sourceIssue(s,m)) m.orders=[];
+  }
+  return runSchedules(s);
+}
+function credit(s,m,u) {
+  const p=m.paid, value=p.due[u];
+  if(!value || p.amounts[u] || p.states[u]==="paid") return false;
+  if(m.pot<value) throw Error("履約款不足");
+  post(s,m,u,"結算",value,p.refs[u]);
+  p.amounts[u]=value;
+  p.states[u]="paid";
+  p.creditedAt[u]=s.now;
+  m.pot-=value;
+  return true;
+}
+function retryPayout(s,m,u,action) {
+  const p=m.paid;
+  if(!p || p.void || !p.due[u]) return false;
+  if(p.states[u]==="unknown" && action==="not_credited"){p.states[u]="failed";return true}
+  if(p.states[u]==="unknown" && action==="confirmed") return credit(s,m,u);
+  // An official correction replaces the old batch. Only the corrected amount may be paid.
+  if(m.notice && m.notice.d!==p.d) return false;
+  if(p.states[u]==="failed" && action==="retry") return credit(s,m,u);
+  return false;
+}
+// Conflict or early-close quarantine. The case record decides, so pausing or resuming cannot lift it.
+function quarantined(s,m) {
+  const x=s.ops?.markets?.[m.id], info=x?.retroCloseInfo;
+  return ["conflict","retro_close"].includes(x?.mode) || !!(info && info.status!=="validated");
+}
+function settle(s,m,id,faults={}) {
+  // Display and provider availability never erase settlement rights.
+  if(!Number.isFinite(m.source.officialEnd) || s.now<m.source.officialEnd || !closed(s,m)
+    || (!m.on && !m.fills.length) || block(catalog[m.id])) throw Error("blocked");
+  if(!id) return false;
+  if(m.paid) {
+    if(m.paid.id!==id) throw Error("conflict");
+    return false;
+  }
+  if(!validMap(m,catalog[m.id]) || !m.source.fresh ||
+    quarantined(s,m) ||
+    s.ops?.markets?.[m.id]?.draftV2 || s.ops?.markets?.[m.id]?.pendingSyncChange==="rule_change")
+    throw Error("conflict");
+  // Positions are indexed by outcome. The order of the option list never decides who is paid.
+  const d=["YES","NO"].indexOf(m.optionMap.find(o=>o.id===id)?.outcome);
+  if(d<0) throw Error("conflict");
+  const due=m.pos.map(pos=>pos[d]*U);
+  if(m.orders.length || ![0,1].every(side=>m.pos.reduce((a,x)=>a+x[side]*U,0)===m.pot))
+    throw Error("audit");
+  const ids=due.map((_,u)=>[s.site,m.id,s.ops?.markets?.[m.id]?.version||1,"P",u].join("-"));
+  m.paid={id,d,due,at:s.now,amounts:due.map(()=>0),refs:ids,creditedAt:due.map(()=>null),
+    states:due.map((v,u)=>!v?"paid":["failed","unknown"].includes(faults[u])?faults[u]:"pending")};
+  due.forEach((v,u)=>{if(m.paid.states[u]==="pending")credit(s,m,u)});
+  return true;
+}
+const sumOf = (items) => items.reduce((a, x) => a + x, 0);
+function audit(s) {
+  const balances=s.cash.map(()=>1000*U);
+  for (let i=s.ledger.length-1;i>=0;i--) {
+    const e=s.ledger[i];
+    if(!Number.isSafeInteger(e.delta) || balances[e.u]!==e.before || e.before+e.delta!==e.after)return false;
+    balances[e.u]=e.after;
+  }
+  return (
+    s.cash.every((v,u)=>balances[u]===v && available(s,u)>=0) &&
+    s.ms.reduce((n,m)=>n+marketAccounting(m).netFees,0)===s.fees &&
+    s.ms.every(m=>marketAccounting(m).difference===0) &&
+    s.ms.every(
+      (m) =>
+        m.pot>=0 && (!m.paid || (m.paid.void || m.adjust ? m.pot===0 :
+          m.paid.due.every((v,u)=>v===m.pos[u][m.paid.d]*U &&
+            m.paid.amounts[u]===(m.paid.states[u]==="paid"?v:0)) &&
+          m.paid.due.reduce((v,x,u)=>v+x-m.paid.amounts[u],0)===m.pot)) &&
+        m.pos.every((pos, u) => pos.every((_, d) => free(m, u, d) >= 0)) &&
+        [0, 1].every(
+          (d) => m.paid || m.pos.reduce((a, x) => a + x[d] * U, 0) === m.pot,
+        ),
+    ) &&
+    s.cash.reduce((a, v) => a + v, s.fees) +
+      s.ms.reduce((a, m) => a + m.pot, 0) ===
+      // Corrections move tenant reserve into wallets, authorised recoveries move it back.
+      4000 * U + s.ms.reduce((a, m) => a + (m.adjust ? m.adjust.fromReserve - sumOf(m.adjust.recovered) : 0), 0)
+  );
+}
+
+// A market fill is counted once. Each member sees their own side, price and cash flow.
+function memberLeg(f,u) {
+  if(u!==f.maker && u!==f.taker) return null;
+  const maker=u===f.maker, opening=f.makerSide!==f.d;
+  const sell=maker?f.makerSell:f.sell, p=maker && opening?100-f.p:f.p;
+  const principal=f.q*p*10000, fee=maker?0:f.f;
+  return {x:maker?f.makerSide:f.d,p,q:f.q,sell,fee,principal,
+    type:opening?"開倉買入":sell?"轉讓賣出":"轉讓買入",
+    seq:maker?f.makerOrder:f.seq,netCash:(sell?principal:-principal)-fee};
+}
+
+function positionSummary(m,u) {
+  const S=[{q:0,c:0},{q:0,c:0}];
+  let resale=0, merged=0, grossSales=0, netSales=0, purchases=0;
+  const out=(x,q)=>{
+    const pos=S[x];
+    if(q>pos.q) throw Error("持倉流水缺漏");
+    const cost=q===pos.q?pos.c:Math.round(pos.c*q/pos.q);
+    pos.q-=q;pos.c-=cost;
+    return cost;
+  };
+  const events=[...m.fills].reverse().concat((m.mergeLog||[]).filter(g=>g.u===u));
+  for(const ev of events.sort((a,b)=>a.seq-b.seq)) {
+    if(ev.maker===undefined) {
+      merged+=ev.q*U-out(0,ev.q)-out(1,ev.q);
+      continue;
+    }
+    const l=memberLeg(ev,u);
+    if(!l)continue;
+    if(l.sell){
+      grossSales+=l.principal;
+      netSales+=l.netCash;
+      resale+=l.netCash-out(l.x,l.q);
+    } else {
+      purchases+=l.principal;
+      S[l.x].q+=l.q;S[l.x].c-=l.netCash;
+    }
+  }
+  const p=m.paid, pending=!!p?.states && p.states[u]!=="paid";
+  const receivable=pending?p.due[u]:0;
+  const cost=S[0].c+S[1].c;
+  const settlement=p&&!pending?p.amounts[u]-cost:null;
+  const a=m.adjust, refund=(p?.feeRefunds?.[u]||0)+(a?.feeRefunds[u]||0);
+  const adjusted=a?a.credits[u]-a.recovered[u]:0;
+  return {S,resale,merged,purchases,grossSales,netSales,receivable,pending,cost,
+    settlement,refund,adjusted,realized:resale+merged,settle:(settlement??0)+refund+adjusted};
+}
+function marketAccounting(m) {
+  const sum=(items,fn)=>items.reduce((a,x)=>a+fn(x),0);
+  const opening=sum(m.fills,f=>f.d===f.makerSide?0:f.q*U);
+  const merges=sum(m.mergeLog||[],g=>g.q*U);
+  const payouts=sum(m.paid?.amounts||[],v=>v);
+  const refunds=sum(m.paid?.feeRefunds||[],v=>v)+sum(m.adjust?.feeRefunds||[],v=>v);
+  const adjusted=m.adjust?sum(m.adjust.credits,v=>v)-m.adjust.fromReserve:0; // paid from collateral
+  const buyFees=sum(m.fills,f=>f.sell?0:f.f), sellFees=sum(m.fills,f=>f.sell?f.f:0);
+  const awaiting=m.paid?m.pot:0;
+  return {opening,merges,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
+    netFees:buyFees+sellFees-refunds,adjusted,difference:opening-merges-payouts-adjusted-m.pot};
+}
+
+// PM-V5 rules outside continuous matching: limits, wallet freeze, retro close, void, correction.
+// Pure functions over the pm5-book state (integer micro-U). Shared by the back office and the team-page lab.
+
+const DEFAULT_LIMITS = { maxOrderAmount: 500, maxOrderShares: 1000, maxPosition: 2000, maxOpenBuy: 1000, maxOpenOrders: 20, dailyBuyLimit: 2000 };
+const QUOTE_MS = 30000; // prototype value, the real lifetime is a technical setting
+
+const sum = (a, f = (x) => x) => a.reduce((n, x) => n + f(x), 0);
+const members = [0, 1, 2, 3];
+
+// ---- Wallet freeze (R1221.5). Peak spend, one capture per fill, release what is no longer needed ----
+function freezeJournal(p, q, fills, resting, terms) {
+  const hold = peakBuyFreeze(p, q, terms);
+  const captures = fills.map((f) => ({ ref: f.ref, amount: f.p * 10000 * f.q + f.f }));
+  const kept = resting * p * 10000;
+  return { hold, captures, kept, released: hold - sum(captures, (c) => c.amount) - kept };
+}
+
+// ---- Fees: round the running total, then charge the difference (06.4) ----
+function feeSeries(fills, model, rate, unit) {
+  let exact = 0, charged = 0;
+  return fills.map(({ p, q }) => {
+    const raw = U * (model === "fixed" ? (q * p * rate) / 100 : (q * rate * p * (100 - p)) / 10000);
+    exact += raw;
+    const total = Math.round(exact / unit + 1e-9) * unit;
+    const now = total - charged;
+    charged = total;
+    return { raw, exact, charged: now, total };
+  });
+}
+
+// ---- Limits (D3, 13.14, 13.15) ----
+const dayOf = (s, t) => new Intl.DateTimeFormat("sv-SE", { timeZone: s.zone }).format(t);
+function boughtToday(s, u) {
+  const day = dayOf(s, s.now);
+  return sum(s.ms.flatMap((m) => m.fills), (f) => {
+    if (dayOf(s, f.time) !== day) return 0;
+    const l = memberLeg(f, u);
+    return l && !l.sell ? l.principal : 0;
+  });
+}
+const openBuys = (s, u) =>
+  s.ms.flatMap((m) => m.orders.filter((o) => o.u === u && !o.sell).map((o) => ({ m, o, amount: o.p * 10000 * o.q })))
+    .sort((a, b) => a.o.n - b.o.n);
+
+// Resting sells count too.
+function countCheck(s, u, limits) {
+  const n = sum(s.ms, (m) => m.orders.filter((o) => o.u === u).length);
+  return limits.maxOpenOrders && n + 1 > limits.maxOpenOrders ? { code: "OPEN_ORDER_LIMIT" } : null;
+}
+// Site limits, with the lower per-market overrides on amount and open buys.
+const siteLimits = (s) => ({ ...DEFAULT_LIMITS, ...(s.ops?.cfg?.limits || {}) });
+function orderCheck(s, m, u, d, sell, p, q, ioc) {
+  const site = siteLimits(s);
+  if (sell) return ioc ? null : countCheck(s, u, site);
+  const own = s.ops?.cfg?.marketLimits?.[m.id] || {};
+  return limitCheck(s, m, u, d, p, q, site, ioc) ||
+    limitCheck(s, m, u, d, p, q, { maxOrderAmount: own.maxOrderAmount }, ioc) ||
+    (!ioc && own.maxOpenBuy && sum(m.orders.filter((o) => o.u === u && !o.sell), (o) => o.p * 10000 * o.q) + p * 10000 * q > own.maxOpenBuy * U
+      ? { code: "OPEN_BUY_LIMIT" } : null);
+}
+// A new buy counts at its limit. The holding cap counts resting buys too (R1222.6). IOC orders never rest.
+function limitCheck(s, m, u, d, p, q, limits, ioc = false) {
+  const amount = p * 10000 * q, open = openBuys(s, u), reserved = sum(open, (x) => x.amount);
+  if (limits.maxOrderAmount && amount > limits.maxOrderAmount * U) return { code: "ORDER_LIMIT" };
+  if (limits.maxOrderShares && q > limits.maxOrderShares) return { code: "ORDER_LIMIT" };
+  if (!ioc && limits.maxOpenBuy && reserved + amount > limits.maxOpenBuy * U) return { code: "OPEN_BUY_LIMIT" };
+  const count = ioc ? null : countCheck(s, u, limits);
+  if (count) return count;
+  if (limits.dailyBuyLimit && boughtToday(s, u) + reserved + amount > limits.dailyBuyLimit * U) return { code: "DAILY_LIMIT" };
+  if (limits.maxPosition) {
+    const held = m.pos[u][d], waiting = sum(m.orders.filter((o) => o.u === u && !o.sell && o.d === d), (o) => o.q);
+    if (held + waiting + q > limits.maxPosition) return { code: "HOLDING_LIMIT" };
+  }
+  return null;
+}
+
+// Lowered limits or a new site day: keep the oldest orders that fit, cancel the others whole. Positions stay.
+function enforceLimits(s, limits, perMarket = {}) {
+  const cancelled = [];
+  for (const u of members) {
+    let used = 0, count = 0;
+    const spent = boughtToday(s, u), marketUsed = {}, waiting = {};
+    const orders = s.ms.flatMap((m) => m.orders.filter((o) => o.u === u).map((o) => ({ m, o, amount: o.sell ? 0 : o.p * 10000 * o.q })));
+    for (const { m, o, amount } of orders.sort((a, b) => a.o.n - b.o.n)) {
+      const own = perMarket[m.id] || {}, inMarket = marketUsed[m.id] || 0;
+      const key = m.id + "-" + o.d, held = m.pos[u][o.d];
+      const over = o.sell ? limits.maxOpenOrders && count + 1 > limits.maxOpenOrders :
+        (limits.maxPosition && held + (waiting[key] || 0) + o.q > limits.maxPosition) ||
+        (limits.maxOrderAmount && amount > limits.maxOrderAmount * U) ||
+        (limits.maxOrderShares && o.q > limits.maxOrderShares) ||
+        (limits.maxOpenBuy && used + amount > limits.maxOpenBuy * U) ||
+        (limits.maxOpenOrders && count + 1 > limits.maxOpenOrders) ||
+        (limits.dailyBuyLimit && spent + used + amount > limits.dailyBuyLimit * U) ||
+        (own.maxOrderAmount && amount > own.maxOrderAmount * U) ||
+        (own.maxOpenBuy && inMarket + amount > own.maxOpenBuy * U);
+      if (over) {
+        m.orders = m.orders.filter((x) => x.n !== o.n);
+        cancelled.push({ u, market: m.id, n: o.n, amount });
+      } else {
+        used += amount;
+        count += 1;
+        marketUsed[m.id] = inMarket + amount;
+        if (!o.sell) waiting[key] = (waiting[key] || 0) + o.q;
+      }
+    }
+  }
+  return cancelled;
+}
+
+// Older orders take the new site day's quota first (13.14).
+const newDay = (s, before) => dayOf(s, s.now) !== dayOf(s, before);
+
+// ---- D2: fills and merges at or after the earlier close, and what they fed into ----
+function retroTrace(m, newClose) {
+  const fills = m.fills.filter((f) => f.time >= newClose).reverse();
+  const merges = (m.mergeLog || []).filter((g) => g.time >= newClose);
+  const links = [];
+  fills.forEach((f, i) => {
+    const got = [memberLeg(f, f.maker), memberLeg(f, f.taker)].map((l, n) => ({ ...l, u: n ? f.taker : f.maker }));
+    for (const l of got.filter((x) => !x.sell)) {
+      for (const later of fills.slice(i + 1)) for (const u of [later.maker, later.taker]) {
+        const n = memberLeg(later, u);
+        if (u === l.u && n.sell && n.x === l.x) links.push({ from: f.ref, to: later.ref, kind: "resale", u });
+      }
+      for (const g of merges) if (g.u === l.u && g.seq > f.seq) links.push({ from: f.ref, to: "G" + g.seq, kind: "merge", u: g.u });
+    }
+  });
+  return { fills: fills.map((f) => f.ref), merges: merges.map((g) => "G" + g.seq), links };
+}
+
+// ---- Void before any payout (08A) and correction after payout started (08B, D5) ----
+const feesPaid = (m, u) => sum(m.fills, (f) => (f.taker === u ? f.f : 0));
+const feesReturned = (m, u) => (m.paid?.feeRefunds?.[u] || 0) + (m.adjust?.feeRefunds[u] || 0);
+const entitlement = (m, u, d) => (d === -1 ? ((m.pos[u][0] + m.pos[u][1]) * U) / 2 : m.pos[u][d] * U);
+const currentResult = (m) => (m.adjust ? m.adjust.d : m.paid ? m.paid.d : null);
+// Anything that could change the money, including a newer official notice, makes a preview stale.
+const stamp = (s, m, d, reserve = 0) => JSON.stringify([d, reserve, m.notice || null, m.source.revision, m.pos, m.pot, m.fills.length, m.paid, m.adjust || null, m.commissionSettled || null, s.fees]);
+
+function voidPlan(s, m) {
+  const items = members.map((u) => ({ u, yes: m.pos[u][0], no: m.pos[u][1],
+    principal: entitlement(m, u, -1), feeRefund: feesPaid(m, u) - feesReturned(m, u) }));
+  return { items, principal: sum(items, (x) => x.principal), feeRefund: sum(items, (x) => x.feeRefund), stamp: stamp(s, m, -1) };
+}
+function applyVoid(s, m, plan) {
+  if (m.paid) throw Error("已開始派付，請改用改判更正");
+  if (!closed(s, m)) throw Error("尚未截止，不能作廢結算");
+  if (m.source.voidAllowed !== true) throw Error("原約沒有允許作廢，不能執行");
+  if (quarantined(s, m)) throw Error("成交還在隔離核對，不能作廢");
+  if (plan.stamp !== stamp(s, m, -1)) throw Error("試算已過期，請重新預覽");
+  if (plan.principal !== m.pot) throw Error("應派金額與履約款不符");
+  const key = [s.site, m.id, "VOID"].join("-");
+  for (const x of plan.items) {
+    post(s, m, x.u, "作廢返還", x.principal, key + "-P-" + x.u);
+    post(s, m, x.u, "退費", x.feeRefund, key + "-F-" + x.u);
+  }
+  s.fees -= plan.feeRefund;
+  m.pot = 0;
+  m.orders = [];
+  m.paid = { id: "VOID", d: -1, void: true, at: s.now,
+    amounts: plan.items.map((x) => x.principal), feeRefunds: plan.items.map((x) => x.feeRefund) };
+}
+
+// net principal already in each wallet = original credit + corrections credited - money actually returned
+function correctionPlan(s, m, d, reserve) {
+  if (!m.paid) throw Error("尚未派付，不適用改判更正");
+  if (![0, 1, -1].includes(d)) throw Error("結果無法對應選項");
+  if (d === currentResult(m)) throw Error("結果與目前生效結果相同");
+  if (m.paid.states?.includes("unknown")) throw Error("尚有入帳待查，先查清原單");
+  const a = m.adjust;
+  if (a?.cases.some((c) => c && c.manual && c.amount > c.recovered)) throw Error("有協商或分期中的案件，轉人工處理");
+  const items = members.map((u) => {
+    const owed = entitlement(m, u, d);
+    const net = (m.paid.amounts[u] || 0) + (a ? a.credits[u] - a.recovered[u] : 0);
+    const diff = owed - net;
+    return { u, owed, net, diff, credit: Math.max(diff, 0), claim: Math.max(-diff, 0),
+      feeRefund: d === -1 ? feesPaid(m, u) - feesReturned(m, u) : 0 };
+  });
+  if (d === -1 && m.source.voidAllowed !== true) throw Error("原約沒有允許作廢，不能執行");
+  if (items.some((x) => (x.diff || x.feeRefund) && m.commissionSettled?.[x.u])) throw Error("有會員的佣金已結算，轉人工處理");
+  const credit = sum(items, (x) => x.credit), fromPot = Math.min(m.pot, credit), fromReserve = credit - fromPot;
+  return { d, items, credit, fromPot, fromReserve, claim: sum(items, (x) => x.claim),
+    feeRefund: sum(items, (x) => x.feeRefund), short: fromReserve > reserve, stamp: stamp(s, m, d, reserve) };
+}
+function applyCorrection(s, m, plan, reserve) {
+  if (plan.stamp !== stamp(s, m, plan.d, reserve)) throw Error("試算已過期，請重新預覽");
+  if (plan.fromReserve > reserve) throw Error("更正預備款不足，整批暫停，請先補足");
+  const zero = () => members.map(() => 0);
+  const a = (m.adjust ??= { d: null, round: 0, credits: zero(), recovered: zero(), feeRefunds: zero(),
+    fromReserve: 0, cases: members.map(() => null), history: [] });
+  a.round += 1;
+  const key = [s.site, m.id, "ADJ" + a.round].join("-");
+  for (const x of plan.items) {
+    post(s, m, x.u, "改判補派", x.credit, key + "-P-" + x.u);
+    post(s, m, x.u, "退費", x.feeRefund, key + "-F-" + x.u);
+    a.credits[x.u] += x.credit;
+    a.feeRefunds[x.u] += x.feeRefund;
+    // One live claim per account. The previous one becomes history, never an extra debt.
+    const old = a.cases[x.u];
+    if (old) a.history.push({ ...old, closedBy: a.round });
+    a.cases[x.u] = x.claim ? { round: a.round, u: x.u, amount: x.claim, recovered: 0, manual: false } : null;
+  }
+  s.fees -= plan.feeRefund;
+  m.pot -= plan.fromPot;
+  a.fromReserve += plan.fromReserve;
+  a.d = plan.d;
+  if (m.paid.states) m.paid.states = m.paid.states.map(() => "paid"); // the old batch can no longer be replayed
+  return reserve - plan.fromReserve;
+}
+// Recovery is a separately authorised return of money, never an automatic debit.
+function recover(s, m, u, amount, spendable) {
+  if (m.notice && m.notice.d !== currentResult(m)) throw Error("官方結果又有更正，先重算再處理追回");
+  const c = m.adjust?.cases[u];
+  if (!c || !Number.isSafeInteger(amount) || amount <= 0 || amount > c.amount - c.recovered) throw Error("超過待追回金額");
+  if (amount > spendable) throw Error("會員可用餘額不足，不可產生負餘額");
+  post(s, m, u, "已授權返還", -amount, [s.site, m.id, "REC", c.round, u, c.recovered].join("-"));
+  c.recovered += amount;
+  m.adjust.recovered[u] += amount;
+  return amount;
+}
+
+
+// Expected values were worked out separately from this code (by: key = Codex answer key, qa = qa.md, hand = manual).
+// Amounts in U, prices in cents.
+const CASES = [
+  {"id":"00","group":"導覽","title":"一分鐘看完：掛單、開倉、轉售、派付","rule":"4.2、5、6、9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",39,10],["cancelAll",1],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["close"],["settle","YES"]],"checks":{"cash":[1002.8,995.904,1001.1664],"pot":0,"fees":0.1296,"reserve":500,"fills":2,"resting":0},"by":"key"},
+  {"id":"01","group":"撮合","title":"空簿掛單，先凍結再等對手","rule":"4.3、5","setup":[["buy",0,"YES",60,10]],"checks":{"cash":[1000,1000,1000],"avail":[994,1000,1000],"pos":[[0,0],[0,0],[0,0]],"pot":0,"fees":0,"fills":0,"resting":1,"freezeFirst":6.1},"by":"key"},
+  {"id":"02","group":"撮合","title":"兩邊買價加起來不到 1 U，不成交","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",39,10]],"checks":{"cash":[1000,1000,1000],"avail":[994,996.1,1000],"pot":0,"fees":0,"fills":0,"resting":2},"by":"key"},
+  {"id":"03","group":"撮合","title":"買 YES 0.60 遇上買 NO 0.40，剛好開倉","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",40,10]],"checks":{"cash":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0},"by":"key"},
+  {"id":"04","group":"撮合","title":"後到的人出價更好，差額歸後到者","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10]],"checks":{"cash":[994,995.904,1000],"avail":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0,"freezeFirst":6.1},"by":"key"},
+  {"id":"05","group":"撮合","title":"換成 NO 先掛，成交價跟著先掛者","rule":"4.2","setup":[["buy",1,"NO",40,10],["buy",0,"YES",65,10]],"checks":{"cash":[993.904,996,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0,"freezeFirst":4.096},"by":"key"},
+  {"id":"06","group":"撮合","title":"只吃現價、沒有對手，不留餘單","rule":"4.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",39,10,true]],"checks":{"cash":[1000,1000,1000],"avail":[994,1000,1000],"pot":0,"fees":0,"fills":0,"resting":1},"by":"key"},
+  {"id":"07","group":"撮合","title":"部分成交，餘單留在簿上","rule":"4.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,15]],"checks":{"cash":[994,995.904,1000],"avail":[994,993.654,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":1},"by":"key"},
+  {"id":"08","group":"撮合","title":"部分成交，只吃現價時撤掉餘單","rule":"4.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,15,true]],"checks":{"cash":[994,995.904,1000],"avail":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0},"by":"key"},
+  {"id":"09","group":"撮合","title":"凍結、扣款與釋放（QA V10）","rule":"5","setup":[["buy",1,"NO",45,4],["buy",0,"YES",60,10]],"checks":{"cash":[997.7604,998.2,1000],"avail":[994.1604,998.2,1000],"pos":[[4,0],[0,4],[0,0]],"pot":4,"fees":0.0396,"fills":1,"resting":1,"freezeFirst":1.8396},"by":"key"},
+  {"id":"10","group":"撮合","title":"撤單後解凍","rule":"5","setup":[["buy",1,"NO",45,4],["buy",0,"YES",60,10],["cancelAll",0]],"checks":{"cash":[997.7604,998.2,1000],"avail":[997.7604,998.2,1000],"pot":4,"fees":0.0396,"fills":1,"resting":0},"by":"key"},
+  {"id":"11","group":"撮合","title":"轉售：買方後到，手續費由買方付","rule":"4.2、6","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4]],"checks":{"cash":[996.8,995.904,997.1664],"pos":[[6,0],[0,10],[4,0]],"pot":10,"fees":0.1296,"fills":2,"resting":0},"by":"key"},
+  {"id":"12","group":"撮合","title":"轉售：賣方後到，手續費從賣款扣","rule":"4.2、6","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["buy",2,"YES",75,4],["sell",0,"YES",70,4]],"checks":{"cash":[996.97,995.904,997],"pos":[[6,0],[0,10],[4,0]],"pot":10,"fees":0.126,"fills":2,"resting":0},"by":"key"},
+  {"id":"13","group":"撮合","title":"同價時先掛的開倉單優先","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["buy",1,"NO",40,2],["sell",0,"YES",60,2],["buy",2,"YES",65,2]],"checks":{"cash":[994,995.104,998.7808],"pos":[[10,0],[0,12],[2,0]],"pot":12,"fees":0.1152,"fills":2,"resting":1},"by":"key"},
+  {"id":"14","group":"撮合","title":"同價時先掛的轉售單優先","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",60,2],["buy",1,"NO",40,2],["buy",2,"YES",65,2]],"checks":{"cash":[995.2,995.904,998.7808],"avail":[995.2,995.104,998.7808],"pos":[[8,0],[0,10],[2,0]],"pot":10,"fees":0.1152,"fills":2,"resting":1},"by":"key"},
+  {"id":"15","group":"撮合","title":"價格較好者優先於時間","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["buy",1,"NO",40,2],["sell",0,"YES",59,2],["buy",2,"YES",65,2]],"checks":{"cash":[995.18,995.904,998.800648],"avail":[995.18,995.104,998.800648],"pos":[[8,0],[0,10],[2,0]],"pot":10,"fees":0.115352,"fills":2,"resting":1},"by":"key"},
+  {"id":"16","group":"撮合","title":"一張單吃掉轉售單與開倉單，餘量掛出","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["buy",1,"NO",40,2],["sell",0,"YES",59,2],["buy",2,"YES",65,5]],"checks":{"cash":[995.18,995.104,997.581448],"avail":[995.18,995.104,996.931448],"pos":[[8,0],[0,12],[4,0]],"pot":12,"fees":0.134552,"fills":3,"resting":1},"by":"key"},
+  {"id":"17","group":"撮合","title":"賣 YES 和賣 NO 不會互相成交","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",60,2],["sell",1,"NO",40,2]],"checks":{"cash":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":2},"by":"key"},
+  {"id":"18","group":"撮合","title":"跳過自己的掛單","rule":"7","setup":[["buy",0,"NO",45,2],["buy",1,"NO",40,2],["buy",0,"YES",65,2]],"checks":{"cash":[998.7808,999.2,1000],"avail":[997.8808,999.2,1000],"pos":[[2,0],[0,2],[0,0]],"pot":2,"fees":0.0192,"fills":1,"resting":1},"by":"key"},
+  {"id":"19","group":"撮合","title":"跳過關聯帳號的掛單","rule":"7","setup":[["buy",0,"NO",45,2],["buy",1,"NO",40,2],["link",0,2],["buy",2,"YES",65,2]],"checks":{"cash":[1000,999.2,998.7808],"avail":[999.1,999.2,998.7808],"pos":[[0,0],[0,2],[2,0]],"pot":2,"fees":0.0192,"fills":1,"resting":1},"by":"key"},
+  {"id":"20","group":"合併與停盤","title":"掛賣中的份數不能拿去合併","rule":"5","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",1,"NO",40,10],["buy",0,"NO",40,10],["sell",0,"YES",60,2],["merge",0,9]],"checks":{"cash":[989.904,999.904,1000],"pos":[[10,10],[0,0],[0,0]],"pot":10,"fees":0.192,"fills":2,"resting":1,"rejectedAt":5},"by":"key"},
+  {"id":"21","group":"合併與停盤","title":"合併可用的完整對數","rule":"5","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",1,"NO",40,10],["buy",0,"NO",40,10],["sell",0,"YES",60,2],["merge",0,8]],"checks":{"cash":[997.904,999.904,1000],"pos":[[2,2],[0,0],[0,0]],"pot":2,"fees":0.192,"fills":2,"resting":1},"by":"key"},
+  {"id":"22","group":"合併與停盤","title":"關閉展示後只能轉讓，不能開新倉","rule":"8","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",60,2],["buy",1,"NO",40,2],["hide"],["sell",0,"YES",70,4],["buy",2,"YES",75,7]],"checks":{"cash":[996.8,995.904,997.1664],"avail":[996.8,995.904,997.1664],"pos":[[6,0],[0,10],[4,0]],"pot":10,"fees":0.1296,"fills":2,"resting":0},"by":"key"},
+  {"id":"23","group":"合併與停盤","title":"只轉讓期間全部合併，自動下架","rule":"8","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",1,"NO",40,10],["buy",0,"NO",40,10],["hide"],["merge",0,10]],"checks":{"cash":[999.904,999.904,1000],"pos":[[0,0],[0,0],[0,0]],"pot":0,"fees":0.192,"fills":2,"resting":0},"by":"key"},
+  {"id":"24","group":"合併與停盤","title":"停盤清空掛單，也不能合併","rule":"8","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",1,"NO",40,10],["buy",0,"NO",40,10],["sell",0,"YES",60,2],["halt"],["merge",0,1]],"checks":{"cash":[989.904,999.904,1000],"pos":[[10,10],[0,0],[0,0]],"pot":10,"fees":0.192,"fills":2,"resting":0,"rejectedAt":6},"by":"key"},
+  {"id":"25","group":"合併與停盤","title":"停盤前是只轉讓，恢復後仍是只轉讓","rule":"8","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["hide"],["halt"],["resume"],["buy",1,"NO",40,2]],"checks":{"cash":[994,995.904,1000],"avail":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0},"by":"key"},
+  {"id":"26","group":"合併與停盤","title":"重新展示後恢復開倉","rule":"8","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["hide"],["show"],["buy",1,"NO",40,2],["buy",2,"YES",65,2]],"checks":{"cash":[994,995.104,998.7808],"pos":[[10,0],[0,12],[2,0]],"pot":12,"fees":0.1152,"fills":2,"resting":0},"by":"key"},
+  {"id":"27","group":"合併與停盤","title":"截止清空掛單，之後拒單","rule":"4.3、9","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",60,2],["buy",1,"NO",40,2],["close"],["buy",2,"YES",65,2]],"checks":{"cash":[994,995.904,1000],"avail":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0,"rejectedAt":5},"by":"key"},
+  {"id":"28","group":"結算與派付","title":"轉售後 YES 勝","rule":"9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["close"],["settle","YES"]],"checks":{"cash":[1002.8,995.904,1001.1664],"pot":0,"fees":0.1296,"reserve":500,"fills":2,"resting":0},"by":"key"},
+  {"id":"29","group":"結算與派付","title":"轉售後 NO 勝","rule":"9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["close"],["settle","NO"]],"checks":{"cash":[996.8,1005.904,997.1664],"pot":0,"fees":0.1296,"reserve":500,"fills":2,"resting":0},"by":"key"},
+  {"id":"30","group":"結算與派付","title":"入帳待查，不能當成已派付","rule":"9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES",{"0":"unknown"}]],"checks":{"cash":[994,995.904,1000],"pot":10,"fees":0.096,"reserve":500,"fills":1},"by":"key"},
+  {"id":"31","group":"結算與派付","title":"查單後確認已入帳","rule":"9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES",{"0":"unknown"}],["query",0,"credited"]],"checks":{"cash":[1004,995.904,1000],"pot":0,"fees":0.096,"reserve":500},"by":"key"},
+  {"id":"32","group":"結算與派付","title":"查單後確認未入帳，再補派","rule":"9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES",{"0":"unknown"}],["query",0,"not_credited"],["retry",0]],"checks":{"cash":[1004,995.904,1000],"pot":0,"fees":0.096,"reserve":500},"by":"key"},
+  {"id":"33","group":"作廢與更正","title":"轉售後作廢，退回原付費人","rule":"9.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["close"],["void"]],"checks":{"cash":[999.8,1001,999.2],"pot":0,"fees":0,"reserve":500,"openCases":[0,0,0],"fills":2},"by":"key"},
+  {"id":"34","group":"作廢與更正","title":"全部合併後作廢，只退手續費","rule":"9.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",1,"NO",40,10],["buy",0,"NO",40,10],["merge",0,10],["close"],["void"]],"checks":{"cash":[1000,1000,1000],"pos":[[0,0],[0,0],[0,0]],"pot":0,"fees":0,"reserve":500,"openCases":[0,0,0],"fills":2},"by":"key"},
+  {"id":"35","group":"作廢與更正","title":"派付後 YES 改 NO","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES"],["correct","NO"]],"checks":{"cash":[1004,1005.904,1000],"pot":0,"fees":0.096,"reserve":490,"openCases":[10,0,0]},"by":"key"},
+  {"id":"36","group":"作廢與更正","title":"追回一部分後又改判回來（QA S04）","rule":"9.3","setup":[["buy",0,"YES",60,100],["buy",1,"NO",40,100],["close"],["settle","YES"],["correct","NO"],["recover",0,30],["correct","YES"]],"checks":{"cash":[1040,1059.04,1000],"pot":0,"fees":0.96,"reserve":400,"openCases":[0,100,0]},"by":"key"},
+  {"id":"37","group":"作廢與更正","title":"派付後改為作廢，手續費退一次","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES"],["correct","VOID"]],"checks":{"cash":[1004,1001,1000],"pot":0,"fees":0,"reserve":495,"openCases":[5,0,0]},"by":"key"},
+  {"id":"38","group":"作廢與更正","title":"作廢、改 YES、再作廢，手續費仍只退一次","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["void"],["correct","YES"],["correct","VOID"]],"checks":{"cash":[1004,1001,1000],"pot":0,"fees":0,"reserve":495,"openCases":[5,0,0]},"by":"key"},
+  {"id":"39","group":"作廢與更正","title":"派付失敗後改判，先用未分配履約款","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES",{"0":"failed"}],["correct","NO"]],"checks":{"cash":[994,1005.904,1000],"pot":0,"fees":0.096,"reserve":500,"openCases":[0,0,0]},"by":"key"},
+  {"id":"40","group":"作廢與更正","title":"入帳待查時不能改判","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES",{"0":"unknown"}],["correct","NO"]],"checks":{"cash":[994,995.904,1000],"pot":10,"fees":0.096,"reserve":500,"openCases":[0,0,0],"rejectedAt":4},"by":"key"},
+  {"id":"41","group":"作廢與更正","title":"查清未入帳後改判","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["close"],["settle","YES",{"0":"unknown"}],["query",0,"not_credited"],["correct","NO"]],"checks":{"cash":[994,1005.904,1000],"pot":0,"fees":0.096,"reserve":500,"openCases":[0,0,0]},"by":"key"},
+  {"id":"42","group":"作廢與更正","title":"部分派付後改判","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["close"],["settle","YES",{"2":"failed"}],["correct","NO"]],"checks":{"cash":[1002.8,1005.904,997.1664],"pot":0,"fees":0.1296,"reserve":494,"openCases":[6,0,0]},"by":"key"},
+  {"id":"43","group":"作廢與更正","title":"預備款不足，整批停下","rule":"9.3","setup":[["buy",0,"YES",60,600],["buy",1,"NO",40,600],["close"],["settle","YES"],["correct","NO"]],"checks":{"cash":[1240,754.24,1000],"pot":0,"fees":5.76,"reserve":500,"openCases":[0,0,0],"rejectedAt":4},"by":"key"},
+  {"id":"44","group":"撮合","title":"只吃現價的賣單，部分成交","rule":"4.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["buy",1,"YES",65,2],["sell",2,"YES",60,3,true]],"checks":{"cash":[996.8,994.604,998.4482],"pos":[[6,0],[2,10],[2,0]],"pot":10,"fees":0.1478,"fills":3,"resting":0},"by":"key"},
+  {"id":"45","group":"作廢與更正","title":"失敗與待查混合，查清後改判","rule":"9.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["close"],["settle","YES",{"0":"failed","2":"unknown"}],["query",2,"credited"],["correct","NO"]],"checks":{"cash":[996.8,1005.904,1001.1664],"pot":0,"fees":0.1296,"reserve":496,"openCases":[0,0,4]},"by":"key"},
+  {"id":"46","group":"限額與日界","title":"盤中調低每日額度，超額掛單整張撤（QA D3）","rule":"7","setup":[["buy",1,"NO",40,500],["buy",0,"YES",60,500],["buy",0,"YES",50,400],["buy",0,"YES",50,300],["limits",{"dailyBuyLimit":600}]],"checks":{"cash":[695.2,800,1000],"avail":[495.2,800,1000],"pot":500,"fees":4.8,"fills":1,"resting":1,"dailyLeft":[100,400,600]},"by":"qa"},
+  {"id":"47","group":"限額與日界","title":"跨日先帶入舊掛單，再算新額度（QA W02）","rule":"7","setup":[["limits",{"dailyBuyLimit":1000}],["buy",1,"NO",40,500],["buy",0,"YES",60,500],["buy",0,"YES",60,1000],["nextday"],["limits",{"dailyBuyLimit":700}],["buy",1,"NO",40,500],["cancelAll",0]],"checks":{"cash":[395.2,595.2,1000],"avail":[395.2,595.2,1000],"pot":1000,"fees":9.6,"fills":2,"resting":0,"dailyLeft":[400,500,700]},"by":"qa"},
+  {"id":"48","group":"限額與日界","title":"超過單筆金額上限，拒單","rule":"7","setup":[["limits",{"maxOrderAmount":50}],["buy",0,"YES",60,100]],"checks":{"cash":[1000,1000,1000],"fills":0,"resting":0,"rejectedAt":1},"by":"hand"},
+  {"id":"49","group":"限額與日界","title":"賣出與合併不加回每日額度","rule":"7","setup":[["limits",{"dailyBuyLimit":100}],["buy",0,"YES",60,100],["buy",1,"NO",40,100],["buy",2,"YES",70,100],["sell",0,"YES",70,100],["sell",1,"NO",30,50],["buy",2,"NO",30,50],["merge",2,50]],"checks":{"cash":[1009.16,974.04,964.58],"fees":2.22,"pot":50,"fills":3,"dailyLeft":[40,60,15]},"by":"hand"},
+  {"id":"50","group":"限額與日界","title":"持倉上限連未成交買單一起算","rule":"7","setup":[["limits",{"maxPosition":100}],["buy",0,"YES",60,80],["buy",0,"YES",55,40]],"checks":{"cash":[1000,1000,1000],"resting":1,"rejectedAt":2},"by":"hand"},
+  {"id":"51","group":"作廢與更正","title":"提前截止，已轉賣的可疑成交轉人工","rule":"2.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["retro",2],["retroManual"],["settle","YES"]],"checks":{"suspect":[2,0,1],"cash":[996.8,995.904,997.1664],"pot":10,"fills":2,"resting":0,"rejectedAt":6},"by":"hand"},
+  {"id":"52","group":"資格、效期與費率","title":"停用交易權：撤單，也不能合併","rule":"7","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",1,"NO",40,10],["buy",0,"NO",40,10],["sell",0,"YES",80,3],["suspend",0],["merge",0,1]],"checks":{"cash":[989.904,999.904,1000],"pos":[[10,10],[0,0],[0,0]],"pot":10,"fees":0.192,"fills":2,"resting":0,"rejectedAt":6},"by":"hand"},
+  {"id":"53","group":"資格、效期與費率","title":"停用交易權的會員照常領派付","rule":"7、9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["suspend",0],["close"],["settle","YES"]],"checks":{"cash":[1004,995.904,1000],"pot":0,"fees":0.096,"resting":0},"by":"hand"},
+  {"id":"54","group":"資格、效期與費率","title":"高風險賽中掛單到期撤餘","rule":"4.3、7","setup":[["risk",10],["inplay"],["buy",0,"YES",60,10],["buy",1,"NO",40,4],["wait",600]],"checks":{"cash":[997.6,998.3616,1000],"avail":[997.6,998.3616,1000],"pot":4,"fees":0.0384,"fills":1,"resting":0},"by":"hand"},
+  {"id":"55","group":"資格、效期與費率","title":"還沒到期的賽中掛單照常成交","rule":"4.3、7","setup":[["risk",10],["inplay"],["buy",0,"YES",60,10],["wait",300],["buy",1,"NO",40,4]],"checks":{"cash":[997.6,998.3616,1000],"avail":[994,998.3616,1000],"pot":4,"fees":0.0384,"fills":1,"resting":1},"by":"hand"},
+  {"id":"56","group":"資格、效期與費率","title":"報價過期，送出被拒","rule":"4.3","setup":[["quote",0,"YES",60,10],["wait",31],["submit"]],"checks":{"cash":[1000,1000,1000],"avail":[1000,1000,1000],"fills":0,"resting":0,"rejectedAt":2},"by":"hand"},
+  {"id":"57","group":"資格、效期與費率","title":"報價有效期內送出","rule":"4.3","setup":[["buy",1,"NO",45,10],["quote",0,"YES",60,10],["wait",20],["submit"]],"checks":{"cash":[994.401,995.5,1000],"pot":10,"fees":0.099,"fills":1,"resting":0},"by":"hand"},
+  {"id":"58","group":"資格、效期與費率","title":"固定費率 0.02，上架後不能改","rule":"6","setup":[["fee","fixed",0.02],["buy",0,"YES",60,10],["buy",1,"NO",45,10],["fee","curve",0.04]],"checks":{"cash":[994,995.92,1000],"pot":10,"fees":0.08,"fills":1,"freezeFirst":6.12,"rejectedAt":3},"by":"hand"},
+];
+
+// Interactive matching lab for the team page. Every number shown comes from pm5-book.js or pm5-rules.js.
+
+const WHO = ["甲", "乙", "丙"], SIDE = ["YES", "NO"], MI = 2, HOUR = 3600000, RESERVE = 500 * U;
+const sideOf = (x) => SIDE.indexOf(x);
+const resultOf = (x) => (x === "VOID" ? -1 : sideOf(x));
+const resultName = (d) => (d === -1 ? "作廢" : d === null || d === undefined ? "未定" : SIDE[d] + " 勝");
+const cut = (n) => (n / U).toFixed(6).replace(/(\.\d\d\d*?)0+$/, "$1");
+const price = (p) => (Number.isInteger(p) ? (p / 100).toFixed(2) : String(+(p / 100).toFixed(6)));
+const REASON = { invalid: "目前狀態、價格或數量不允許這個操作", balance: "可用餘額或可用份數不足", blocked: "還不能結算",
+  conflict: "結果衝突或處於隔離，停止派付", audit: "帳不平，停止派付",
+  ORDER_LIMIT: "超過單筆上限", OPEN_BUY_LIMIT: "超過未成交買單上限", OPEN_ORDER_LIMIT: "超過掛單筆數上限",
+  DAILY_LIMIT: "超過每日買入額度", HOLDING_LIMIT: "超過單邊持倉上限",
+  suspended: "交易權已停用，不能買賣或合併", QUOTE_EXPIRED: "報價已過期，要重新試算才能送出" };
+
+function start() {
+  const s = initial("A");
+  s.ms.forEach((m) => { m.orders = []; if (m.id !== MI) m.on = m.visible = false; });
+  s.seq = 0;
+  s.ops = { markets: { [MI]: { mode: "normal" } } };
+  const end = s.now + 72 * HOUR;
+  Object.assign(s.ms[MI].source, { start: s.now - HOUR, eventStart: end - HOUR, eventEnd: end, tradeClose: end - HOUR / 2, officialEnd: end });
+  return { s, reserve: RESERVE, limits: {} };
+}
+const market = (L) => L.s.ms[MI];
+const need = (ok, message) => { if (!ok) throw Error(message); };
+
+const ACT = {
+  buy(L, u, side, p, q, ioc) {
+    const hit = limitCheck(L.s, market(L), u, sideOf(side), p, q, L.limits, !!ioc || market(L).transferOnly);
+    if (hit) throw Error(hit.code);
+    if (ioc || market(L).transferOnly) need(peakBuyFreeze(p, q, market(L).terms) <= available(L.s, u), "可用餘額不足以凍結限價本金與最高手續費");
+    order(L.s, MI, u, sideOf(side), false, p, q, !!ioc);
+  },
+  sell(L, u, side, p, q, ioc) {
+    const hit = ioc ? null : countCheck(L.s, u, L.limits);
+    if (hit) throw Error(hit.code);
+    order(L.s, MI, u, sideOf(side), true, p, q, !!ioc);
+  },
+  cancelAll(L, u) {
+    const m = market(L);
+    need(m.orders.some((o) => o.u === u), "沒有可撤的掛單");
+    m.orders = m.orders.filter((o) => o.u !== u);
+  },
+  merge(L, u, q) { merge(L.s, market(L), u, q); },
+  link(L, a, b) { need(a !== b && WHO[a] && WHO[b], "請選兩個不同會員"); (market(L).links ??= []).push([a, b]); },
+  hide(L) { setDisplay(L.s, market(L), false); },
+  show(L) { setDisplay(L.s, market(L), true); },
+  halt(L) { setHold(L.s, market(L), true); },
+  resume(L) { setHold(L.s, market(L), false); },
+  close(L) { need(!closed(L.s, market(L)), "已經截止"); advance(L.s, market(L).source.tradeClose); },
+  settle(L, side, faults) {
+    const m = market(L);
+    need(!m.paid, "已經派付，結果有變請用官方更正");
+    need(closed(L.s, m), "還沒截止，不能派付");
+    if (L.s.now < m.source.officialEnd) advance(L.s, m.source.officialEnd);
+    settle(L.s, m, m.optionMap.find((o) => o.outcome === side)?.id, faults || {});
+  },
+  query(L, u, answer) {
+    need(market(L).paid?.states?.[u] === "unknown", "這位會員沒有入帳待查");
+    retryPayout(L.s, market(L), u, answer === "credited" ? "confirmed" : "not_credited");
+  },
+  retry(L, u) { need(retryPayout(L.s, market(L), u, "retry"), market(L).notice ? "官方結果已更正，舊批次不能再補派" : "沒有可補派的款項，重送不會重複入帳"); },
+  void(L) { applyVoid(L.s, market(L), voidPlan(L.s, market(L))); },
+  correct(L, side) {
+    need(market(L).paid, "還沒派付，不適用更正");
+    market(L).notice = { d: resultOf(side), revision: (market(L).notice?.revision || 1) + 1 };
+    L.reserve = applyCorrection(L.s, market(L), correctionPlan(L.s, market(L), resultOf(side), L.reserve), L.reserve);
+  },
+  recover(L, u, amount) { L.reserve += recover(L.s, market(L), u, Math.round(amount * U), available(L.s, u)); },
+  limits(L, next) {
+    for (const [k, v] of Object.entries(next)) need(LIMITS[k] && Number.isFinite(v) && v >= 0, "限額須為 0 或正數");
+    L.limits = { ...L.limits, ...next };
+    L.cancelled = enforceLimits(L.s, L.limits);
+  },
+  nextday(L) {
+    const day = (t) => new Intl.DateTimeFormat("sv-SE", { timeZone: L.s.zone }).format(t);
+    let t = L.s.now;
+    while (day(t) === day(L.s.now)) t += 60000;
+    advance(L.s, t);
+    L.cancelled = enforceLimits(L.s, L.limits);
+  },
+  retro(L, count) {
+    const m = market(L), fills = m.fills.slice(0, count);
+    need(!m.paid && !closed(L.s, m) && Number.isInteger(count) && count > 0 && fills.length === count, "沒有這麼多筆成交可追溯");
+    const from = fills[count - 1].time;
+    L.trace = retroTrace(m, from);
+    m.source.tradeClose = from;
+    advance(L.s, L.s.now);
+    L.s.ops.markets[MI].mode = "retro_close";
+  },
+  retroManual(L) {
+    need(L.s.ops.markets[MI].mode === "retro_close" && !L.manual, "目前沒有待處置的隔離成交");
+    L.manual = true;
+  },
+  fee(L, model, rate) {
+    need(!market(L).fills.length && !market(L).orders.length, "費率在上架時鎖定，已有掛單或成交就不能改");
+    need(["curve", "fixed"].includes(model) && rate >= 0 && rate <= 0.2, "費率超出範圍");
+    market(L).terms = { ...TERMS, model, [model === "fixed" ? "r" : "k"]: rate };
+  },
+  suspend(L, u) { need(!isSuspended(L.s, u), "已經停用"); setSuspended(L.s, u, true); },
+  restore(L, u) { need(isSuspended(L.s, u), "沒有停用"); setSuspended(L.s, u, false); },
+  risk(L, minutes) { need(minutes >= 0 && minutes <= 1440, "效期須為 0 至 1440 分鐘"); market(L).riskMinutes = minutes || null; },
+  inplay(L) { need(L.s.now < market(L).source.eventStart, "已經開賽"); advance(L.s, market(L).source.eventStart); },
+  wait(L, seconds) { need(seconds > 0, "請填秒數"); advance(L.s, L.s.now + seconds * 1000); },
+  quote(L, u, side, p, q) {
+    order(structuredClone(L.s), MI, u, sideOf(side), false, p, q); // a dry run on a copy, nothing is reserved
+    L.quote = { args: [u, side, p, q], until: L.s.now + QUOTE_MS };
+  },
+  submit(L) {
+    need(L.quote, "還沒有試算");
+    const { args, until } = L.quote;
+    if (L.s.now >= until) throw Error("QUOTE_EXPIRED");
+    L.quote = null;
+    ACT.buy(L, ...args);
+  },
+  retroValid(L) {
+    need(L.s.ops.markets[MI].mode === "retro_close", "目前沒有隔離中的成交");
+    need(!L.manual, "已轉人工處理，不能再自動放行");
+    L.s.ops.markets[MI].mode = "normal";
+    L.trace = null;
+  },
+};
+const LIMITS = { maxOrderAmount: "單筆金額（U）", maxOrderShares: "單筆份數", maxOpenBuy: "未成交買單合計（U）",
+  maxOpenOrders: "未成交買單筆數", dailyBuyLimit: "每日買入（U）", maxPosition: "單邊持倉（份）" };
+
+function opText(op) {
+  const [k, a, b, c, d, e] = op, who = WHO[a];
+  switch (k) {
+    case "buy": case "sell": return `${who} ${k === "buy" ? "買" : "賣"} ${b}　${price(c)} × ${d} 份${e ? "（只吃現價）" : ""}`;
+    case "cancelAll": return `${who} 撤掉全部掛單`;
+    case "merge": return `${who} 合併 ${b} 對`;
+    case "link": return `標記 ${who}、${WHO[b]} 為關聯帳號`;
+    case "settle": return `官方結果 ${a}，派付` + (b ? "（" + Object.entries(b).map(([u, v]) => WHO[u] + (v === "failed" ? " 失敗" : " 入帳待查")).join("、") + "）" : "");
+    case "query": return `查單：${who} ${b === "credited" ? "已入帳" : "未入帳"}`;
+    case "retry": return `補派給 ${who}`;
+    case "correct": return `官方更正為 ${a === "VOID" ? "作廢" : a + " 勝"}`;
+    case "recover": return `${who} 授權返還 ${b} U`;
+    case "limits": return "設定限額：" + Object.entries(a).map(([x, v]) => LIMITS[x] + " " + (v || "不限")).join("、");
+    case "fee": return `上架費率：${a === "fixed" ? "固定 r" : "曲線 k"} = ${b}`;
+    case "suspend": return `停用 ${who} 的交易權`;
+    case "restore": return `恢復 ${who} 的交易權`;
+    case "risk": return a ? `高風險賽中掛單效期 ${a} 分鐘` : "掛單恢復保留到截止";
+    case "wait": return `經過 ${a} 秒`;
+    case "quote": return `${who} 試算買 ${b}　${price(c)} × ${d} 份`;
+    case "retro": return `官方把截止提前到倒數第 ${a} 筆成交`;
+    default: return { hide: "關閉展示", show: "重新展示", halt: "停盤", resume: "恢復交易", close: "到達截止時間", void: "官方正式作廢",
+      nextday: "跨到下一個站點日", retroValid: "核對後認定成交有效", retroManual: "認定無效，轉人工逐案處理",
+      inplay: "到達開賽時間", submit: "用剛才的試算送出" }[k];
+  }
+}
+
+// Why each resting order can or cannot trade. The accepted list and its order come from the engine's depth().
+function explain(L, op) {
+  const [k, u, side, p, q, ioc] = op, m = market(L), s = L.s, d = sideOf(side), sell = k === "sell";
+  if (k !== "buy" && k !== "sell") return null;
+  const gate = marketGate(s, m), gates = [];
+  gates.push([["open", "transfer"].includes(gate.code), "市場狀態", STATE[gate.code]]);
+  gates.push([!isSuspended(s, u), "交易權", isSuspended(s, u) ? "已停用" : "正常"]);
+  gates.push([Number.isInteger(p) && p > 0 && p < 100 && Number.isInteger(q) && q > 0 && q <= 10000, "價格與數量", `${price(p)} × ${q} 份`]);
+  if (sell) gates.push([free(m, u, d) >= q, "可賣份數", `可用 ${free(m, u, d)}，要賣 ${q}`]);
+  else {
+    const hit = limitCheck(s, m, u, d, p, q, L.limits, !!ioc || m.transferOnly);
+    gates.push([!hit, "限額", hit ? REASON[hit.code] : Object.values(L.limits).some(Boolean) ? "在限額內" : "未設定"]);
+    gates.push([peakBuyFreeze(p, q, m.terms) <= available(s, u), "凍結上限",
+      `${price(p)} × ${q} ＋ 最高手續費 ${cut(peakBuyFee(p, q, m.terms))} ＝ ${cut(peakBuyFreeze(p, q, m.terms))} U，可用 ${cut(available(s, u))} U`]);
+  }
+  const ok = depth(m, u, d, sell), rows = ok.map(({ o, p: v }, i) => {
+    const reach = sell ? v >= p : v <= p;
+    return { o, v, rank: i + 1, ok: reach, why: reach ? (o.d === d ? (o.sell ? "轉售" : "賣給買方") : "兩邊都是買，湊成一對開新倉") : `價格不合，限價 ${price(p)}` };
+  });
+  for (const o of m.orders) if (!ok.some((x) => x.o === o)) {
+    const same = o.d === d, why = o.u === u ? "自己的單，跳過" : (m.links || []).some((g) => g.includes(o.u) && g.includes(u)) ? "關聯帳號，跳過"
+      : same ? "同方向的單" : o.sell || sell ? "一買一賣但選項不同，或兩邊都賣，不能湊成一對" : "只轉讓期間不開新倉";
+    rows.push({ o, v: same ? o.p : 100 - o.p, rank: 0, ok: false, why });
+  }
+  return { gates, rows };
+}
+const STATE = { open: "可交易", transfer: "只轉讓", paused: "停盤", pending: "已截止，待開獎", settled: "已派付", off: "未展示", unverified: "來源待核對", preopen: "未開盤" };
+
+function checks(L) {
+  const { s, reserve } = L, m = market(L), sum = (a) => a.reduce((x, y) => x + y, 0);
+  const cash = sum(s.cash.slice(0, 3)), yes = sum(m.pos.map((x) => x[0])), no = sum(m.pos.map((x) => x[1]));
+  const total = cash + s.fees + m.pot + reserve, x = marketAccounting(m);
+  const out = [[total === 3000 * U + RESERVE, "總額不變", `會員 ${cut(cash)} ＋ 手續費 ${cut(s.fees)} ＋ 履約款 ${cut(m.pot)} ＋ 預備款 ${cut(reserve)} ＝ ${cut(total)}`]];
+  if (!m.paid) out.push([yes === no && yes * U === m.pot, "YES ＝ NO ＝ 履約款", `${yes} ＝ ${no} ＝ ${cut(m.pot)}`]);
+  out.push([x.difference === 0, "履約款來去相符", `開倉 ${cut(x.opening)} − 合併 ${cut(x.merges)} − 派付 ${cut(x.payouts + x.adjusted)} ＝ 剩餘 ${cut(m.pot)}`]);
+  out.push([WHO.every((_, u) => available(s, u) >= 0 && [0, 1].every((d) => free(m, u, d) >= 0)), "凍結不超過持有", "每位會員的可用餘額與可用份數都不為負"]);
+  out.push([audit(s), "逐筆帳變重算", `${s.ledger.length} 筆帳變，從 1000 U 重算後與餘額一致`]);
+  return out;
+}
+
+function actual(L, frames) {
+  const { s, reserve, limits } = L, m = market(L), three = (f) => WHO.map((_, u) => f(u));
+  const first = frames.find((f) => f.op[0] === "buy"), bad = frames.findIndex((f) => f.error);
+  return { cash: three((u) => s.cash[u] / U), avail: three((u) => available(s, u) / U), pos: three((u) => [...m.pos[u]]),
+    pot: m.pot / U, fees: s.fees / U, reserve: reserve / U, openCases: three((u) => { const c = m.adjust?.cases[u]; return c ? (c.amount - c.recovered) / U : 0; }),
+    fills: m.fills.length, resting: m.orders.length, rejectedAt: bad < 0 ? undefined : bad,
+    freezeFirst: first && peakBuyFreeze(first.op[3], first.op[4], m.terms) / U,
+    dailyLeft: three((u) => (limits.dailyBuyLimit ? Math.max(0, limits.dailyBuyLimit - (boughtToday(s, u) + openBuys(s, u).reduce((a, x) => a + x.amount, 0)) / U) : 0)),
+    suspect: L.trace ? [L.trace.fills.length, L.trace.merges.length, L.trace.links.length] : [0, 0, 0] };
+}
+const close6 = (a, b) => Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => close6(x, b[i])) : typeof b === "number" && Math.abs(a - b) < 5e-7;
+function compare(expected, got) {
+  const rows = Object.entries(expected).map(([k, v]) => ({ k, want: v, got: got[k], ok: close6(v, got[k]) }));
+  if (expected.rejectedAt === undefined && got.rejectedAt !== undefined) rows.push({ k: "rejectedAt", want: "無", got: got.rejectedAt, ok: false });
+  return rows;
+}
+
+// Replays the operations from an empty market. A rejected step leaves the state untouched.
+function play(ops) {
+  let L = start();
+  const frames = [];
+  for (const op of ops) {
+    const next = structuredClone(L), sent = op[0] === "submit" && L.quote ? ["buy", ...L.quote.args] : op, plan = explain(L, sent), was = market(L).fills.length, cash = [...L.s.cash], ledger = L.s.ledger.length;
+    next.cancelled = null;
+    let error = "";
+    try {
+      need(Object.hasOwn(ACT, op[0]), "未知操作");
+      next.s.now += 1000;
+      expireOrders(next.s);
+      ACT[op[0]](next, ...op.slice(1));
+    } catch (e) { error = REASON[e.message] || e.message; }
+    let state = error ? L : next;
+    if (error && op[0] === "correct" && market(next).notice) { // the notice stands even when no money can move yet
+      state = structuredClone(L);
+      market(state).notice = market(next).notice;
+    }
+    const m = market(state);
+    frames.push({ op, sent, plan, error, state, before: L,
+      fills: error ? [] : m.fills.slice(0, m.fills.length - was).reverse(),
+      moves: error ? [] : state.s.ledger.slice(0, state.s.ledger.length - ledger).reverse(),
+      delta: WHO.map((_, u) => state.s.cash[u] - cash[u]) });
+    L = state;
+  }
+  return frames;
+}
+function verify(c) {
+  const frames = play(c.setup), rows = compare(c.checks, actual(frames.at(-1).state, frames));
+  return { ok: rows.every((r) => r.ok) && frames.every((f) => checks(f.state).every((x) => x[0])), rows };
+}
+
+// ---------------------------------------------------------------- UI
+function mount(root) {
+  const zh = (t) => (document.documentElement.lang === "zh-CN" && globalThis.toZhCN ? globalThis.toZhCN(t) : t);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const ui = { id: "00", ops: [], at: 0, who: 0, act: "buy", side: "YES", price: 60, qty: 10, ioc: false, all: null, note: "", timer: 0,
+    fm: "curve", fr: 0.04, fp: 60, fq: 1, fn: 5, fu: 10000 };
+  const scenario = () => CASES.find((c) => c.id === ui.id);
+  const load = (id) => { ui.id = id; ui.ops = id ? structuredClone(scenario().setup) : []; ui.at = id ? 1 : 0; ui.note = ""; };
+  const stop = () => { clearInterval(ui.timer); ui.timer = 0; };
+  load("00");
+
+  const btn = (a, label, cls = "", off = false) => `<button type="button" data-l="${a}" class="${cls}" ${off ? "disabled" : ""}>${label}</button>`;
+  const mark = (ok) => ok === null ? '<b class="lab-na">－</b>' : ok ? '<b class="lab-ok">✓</b>' : '<b class="lab-no">✕</b>';
+  const table = (head, rows, empty) => `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${
+    rows.length ? rows.map((r) => `<tr class="${r.cls || ""}">${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${head.length}">${empty}</td></tr>`}</tbody></table></div>`;
+  const signed = (n) => (n > 0 ? "+" : "") + cut(n);
+
+  const feeSum = (m, p, q) => { const t = m.terms || TERMS; return t.model === "fixed" ? `${t.r} × ${price(p)} × ${q}` : `${t.k} × ${price(p)} × ${price(100 - p)} × ${q}`; };
+  function fillText(m, f) {
+    const open = f.makerSide !== f.d, mk = WHO[f.maker], tk = WHO[f.taker], mp = open ? 100 - f.p : f.p, amount = f.p * 10000 * f.q;
+    const deal = open
+      ? `${mk} 先掛買 ${SIDE[f.makerSide]} ${price(mp)}，等於替 ${tk} 提供 ${SIDE[f.d]} 1 − ${price(mp)} ＝ ${price(f.p)}。兩邊各出一份錢，新開 ${f.q} 對，${f.q} U 進履約款。`
+      : `${f.sell ? tk : mk} 把 ${f.q} 份 ${SIDE[f.d]} 轉給 ${f.sell ? mk : tk}，照先掛單的 ${price(f.p)} 成交。履約款不變。`;
+    const cost = `手續費 ${feeSum(m, f.p, f.q)} ＝ ${cut(f.f)} U，由後到的 ${tk} 付。`;
+    const cash = f.sell ? `${tk} 收 ${cut(amount)} − ${cut(f.f)} ＝ ${cut(amount - f.f)} U。` : `${tk} 付 ${cut(amount)} ＋ ${cut(f.f)} ＝ ${cut(amount + f.f)} U。`;
+    return `<li>${deal}<br>${cost}${cash}</li>`;
+  }
+
+  function stepPanel(f) {
+    if (!f) return "<p>空市場。甲、乙、丙各有 1000 U，沒有任何掛單。</p>";
+    let h = `<p class="${f.error ? "lab-bad" : ""}"><strong>${esc(opText(f.op))}</strong>${f.error ? `<br>拒絕：${esc(f.error)}。帳務沒有變動。${f.op[0] === "correct" && market(f.state).notice ? "更正通知保留待處理，舊批次不能再補派。" : ""}` : ""}</p>`;
+    if (f.plan) {
+      h += `<h4>1　送單檢查</h4><ul class="lab-gates">${f.plan.gates.map(([ok, a, b]) => `<li>${mark(ok)} ${a}：${b}</li>`).join("")}</ul>`;
+      h += `<h4>2　找對手</h4>` + table(["順位", "掛單", "對這張單的價格", "判斷"], f.plan.rows.map((r) => Object.assign(
+        [r.rank || "—", `#${r.o.n} ${WHO[r.o.u]} ${r.o.sell ? "賣" : "買"} ${SIDE[r.o.d]} ${price(r.o.p)} × ${r.o.q}`,
+          r.o.d === sideOf(f.sent[2]) ? price(r.v) : `1 − ${price(r.o.p)} ＝ ${price(r.v)}`, mark(r.ok) + " " + r.why], { cls: r.ok ? "lab-hit" : "" })), "簿上沒有掛單");
+      if (!f.error) {
+        h += `<h4>3　成交</h4>${f.fills.length ? `<ol>${f.fills.map((x) => fillText(market(f.state), x)).join("")}</ol>` : "<p>沒有成交。</p>"}`;
+        const own = market(f.state).orders.find((o) => o.n === f.fills[0]?.seq || (!f.fills.length && !market(f.before).orders.some((x) => x.n === o.n)));
+        const left = own?.q || 0, done = f.fills.reduce((a, x) => a + x.q, 0), gone = f.sent[4] - done - left;
+        h += `<p>送出 ${f.sent[4]} 份：成交 ${done}，掛著 ${left}，撤掉 ${gone}。${own?.exp ? `餘單在 ${Math.round((own.exp - f.state.s.now) / 1000)} 秒後到期。` : ""}</p>`;
+        if (f.sent[0] === "buy") {
+          const j = freezeJournal(f.sent[3], f.sent[4], f.fills, left, market(f.state).terms);
+          h += `<h4>4　錢包凍結</h4><p>凍結 ${cut(j.hold)} → 扣款 ${j.captures.map((c) => cut(c.amount)).join(" ＋ ") || "0"} → 留凍 ${cut(j.kept)} → 釋放 ${cut(j.released)} U</p>`;
+        }
+      }
+    }
+    if (f.state.cancelled && !f.error) h += f.state.cancelled.length
+      ? `<p>依掛單先後重驗，撤掉：${f.state.cancelled.map((x) => `${WHO[x.u]} #${x.n}（${cut(x.amount)} U）`).join("、")}。超額的整張撤，既有持倉不動。</p>` : "<p>依掛單先後重驗，沒有掛單超額。</p>";
+    if (f.op[0] === "retro" && !f.error) h += `<div class="lab-open"><p>隔離 ${f.state.trace.fills.length} 筆成交、${f.state.trace.merges.length} 筆合併，牽連 ${new Set(f.state.trace.links.map((x) => x.to)).size} 筆後續交易。核對有效可照常結算。認定無效就轉人工逐案處理，該場不派付，系統不自動算差額。</p></div>`;
+    if (f.op[0] === "quote" && !f.error) h += `<p>試算 ${QUOTE_MS / 1000} 秒內有效，不凍結任何款項。過期要重新試算。秒數是 Demo 值。</p>`;
+    const lapsed = (market(f.state).expired || []).length - (market(f.before).expired || []).length;
+    if (lapsed > 0) h += `<p>到期撤餘：${market(f.state).expired.slice(0, lapsed).map((o) => `${WHO[o.u]} #${o.n} ${o.q} 份`).join("、")}，凍結全部釋放。</p>`;
+    if (["void", "correct"].includes(f.op[0]) && !f.error) {
+      const plan = f.op[0] === "void" ? voidPlan(f.before.s, market(f.before)) : correctionPlan(f.before.s, market(f.before), resultOf(f.op[1]), f.before.reserve);
+      h += f.op[0] === "void"
+        ? table(["會員", "現持 YES / NO", "本金（每份 0.5）", "退手續費"], plan.items.slice(0, 3).map((x) => [WHO[x.u], `${x.yes} / ${x.no}`, cut(x.principal), cut(x.feeRefund)]))
+        : table(["會員", "新結果應得", "已入帳淨額", "差額", "退手續費", "處理"], plan.items.slice(0, 3).map((x) => [WHO[x.u], cut(x.owed), cut(x.net), signed(x.diff), cut(x.feeRefund), x.diff > 0 ? "立即補派" : x.diff < 0 ? "立案，不自動扣" : "不動"]))
+          + `<p>補派 ${cut(plan.credit)} U，先用履約款 ${cut(plan.fromPot)}，再用預備款 ${cut(plan.fromReserve)}。</p>`;
+    }
+    if (f.op[0] === "settle" && !f.error) h += `<p>${f.op[1]} 每份 1 U，另一邊每份 0。只看截止時手上還有的份數，已轉賣或合併的不算。派付不收手續費。</p>` + table(["會員", "應得", "已入帳", "狀態"],
+      WHO.map((w, u) => { const p = market(f.state).paid; return [w, cut(p.due[u]), cut(p.amounts[u]), !p.due[u] ? "無應付" : { paid: "已入帳", failed: "派付失敗，可補派", unknown: "入帳待查，先查單" }[p.states[u]]]; }));
+    if (f.moves.length) h += `<h4>帳變</h4>` + table(["會員", "類型", "金額", "關聯單號"], f.moves.map((e) => [WHO[e.u], e.type, signed(e.delta), `<code>${esc(e.ref)}</code>`]));
+    if (f.fills.length) h += `<details><summary>會員成交明細（1 次撮合 ＝ 2 筆）</summary>${table(["成交號", "會員", "角色", "方向", "單價 × 份數", "手續費"],
+      f.fills.flatMap((x) => [x.maker, x.taker].map((u, i) => { const l = memberLeg(x, u); return [`<code>${x.ref}</code>`, WHO[u], i ? "後到（Taker）" : "先掛（Maker）", l.type + " " + SIDE[l.x], `${price(l.p)} × ${l.q}`, cut(l.fee)]; })))}</details>`;
+    return h;
+  }
+
+  function controls(L) {
+    const m = market(L), code = marketGate(L.s, m).code, isClosed = closed(L.s, m), who = WHO[ui.who], c = m.adjust?.cases[ui.who];
+    const pick = (key, list) => `<div class="lab-seg">${list.map(([v, t]) => btn(`set:${key}:${v}`, t, ui[key] === v || String(ui[key]) === String(v) ? "on" : "")).join("")}</div>`;
+    return `<h3>操作</h3>${pick("who", WHO.map((w, i) => [i, w]))}
+      <div class="lab-pair">${pick("act", [["buy", "買"], ["sell", "賣"]])}${pick("side", [["YES", "YES"], ["NO", "NO"]])}</div>
+      <div class="lab-pair"><label>限價<input id="lab-price" type="number" min="0.01" max="0.99" step="0.01" value="${price(ui.price)}"></label>
+      <label>份數<input id="lab-qty" type="number" min="1" max="10000" step="1" value="${ui.qty}"></label></div>
+      <label class="lab-check"><input id="lab-ioc" type="checkbox" ${ui.ioc ? "checked" : ""}> 只吃現價，不留餘單</label>
+      ${btn("send", `${who} 送出`, "lab-main")}
+      <div class="lab-row">${btn("op:cancelAll", who + " 全部撤單")}${btn("op:merge", who + " 合併（份數）")}</div>
+      <h4>市場　<span class="lab-tag">${STATE[code]}</span></h4>
+      <div class="lab-row">${m.on && !m.transferOnly ? btn("do:hide", "關閉展示", "", isClosed) : btn("do:show", "重新展示", "", isClosed)}${m.hold ? btn("do:resume", "恢復交易", "", isClosed) : btn("do:halt", "停盤", "", isClosed)}${btn("do:nextday", "跨到隔天", "", isClosed)}${btn("do:close", "到達截止", "", isClosed)}</div>
+      <h4>結算</h4>
+      ${!m.paid ? `<div class="lab-row">${btn("do:settle:YES", "YES 勝", "", !isClosed)}${btn("do:settle:NO", "NO 勝", "", !isClosed)}${btn("do:void", "正式作廢", "", !isClosed)}</div>
+        <div class="lab-row">${btn("fault:failed", `YES 勝，${who} 派付失敗`, "", !isClosed)}${btn("fault:unknown", `YES 勝，${who} 入帳待查`, "", !isClosed)}</div>`
+      : `<div class="lab-row">${["YES", "NO", "VOID"].map((x) => btn("do:correct:" + x, "官方更正為" + (x === "VOID" ? "作廢" : " " + x), "", currentResult(m) === resultOf(x))).join("")}</div>
+        <div class="lab-row">${btn("op:queryYes", `查單：${who} 已入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:queryNo", `查單：${who} 未入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:retry", "補派給 " + who, "", m.paid.states?.[ui.who] !== "failed")}${btn("op:recover", who + " 返還 1 U", "", !c)}</div>`}
+      <details ${ui.more ? "open" : ""} id="lab-more"><summary>限額、效期、報價、費率、風控</summary>
+        <div class="lab-pair">${Object.entries(LIMITS).map(([k, t]) => `<label>${t}<input data-limit="${k}" type="number" min="0" value="${L.limits[k] || 0}"></label>`).join("")}</div>
+        <div class="lab-row">${btn("limits", "套用限額（0 為不限）")}${btn("do:link:0:2", "甲、丙設為關聯")}${btn("do:retro:1", "截止提前到最後一筆成交", "", isClosed || !m.fills.length)}${btn("do:retro:2", "提前到倒數第二筆", "", isClosed || m.fills.length < 2)}${btn("do:retroValid", "核對後認定有效", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}${btn("do:retroManual", "認定無效，轉人工", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}</div>
+        <div class="lab-row">${isSuspended(L.s, ui.who) ? btn("op:restore", "恢復 " + who + " 交易權") : btn("op:suspend", "停用 " + who + " 交易權")}${btn("do:risk:10", "賽中掛單效期 10 分鐘", "", isClosed)}${btn("do:inplay", "到達開賽", "", isClosed || L.s.now >= m.source.eventStart)}${btn("do:wait:600", "經過 10 分鐘", "", isClosed)}</div>
+        <div class="lab-row">${btn("op:quote", who + " 試算買單")}${btn("do:wait:31", "經過 31 秒")}${btn("do:submit", "用試算送出", "", !L.quote)}</div>
+        <div class="lab-row">${btn("do:fee:fixed:0.02", "改用固定費率 0.02", "", !!(m.fills.length || m.orders.length))}${btn("do:fee:curve:0.04", "曲線費率 0.04", "", !!(m.fills.length || m.orders.length))}</div>
+      </details>`;
+  }
+
+  function book(L) {
+    const m = market(L), best = (d) => depth(m, ui.who, d, false)[0]?.p;
+    const y = best(0), n = best(1);
+    return `<h3>掛單簿</h3><p>${WHO[ui.who]} 現在能買到的最低價：YES ${y ? price(y) : "沒有對手"}，NO ${n ? price(n) : "沒有對手"}。</p>`
+      + table(["序號", "會員", "掛單", "剩餘", "到期", "換成另一邊"], m.orders.map((o) => [`#${o.n}`, WHO[o.u], `${o.sell ? "賣" : "買"} ${SIDE[o.d]} ${price(o.p)}`, o.q, o.exp ? `${Math.round((o.exp - L.s.now) / 1000)} 秒後` : "截止時", o.sell ? "只能轉售" : `可當成賣 ${SIDE[1 - o.d]} ${price(100 - o.p)}`]), "沒有掛單");
+  }
+
+  function wallets(L, f) {
+    const m = market(L);
+    return `<h3>資金與持倉</h3>` + table(["會員", "錢包", "本步增減", "凍結", "可用", "YES", "NO", "待追回"], WHO.map((w, u) => {
+      const hold = (d) => { const k = m.pos[u][d] - free(m, u, d); return m.pos[u][d] + (k ? `（掛賣 ${k}）` : ""); }, c = m.adjust?.cases[u];
+      return [w, cut(L.s.cash[u]), f ? signed(f.delta[u]) : "0.00", cut(L.s.cash[u] - available(L.s, u)), cut(available(L.s, u)), hold(0), hold(1), c ? cut(c.amount - c.recovered) : "—"];
+    })) + `<p>履約款 <strong>${cut(m.pot)}</strong>　租戶手續費 <strong>${cut(L.s.fees)}</strong>　更正預備款 <strong>${cut(L.reserve)}</strong>${m.paid ? `　目前結果 <strong>${resultName(currentResult(m))}</strong>` : ""}</p>`;
+  }
+
+  const NAMES = { cash: "錢包", avail: "可用", pos: "持倉", pot: "履約款", fees: "手續費", reserve: "預備款", openCases: "待追回", fills: "成交次數", resting: "掛單數", rejectedAt: "拒絕步驟", freezeFirst: "首張買單凍結", dailyLeft: "每日剩餘額度", suspect: "隔離成交 / 合併 / 關聯" };
+  const show = (v) => Array.isArray(v) ? v.map(show).join(" / ") : typeof v === "number" ? String(+v.toFixed(6)) : v === undefined ? "無" : v;
+  function proof(L, frames) {
+    const c = scenario(), full = c && ui.at === ui.ops.length;
+    let h = `<h3>驗算</h3><ul class="lab-gates">${checks(L).map(([ok, a, b]) => `<li>${mark(ok)} <strong>${a}</strong>：${b}</li>`).join("")}</ul>`;
+    if (c) h += full ? `<h4>和獨立算出的答案比對</h4>` + table(["項目", "預期", "引擎算出", ""], compare(c.checks, actual(L, frames)).map((r) => [NAMES[r.k], show(r.k === "rejectedAt" && typeof r.want === "number" ? r.want + 1 : r.want), show(r.k === "rejectedAt" && r.got !== undefined ? r.got + 1 : r.got), mark(r.ok)]))
+      : "<p>走到最後一步，會列出預期答案和引擎結果。</p>";
+    return h;
+  }
+
+  function render() {
+    const frames = play(ui.ops), f = frames[ui.at - 1], L = f ? f.state : start(), c = scenario(), end = ui.at >= ui.ops.length;
+    const groups = [...new Set(CASES.map((x) => x.group))];
+    const json = JSON.stringify({ case: ui.id || "自由操作", ops: ui.ops, actual: actual(frames.at(-1)?.state || start(), frames) });
+    const series = feeSeries(Array.from({ length: ui.fn }, () => ({ p: ui.fp, q: ui.fq })), ui.fm, ui.fr, ui.fu);
+    root.innerHTML = zh(`
+      <p>選一個情境逐步看，或直接下單。可用鍵盤 ← → 逐步切換。每一步都由 Demo 的撮合引擎實際執行，資料只存在這個頁面。價格以 1 U 面值舉例，費率預設曲線 0.04。</p>
+      <div class="lab-bar"><label>情境<select id="lab-case"><option value="">自由操作（空市場）</option>${groups.map((g) => `<optgroup label="${g}">${CASES.filter((x) => x.group === g).map((x) => `<option value="${x.id}" ${x.id === ui.id ? "selected" : ""}>${x.id}　${x.title}</option>`).join("")}</optgroup>`).join("")}</select></label>
+        <div class="lab-row">${btn("prev", "上一步", "", !ui.at)}${btn("next", "下一步", "lab-main", end)}${btn("play", ui.timer ? "停止" : "自動播放", "", !ui.ops.length)}${btn("end", "到最後", "", end)}${btn("restart", "重來", "", !ui.at)}</div></div>
+      <p class="lab-meta">${c ? `<strong>${c.title}</strong>　規則 §${c.rule}　<span class="lab-tag">${c.setup.some((op) => ["void", "correct", "limits", "nextday", "quote", "retro"].includes(op[0])) ? "引擎＋規則模組" : "引擎實算"}</span>` : "<strong>自由操作</strong>"}</p>
+      ${ui.note ? `<p class="lab-bad" role="alert">${esc(ui.note)}</p>` : ""}
+      <ol class="lab-steps">${ui.ops.map((op, i) => `<li class="${i + 1 === ui.at ? "on" : i >= ui.at ? "later" : ""} ${frames[i].error ? "bad" : ""}"><button type="button" data-l="go:${i + 1}" ${i + 1 === ui.at ? 'aria-current="step"' : ""}>${i + 1}　${esc(opText(op))}${frames[i].error ? "　拒絕" : ""}</button></li>`).join("")}</ol>
+      <div class="lab-grid"><section class="lab-card">${controls(L)}</section>
+        <div><section class="lab-card" aria-live="polite"><h3>這一步發生了什麼</h3>${stepPanel(f)}</section></div>
+        <div><section class="lab-card">${wallets(L, f)}</section><section class="lab-card">${book(L)}</section><section class="lab-card">${proof(L, frames)}</section></div></div>
+      <section class="lab-card"><h3>全部情境驗算</h3><p>${CASES.length} 組情境的預期值不由引擎產生。改動引擎後按一次，可以看出哪一組不合。</p>${btn("all", "執行全部驗算")}
+        ${ui.all ? `<p><strong>${ui.all.filter((x) => x.ok).length} / ${ui.all.length} 通過</strong></p>` + (ui.all.every((x) => x.ok) ? "" : table(["情境", "不合項目"], ui.all.filter((x) => !x.ok).map((x) => [x.id, x.rows.filter((r) => !r.ok).map((r) => `${NAMES[r.k]}：預期 ${show(r.want)}，算出 ${show(r.got)}`).join("；") || "驗算式不成立"]))) : ""}</section>
+      <section class="lab-card"><h3>手續費取整試算</h3><p>規則試算。每筆先加總精確金額，再取整並扣掉已收的部分。逐筆各自取整會多收或少收。</p>
+        <div class="lab-fee"><label>費率<select data-fee="fm"><option value="curve" ${ui.fm === "curve" ? "selected" : ""}>曲線</option><option value="fixed" ${ui.fm === "fixed" ? "selected" : ""}>固定</option></select></label>
+        <label>係數<input data-fee="fr" type="number" step="0.01" min="0" max="1" value="${ui.fr}"></label><label>成交價<input data-fee="fp" type="number" step="0.01" min="0.01" max="0.99" value="${price(ui.fp)}"></label>
+        <label>每筆份數<input data-fee="fq" type="number" min="1" max="10000" value="${ui.fq}"></label><label>筆數<input data-fee="fn" type="number" min="1" max="20" value="${ui.fn}"></label>
+        <label>錢包單位<select data-fee="fu">${[[10000, "0.01 U"], [100, "0.0001 U"], [1, "0.000001 U"]].map(([v, t]) => `<option value="${v}" ${ui.fu === v ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
+        ${table(["筆", "精確金額", "累計精確", "本筆實收", "累計實收"], series.map((x, i) => [i + 1, cut(x.raw), cut(x.exact), cut(x.charged), cut(x.total)]))}</section>
+      <section class="lab-card lab-open"><h3>實驗室的範圍</h3>
+        <p>報價 30 秒、賽中效期 10 分鐘是 Demo 值，正式數字由站點和技術團隊設定。提前截止被判無效的成交由人工逐案處理，這裡不算差額。</p>
+        <p>沒有模擬供應商更新、估值顯示和正式錢包。這些看「交易規則」。</p></section>
+      <details class="lab-card" id="lab-json" ${ui.json ? "open" : ""}><summary>匯出或貼上操作步驟（JSON）</summary><textarea id="lab-text" rows="5" spellcheck="false" aria-label="操作步驟">${esc(json)}</textarea>${btn("import", "載入這段步驟")}</details>`);
+  }
+
+  // A new action from an earlier step replaces everything after it.
+  const push = (op) => { stop(); ui.ops = ui.ops.slice(0, ui.at).concat([op]); ui.at = ui.ops.length; ui.id = ""; ui.note = ""; };
+  const readTicket = () => {
+    const p = root.querySelector("#lab-price"), q = root.querySelector("#lab-qty"), i = root.querySelector("#lab-ioc");
+    if (p) { ui.price = +(Number(p.value) * 100).toFixed(6); ui.qty = Number(q.value); ui.ioc = i.checked; }
+  };
+  root.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-l]");
+    if (!el || el.disabled) return;
+    readTicket();
+    const [a, x, y, z] = el.dataset.l.split(":"), u = ui.who, key = el.dataset.l;
+    if (a !== "play") stop();
+    ui.note = "";
+    if (a === "set") ui[x] = x === "who" ? +y : y;
+    else if (a === "send") push([ui.act, u, ui.side, ui.price, ui.qty, ...(ui.ioc ? [true] : [])]);
+    else if (a === "op") push({ cancelAll: ["cancelAll", u], merge: ["merge", u, ui.qty], retry: ["retry", u], suspend: ["suspend", u], restore: ["restore", u], quote: ["quote", u, ui.side, ui.price, ui.qty], recover: ["recover", u, 1],
+      queryYes: ["query", u, "credited"], queryNo: ["query", u, "not_credited"] }[x]);
+    else if (a === "do") push(x === "link" ? ["link", +y, +z] : ["retro", "wait", "risk"].includes(x) ? [x, +y] : x === "fee" ? ["fee", y, +z] : y ? [x, y] : [x]);
+    else if (a === "fault") push(["settle", "YES", { [u]: x }]);
+    else if (a === "limits") push(["limits", Object.fromEntries([...root.querySelectorAll("[data-limit]")].map((i) => [i.dataset.limit, Number(i.value)]))]);
+    else if (a === "go") ui.at = +x;
+    else if (a === "prev") ui.at -= 1;
+    else if (a === "next") ui.at += 1;
+    else if (a === "end") ui.at = ui.ops.length;
+    else if (a === "restart") ui.at = 0;
+    else if (a === "all") ui.all = CASES.map((c) => ({ id: c.id, ...verify(c) }));
+    else if (a === "play") {
+      if (ui.timer) stop();
+      else {
+        if (ui.at >= ui.ops.length) ui.at = 0;
+        ui.timer = setInterval(() => { ui.at += 1; if (ui.at >= ui.ops.length) stop(); render(); }, 1800);
+      }
+    } else if (a === "import") {
+      try {
+        const data = JSON.parse(root.querySelector("#lab-text").value), ops = Array.isArray(data) ? data : data.ops;
+        need(Array.isArray(ops) && ops.length <= 200 && ops.every((op) => Array.isArray(op) && Object.hasOwn(ACT, op[0]) && valid(op)), "格式不符");
+        ui.ops = ops; ui.at = ops.length; ui.id = ""; ui.json = false;
+      } catch (err) { ui.note = "無法載入：" + err.message; ui.json = true; }
+    }
+    render();
+    root.querySelector(`[data-l="${key}"]`)?.focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key], at = ui.at + step;
+    if (!step || e.ctrlKey || e.altKey || e.metaKey || !root.offsetParent || e.target.closest?.("input,select,textarea,nav") || at < 0 || at > ui.ops.length) return;
+    e.preventDefault(); stop(); readTicket(); ui.note = ""; ui.at = at; render();
+  });
+  root.addEventListener("toggle", (e) => {
+    if (e.target.id === "lab-more") ui.more = e.target.open;
+    if (e.target.id === "lab-json") ui.json = e.target.open;
+  }, true);
+  root.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.id === "lab-case") { stop(); load(t.value); render(); root.querySelector("#lab-case").focus(); }
+    else if (t.dataset.fee) {
+      const k = t.dataset.fee, n = Number(t.value), clamp = (lo, hi, v) => Math.min(hi, Math.max(lo, v || lo));
+      ui[k] = { fm: t.value, fr: clamp(0, 1, n), fp: clamp(1, 99, Math.round(n * 100)), fq: clamp(1, 10000, Math.round(n)), fn: clamp(1, 20, Math.round(n)), fu: n }[k];
+      readTicket(); render(); root.querySelector(`[data-fee="${k}"]`).focus();
+    }
+  });
+  render();
+  return { render };
+}
+const isWho = (u) => Number.isInteger(u) && !!WHO[u];
+function valid([k, a, b, c, d]) {
+  if (k === "buy" || k === "sell") return isWho(a) && SIDE.includes(b) && [c, d].every(Number.isInteger);
+  if (["cancelAll", "retry"].includes(k)) return isWho(a);
+  if (["merge", "recover"].includes(k)) return isWho(a) && Number.isFinite(b);
+  if (k === "link") return isWho(a) && isWho(b);
+  if (k === "query") return isWho(a) && ["credited", "not_credited"].includes(b);
+  if (k === "settle") return SIDE.includes(a) && (!b || Object.entries(b).every(([u, v]) => isWho(+u) && ["failed", "unknown"].includes(v)));
+  if (k === "correct") return [...SIDE, "VOID"].includes(a);
+  if (k === "limits") return !!a && typeof a === "object" && Object.entries(a).every(([x, v]) => Object.hasOwn(LIMITS, x) && Number.isFinite(v));
+  if (["retro", "wait", "risk"].includes(k)) return Number.isInteger(a);
+  if (["suspend", "restore"].includes(k)) return isWho(a);
+  if (k === "quote") return isWho(a) && SIDE.includes(b) && [c, d].every(Number.isInteger);
+  if (k === "fee") return ["curve", "fixed"].includes(a) && Number.isFinite(b);
+  return true;
+}
+if (typeof document !== "undefined") globalThis.pm5Lab = mount(document.querySelector("#lab-root"));
+
+})();
+</script>
+<script>
+const articles=[...document.querySelectorAll('article')];
 const langSel=document.querySelector('#lang');
 const demoLinks=[...document.querySelectorAll('header a')].map(a=>[a,a.getAttribute('href')]);
 const origTitle=document.title;
@@ -1598,6 +2981,7 @@ function applyLang(next){
  langSel.setAttribute('aria-label',lang==='zh-CN'?'语言':'語言');
  for(const [n,t] of origText) n.nodeValue=fn(t);
  for(const [el,attr,v] of origAttrs) el.setAttribute(attr,fn(v));
+ window.pm5Lab?.render();
  for(const [a,href] of demoLinks){
   a.setAttribute('href',lang==='zh-CN'?href+(href.includes('?')?'&':'?')+'lang=zh-CN':href);
  }
@@ -1618,9 +3002,9 @@ function save(all){
  const parts=articles.filter(x=>all||!x.hidden);
  const a=document.createElement('a');
  const label=all?(lang==='zh-CN'?'完整设计':'完整設計'):parts[0].querySelector('h1').innerText;
- const meta=lang==='zh-CN'?toZhCN('NGSS3　/　預測市場　·　V5 / 1.2　·　2026.12.21　·　合成資料與開發目標'):'NGSS3　/　預測市場　·　V5 / 1.2　·　2026.12.21　·　合成資料與開發目標';
+ const meta=lang==='zh-CN'?toZhCN('NGSS3　/　預測市場　·　V5 / 1.2　·　2026.12.22　·　合成資料與開發目標'):'NGSS3　/　預測市場　·　V5 / 1.2　·　2026.12.22　·　合成資料與開發目標';
  a.download='PM-V5-'+label+'.html';
- a.href=URL.createObjectURL(new Blob(['<!doctype html><html lang="'+(lang==='zh-CN'?'zh-CN':'zh-Hant')+'">',document.head.outerHTML,'<body><main><p>'+meta+'</p>',...parts.map(x=>'<article>'+x.innerHTML+'</article>'),'</main></body></html>'],{type:'text/html;charset=utf-8'}));
+ a.href=URL.createObjectURL(new Blob(['<!doctype html><html lang="'+(lang==='zh-CN'?'zh-CN':'zh-Hant')+'">',document.head.outerHTML,'<body><main><p>'+meta+'</p>',...parts.map(x=>'<article id="'+x.id+'">'+x.innerHTML+'</article>'),'</main>',...(parts.some(x=>x.id==='lab')?['zh-code','lab-code'].map(id=>document.getElementById(id).outerHTML):[]),'</body></html>'],{type:'text/html;charset=utf-8'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 langSel.onchange=()=>{applyLang(langSel.value);syncLangUrl()};
