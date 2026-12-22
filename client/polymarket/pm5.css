@@ -24,6 +24,8 @@
   --no: #ff7a8f;
   --no-bg: #3a1420;
   --no-edge: #7a2f42;
+  --sell: #78bcff;
+  --sell-bg: #16324f;
   --warn: #ffb35c;
   --dis-bg: #182334;
   --dis-fg: #8c9db5;
@@ -95,6 +97,8 @@ html.light {
   --no: #b4233d;
   --no-bg: #fdecef;
   --no-edge: #e9a8b5;
+  --sell: #1a5da8;
+  --sell-bg: #e6f1fd;
   --warn: #8f5200;
   --dis-bg: #e9eef5;
   --dis-fg: #54647a;
@@ -733,6 +737,16 @@ span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-ed
 .trades small { margin-left: auto; color: var(--muted); font-size: 0.75rem; }
 
 /* ---------- ticket ---------- */
+/* Trade direction: buy = gold, sell = blue. YES/NO keep green/red. */
+.act-buy {
+  --act: var(--gold); --act-bg: var(--gold-bg); --act-ink: #1a1204;
+  --act-fill: linear-gradient(180deg, #fae099 0%, #e1aa3f 100%);
+}
+.act-sell {
+  --act: var(--sell); --act-bg: var(--sell-bg); --act-ink: #04162b;
+  --act-fill: linear-gradient(180deg, #b5dbff 0%, #5fa9f0 100%);
+}
+.act-buy, .act-sell { --act-wash: color-mix(in srgb, var(--act) 9%, var(--panel)); }
 .ticket {
   display: grid; gap: 8px;
   padding: var(--card-pad);
@@ -741,6 +755,15 @@ span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-ed
   box-shadow: var(--sh-md);
   scroll-margin-bottom: calc(var(--nav) + 16px);
 }
+.ticket.act-buy, .ticket.act-sell {
+  border-color: var(--act);
+  background: var(--act-wash);
+  box-shadow: inset 0 4px 0 var(--act), var(--sh-md);
+}
+.act-buy .primary:not(:disabled), .act-sell .primary:not(:disabled) {
+  background: var(--act-fill) !important; color: var(--act-ink) !important;
+}
+.act-sell .primary { box-shadow: 0 4px 16px rgba(95, 169, 240, 0.25); }
 .ticket-body { display: grid; gap: 8px; }
 .ticket-foot { display: grid; gap: 8px; }
 .ticket-foot-sum { display: none; }
@@ -765,10 +788,35 @@ span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-ed
 }
 .seg.big button { min-height: 44px; font-size: 0.9375rem; }
 .seg.big button[aria-pressed="true"] {
-  background: var(--gold-bg); color: var(--gold);
-  box-shadow: inset 0 0 0 1px rgba(249, 179, 49, 0.45);
+  background: var(--act-fill); color: var(--act-ink); font-weight: 800;
+  box-shadow: var(--sh-sm);
 }
 .seg.sm button { min-height: var(--tap); font-size: 0.875rem; padding: 0 var(--sp-3); white-space: nowrap; }
+
+/* Order type: tabs joined to the fields they control. Neutral on purpose. */
+.mode { min-width: 0; }
+.mode-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.mode-tabs button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0; min-height: var(--tap); padding: 0 var(--sp-2);
+  border: 1px solid transparent; border-bottom-color: var(--edge-hi);
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: transparent; color: var(--muted);
+  font-size: 0.875rem; font-weight: 650; white-space: nowrap;
+}
+.mode-tabs button:hover:not([aria-pressed="true"]) { color: var(--text); }
+.mode-tabs button[aria-pressed="true"] {
+  border-color: var(--edge-hi); border-bottom-color: transparent;
+  background: var(--panel2); color: var(--text); font-weight: 800;
+  box-shadow: inset 0 3px 0 var(--text);
+}
+.mode-tabs button[aria-pressed="true"]::after { content: "✓"; }
+.mode-panel {
+  display: grid; gap: 8px; padding: 10px;
+  border: 1px solid var(--edge-hi); border-top: 0;
+  border-radius: 0 0 var(--r) var(--r);
+  background: var(--panel2);
+}
 
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 /* P0-14: Full-contrast unselected .side (no opacity: .72) */
@@ -816,6 +864,9 @@ span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-ed
 }
 .quick button:not(:disabled):hover { border-color: var(--edge-hi); background: var(--panel-hi); }
 .quick button[aria-pressed="true"] { border-color: var(--gold2); color: var(--gold); background: var(--gold-bg); }
+.ticket .quick button[aria-pressed="true"] { border-color: var(--act); color: var(--act); background: var(--act-bg); }
+.ticket .inp:focus-within { border-color: var(--act); box-shadow: 0 0 0 3px color-mix(in srgb, var(--act) 20%, transparent); }
+.ticket .check input { accent-color: var(--act); }
 .check {
   display: flex; gap: var(--sp-3); align-items: flex-start;
   min-height: var(--tap); padding: var(--sp-1) 0;
@@ -836,7 +887,7 @@ span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-ed
 .row:last-child { border-bottom: 0; }
 .row span { color: var(--muted); }
 .row b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-.row.strong b { color: var(--gold); font-size: 1rem; }
+.row.strong b { color: var(--act, var(--gold)); font-size: 1rem; }
 
 .scen {
   display: grid; gap: var(--sp-2); margin: var(--sp-2) 0;
@@ -1187,6 +1238,11 @@ dialog::backdrop { background: rgba(2, 8, 23, 0.78); backdrop-filter: blur(3px);
 .dlg h2 { font-size: 1.125rem; }
 .dlg-sub { color: var(--muted); font-size: 0.875rem; }
 .dlg-tag { font-weight: 700; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.dlg.act-buy > header, .dlg.act-sell > header { background: var(--act-bg); box-shadow: inset 0 4px 0 var(--act); }
+.act-tag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border-radius: var(--r-sm); background: var(--act-fill); color: var(--act-ink); font-weight: 800;
+}
 .icon-btn {
   display: grid; place-items: center;
   width: var(--tap); height: var(--tap); flex: none;
@@ -1402,7 +1458,7 @@ output:not(:empty) {
   }
   .d-ticket .ticket-foot {
     flex: none; position: sticky; bottom: 0;
-    background: var(--panel);
+    background: var(--act-wash, var(--panel));
     border-top: 1px solid var(--edge2);
     padding-top: 10px;
     display: grid; gap: 8px;
@@ -1413,7 +1469,7 @@ output:not(:empty) {
   }
   .d-ticket .ticket-foot-sum:empty { display: none; }
   .d-ticket .ticket-foot-sum b {
-    color: var(--gold); font-size: 1rem; font-variant-numeric: tabular-nums;
+    color: var(--act, var(--gold)); font-size: 1rem; font-variant-numeric: tabular-nums;
   }
   .d-ticket .side { min-height: 64px; padding: 8px 12px; }
   .d-ticket .inp input { min-height: 42px; }

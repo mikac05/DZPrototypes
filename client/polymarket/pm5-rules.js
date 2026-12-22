@@ -1,4 +1,4 @@
-// PM-V5 rules outside continuous matching: limits, wallet freeze, retro close, void, correction.
+// PM-V5 rules outside continuous matching: limits, order charge and refund, retro close, void, correction.
 // Pure functions over the pm5-book state (integer micro-U). Shared by the back office and the team-page lab.
 import { U, peakBuyFreeze, post, memberLeg, closed, quarantined } from "./pm5-book.js";
 
@@ -8,7 +8,8 @@ export const QUOTE_MS = 30000; // prototype value, the real lifetime is a techni
 const sum = (a, f = (x) => x) => a.reduce((n, x) => n + f(x), 0);
 const members = [0, 1, 2, 3];
 
-// ---- Wallet freeze (R1221.5). Peak spend, one capture per fill, release what is no longer needed ----
+// ---- Order charge (R1222.9). Charge the peak on submit, fills use it, refund what is no longer needed.
+// hold = charged, captures = used by fills, kept = still in the resting order, released = refunded ----
 export function freezeJournal(p, q, fills, resting, terms) {
   const hold = peakBuyFreeze(p, q, terms);
   const captures = fills.map((f) => ({ ref: f.ref, amount: f.p * 10000 * f.q + f.f }));

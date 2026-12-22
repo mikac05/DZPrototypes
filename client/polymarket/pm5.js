@@ -280,6 +280,8 @@ const P = {
   trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3",
   check: "M5 12l5 5 9-10",
   receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+  trayIn: "M12 3v11M7 10l5 5 5-5M4 20h16",
+  trayOut: "M12 15V4M7 8l5-5 5 5M4 20h16",
   bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
   tag: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01",
   wifi: "M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.2-1.6M12 20h.01",
@@ -544,7 +546,7 @@ function rail() {
 function top() {
   const acct = guest
     ? `<button class="login" data-a="login">${I("login")}<span>${t("登入", "Log in")}</span></button>`
-    : `<button class="wchip" data-a="sn:wallet" aria-label="${t("錢包可用餘額", "Wallet available balance")}">${I("wallet")}<b>${money(available(s, u))}</b><small>U</small></button>`;
+    : `<button class="wchip" data-a="sn:wallet" aria-label="${t("錢包餘額", "Wallet balance")}">${I("wallet")}<b>${money(available(s, u))}</b><small>U</small></button>`;
   const langSel = `<select id="top-lang" class="top-lang" data-no-i18n aria-label="${t("語言", "Language")}">${[
     ["zh-TW", "繁中"],
     ["zh-CN", "简中"],
@@ -927,7 +929,7 @@ function planInput() {
   return { p: Math.round(+price * 100), q: intQ, ioc: ioc || isTransferBuy };
 }
 const suspendedText = () => t("你的預測市場交易權已停用。原持倉保留到結算，紀錄仍可查看。", "Your Prediction Market trading is disabled. Positions stay until settlement and records remain visible.");
-// Checks the engine leaves to the caller: trading rights, site limits, and the peak freeze of a limit IOC order.
+// Checks the engine leaves to the caller: trading rights, site limits, and the peak charge of a limit IOC order.
 function ruleError(st, idx, who, x, isSell, pl) {
   const m = st.ms[idx];
   if (isSuspended(st, who)) return suspendedText();
@@ -943,7 +945,7 @@ function ruleError(st, idx, who, x, isSell, pl) {
       HOLDING_LIMIT: t(`${side(x)} 持倉加未成交買單會超過 ${L.maxPosition} 份上限。`, `${side(x)} shares plus open buys would exceed the ${L.maxPosition}-share cap.`),
     }[hit.code];
   if (!isSell && pl.ioc && pl.amt == null && peakBuyFreeze(pl.p, pl.q, m.terms) > available(st, who))
-    return t("可用餘額不足以凍結限價本金與最高手續費。", "Not enough balance to hold the limit amount and maximum fee.");
+    return t("錢包餘額不足以支付限價本金與最高手續費。", "Not enough balance to pay the limit amount and maximum fee.");
   return "";
 }
 function plan() {
@@ -977,8 +979,9 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
         (r.q ? ` · ${t("均價", "avg")} ${money(r.cost / r.q)} U` : ""),
     ),
     pay = row(
-      sell ? t("本次實收", "You receive") : t("本次支出（含費）", "You pay (incl. fee)"),
-      money(Math.abs(move)) + " U",
+      sell ? t("本次實收", "You receive") : rest ? t("本次支出（含費與掛單）", "You pay (incl. fee and open order)") : t("本次支出（含費）", "You pay (incl. fee)"),
+      // What the wallet is down by after the refund: fills, fees and the resting principal.
+      money(Math.abs(move) + (sell ? 0 : rest * pl.p * 10000)) + " U",
       "strong",
     ),
     cost = row(t("成交本金", "Principal"), money(r.cost) + " U") + row(t("手續費（吃單方）", "Fee (taker)"), money(r.fees) + " U");
@@ -986,12 +989,12 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
   if (compact) h += cost;
   if (orderMode === "limit" && !sell && !pl.ioc) {
     const maxFee = peakBuyFee(pl.p, pl.q, m.terms),
-      freeze = peakBuyFreeze(pl.p, pl.q, m.terms);
+      charge = peakBuyFreeze(pl.p, pl.q, m.terms);
     h += row(
-      t("送出時暫時凍結", "Temp. freeze on submit"),
+      t("送出時先扣款", "Charged on submit"),
       t(
-        `${money(freeze)} U（含最高手續費 ${money(maxFee)}），未用部分釋放`,
-        `${money(freeze)} U (incl. max fee ${money(maxFee)}); unused released`,
+        `${money(charge)} U（含最高手續費 ${money(maxFee)}），未用部分退回`,
+        `${money(charge)} U (incl. max fee ${money(maxFee)}); unused part refunded`,
       ),
     );
   }
@@ -999,7 +1002,7 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
     h += sell
       ? row(t("掛售中（鎖定份額）", "Resting sell (locked)"), `${rest} ${sh()}`)
       : row(
-          t("掛單中 · 保留款", "Resting · reserved"),
+          t("掛單中 · 已扣款", "Resting · charged"),
           `${rest} ${sh()} · ${money(rest * pl.p * 10000)} U`,
         );
   if (rest && m.riskMinutes) h += row(t("掛單有效至（到期撤餘）", "Order expires (rest canceled)"), fmtMs(orderExpiry(s, m)));
@@ -1090,7 +1093,7 @@ function preview() {
     const sim = simulate(pl);
     box.innerHTML = previewRows(pl, sim, true);
     const payLabel = sell ? t("本次實收", "You receive") : t("本次支出", "You pay"),
-      payVal = money(Math.abs(sim.move)) + " U";
+      payVal = money(Math.abs(sim.move) + (sell ? 0 : sim.r.left * pl.p * 10000)) + " U";
     setFoot(payLabel, payVal);
     setLive(
       t(
@@ -1104,7 +1107,7 @@ function preview() {
       e.message === "balance"
         ? sell
           ? t("可售份數不足。", "Not enough shares to sell.")
-          : t("可用餘額不足。", "Not enough available balance.")
+          : t("錢包餘額不足。", "Not enough wallet balance.")
         : t("輸入不符合交易規則。", "This order breaks a trading rule.");
     box.innerHTML = `<p class="err">${I("alert")}<span>${errMsg}</span></p>`;
     setLive(errMsg);
@@ -1116,7 +1119,7 @@ function pendingHoldHTML() {
   if (!pendingHold || pendingHold.i !== i) return "";
   const h = pendingHold;
   return `<div class="result wait pending-hold" role="status">
-    <b>${I("clock")}${h.status === "timeout" ? t("送單回傳逾時，待查單確認", "Submission timed out; check status") : t("委託確認中（PENDING_HOLD）", "Order pending confirmation")}</b>
+    <b>${I("clock")}${h.status === "timeout" ? t("送單回傳逾時，待查單確認", "Submission timed out; check status") : t("委託扣款確認中（PENDING_DEBIT）", "Order pending confirmation")}</b>
     ${row(t("參考單號", "Reference"), `#${esc(h.ref)}`)}
     ${row(t("內容", "Order"), `${h.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${side(h.d)} · ${px(h.p)} U × ${h.q} ${sh()}`)}
     <p class="fine">${t("已鎖定防重複送出，請點擊「查單確認」確認是否已寫入委託或成交。", "Re-submit is disabled to prevent duplicates. Tap Check status to verify whether the order was recorded.")}</p>
@@ -1148,7 +1151,7 @@ function resultHTML() {
   ${row(t("成交", "Filled"), `${r.q} ${sh()}` + (r.q ? ` · ${t("均價", "avg")} ${money(r.cost / r.q)} U` : ""))}
   ${row(t("手續費", "Fee"), money(r.fees) + " U")}
   ${row(sl ? t("實收", "Received") : t("實付", "Paid"), money(sl ? r.cost - r.fees : r.cost + r.fees) + " U")}
-  ${left ? row(sl ? t("鎖定份額", "Locked shares") : t("保留款", "Reserved"), sl ? `${left} ${sh()}` : money(left * result.p * 10000) + " U") : ""}
+  ${left ? row(sl ? t("鎖定份額", "Locked shares") : t("掛單已扣款", "Charged for open order"), sl ? `${left} ${sh()}` : money(left * result.p * 10000) + " U") : ""}
   <button data-a="mytab:${left ? "orders" : "fills"}">${t("查看我的交易", "Open My trades")}${I("arrow")}</button></div>`;
 }
 function ticket(m) {
@@ -1205,7 +1208,7 @@ function ticket(m) {
   if (mode === "quick" && !sell)
     inputs = `<label class="fld">${t("買入金額（含手續費）", "Amount to spend (incl. fee)")}<span class="inp"><input id="amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(budget)}" ${noAskTransferBuy ? "disabled" : ""}><em>U</em></span></label>
     <div class="quick">${(s.ops?.cfg.quickAmounts || QUICK).map((v) => `<button data-a="amt:${v}" aria-pressed="${+budget === v}" ${noAskTransferBuy || (!guest && v * U > av) || v > siteLimits(s).maxOrderAmount ? "disabled" : ""}>${v}</button>`).join("")}</div>
-    <small class="note">${guest ? t("快捷金額依站點設定（合成值）", "Preset amounts follow site settings (synthetic)") : t(`可用 ${money(av)} U`, `Available ${money(av)} U`)}</small>`;
+    <small class="note">${guest ? t("快捷金額依站點設定（合成值）", "Preset amounts follow site settings (synthetic)") : t(`錢包餘額 ${money(av)} U`, `Balance ${money(av)} U`)}</small>`;
   else if (mode === "quick")
     inputs = `<label class="fld">${t("賣出份數", "Shares to sell")}<span class="inp"><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(qty)}" ${noSellShares ? "disabled" : ""}><em>${sh()}</em></span></label>
     <div class="quick">${[25, 50, 75, 100]
@@ -1233,25 +1236,29 @@ function ticket(m) {
       guest
         ? sell
           ? t("登入後顯示可售份數", "Log in to see sellable shares")
-          : t("掛單按限價保留本金", "Resting bids reserve principal at limit price")
+          : t("下單先扣款，未用部分退回", "Charged on submit; unused part refunded")
         : sell
           ? noSellShares
             ? t(`目前沒有可售的 ${side(d)} 份額`, `No sellable ${side(d)} shares`)
             : t(`可售 ${fq} 份 · 掛售期間鎖定`, `${fq} sellable · locked while resting`)
-          : t(`可用 ${money(av)} U · 掛單按限價保留`, `Available ${money(av)} U · resting bids reserve funds`)
+          : t(`錢包餘額 ${money(av)} U · 下單先扣款，未用退回`, `Balance ${money(av)} U · charged on submit, unused refunded`)
     }</small>`;
-  return `<section class="ticket" aria-label="${t("交易", "Trade")}">
+  return `<section class="ticket ${sell ? "act-sell" : "act-buy"}" aria-label="${t("交易", "Trade")}">
   <div class="ticket-body">
   ${isTransfer ? `<div class="scope-note">${I("swap")}<span>${t("只轉讓模式：已停開倉。持有人可掛賣單；買入僅承接既有賣單。", "Transfer-only: new issuance stopped. Holders may list sells; buyers take existing asks only.")}</span></div>` : ""}
-  ${seg([["buy", t("買入", "Buy")], ["sell", t("賣出", "Sell")]], sell ? "sell" : "buy", "", "big")}
-  ${seg([["quick", I("bolt") + t("快速交易", "Quick")], ["limit", I("tag") + t("限價委託", "Limit")]], mode, "mode:", "sm")}
+  ${seg([["buy", I("trayIn") + t("買入", "Buy")], ["sell", I("trayOut") + t("賣出", "Sell")]], sell ? "sell" : "buy", "", "big")}
   <div class="sides" role="group" aria-label="${t("選擇結果", "Choose outcome")}">${[0, 1]
     .map(
       (x) =>
         `<button class="side ${x ? "no" : "yes"}" data-a="side:${x}" aria-pressed="${x === d}"><span>${side(x)}</span><b>${quotes[x] ? px(quotes[x]) + " U" : isTransfer && !sell ? t("無賣單", "No ask") : "—"}</b><small>${sell ? t("最佳可售", "Best bid") : t("最佳可買", "Best ask")}</small></button>`,
     )
     .join("")}</div>
-  ${inputs}
+  <div class="mode">
+    <div class="mode-tabs" role="group" aria-label="${t("下單方式", "Order type")}">${[["quick", I("bolt") + t("快速交易", "Quick")], ["limit", I("tag") + t("限價委託", "Limit")]]
+      .map(([k, l]) => `<button data-a="mode:${k}" aria-pressed="${k === mode}">${l}</button>`)
+      .join("")}</div>
+    <div class="mode-panel">${inputs}</div>
+  </div>
   <div id="preview" class="preview"></div>
   <p id="pv-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
   <div id="ticket-msg" class="ticket-msg">${ticketMsgHTML()}</div>
@@ -1268,7 +1275,7 @@ function ticket(m) {
     ${
       guest
         ? `<button class="primary wide" data-a="login">${I("login")}${t("登入後交易", "Log in to trade")}</button>`
-        : `<button class="primary wide" data-a="review" disabled>${t("預覽並確認", "Review order")}</button>`
+        : `<button class="primary wide" data-a="review" disabled>${sell ? t(`預覽賣出 ${side(d)}`, `Review sell ${side(d)}`) : t(`預覽買入 ${side(d)}`, `Review buy ${side(d)}`)}</button>`
     }
   </div></section>`;
 }
@@ -1415,7 +1422,7 @@ function ordersTab() {
         const filledQ = orderFilledQty(m, o.n, u),
           origQ = o.qty0 ?? o.origQty ?? o.q + filledQ,
           unk = !!(pendingCancel && pendingCancel.mid === m.id && pendingCancel.n === o.n);
-        return `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}${unk ? `<span class="st st-pending">${t("待查", "Pending check")}</span>` : ""}<span>${t("限價", "Limit")} ${px(o.p)} U · ${t(`已成交 ${filledQ} / ${origQ}`, `filled ${filledQ} / ${origQ}`)} · ${t("剩", "left")} ${o.q} ${sh()}${o.time ? " · " + fmtCompact(o.time) : ""}</span><small>${o.sell ? t(`鎖定 ${o.q} 份`, `${o.q} shares locked`) : t(`保留 ${money(o.p * 10000 * o.q)} U`, `${money(o.p * 10000 * o.q)} U reserved`)} · ${o.exp ? t(`有效至 ${fmtMs(o.exp)}`, `expires ${fmtMs(o.exp)}`) : t("保留至交易截止", "rests until close")}</small></div>
+        return `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}${unk ? `<span class="st st-pending">${t("待查", "Pending check")}</span>` : ""}<span>${t("限價", "Limit")} ${px(o.p)} U · ${t(`已成交 ${filledQ} / ${origQ}`, `filled ${filledQ} / ${origQ}`)} · ${t("剩", "left")} ${o.q} ${sh()}${o.time ? " · " + fmtCompact(o.time) : ""}</span><small>${o.sell ? t(`鎖定 ${o.q} 份`, `${o.q} shares locked`) : t(`已扣款 ${money(o.p * 10000 * o.q)} U`, `${money(o.p * 10000 * o.q)} U charged`)} · ${o.exp ? t(`有效至 ${fmtMs(o.exp)}`, `expires ${fmtMs(o.exp)}`) : t("保留至交易截止", "rests until close")}</small></div>
       <div class="oact">${filledQ > 0 ? `<button data-a="fq:${o.n}">${t("看成交", "Fills")}</button>` : ""}<button data-a="edit:${m.id}:${o.n}" ${unk ? "disabled" : ""}>${t("修改", "Edit")}</button><button data-a="cancel:${m.id}:${o.n}" ${unk ? "disabled" : ""}>${t("撤單", "Cancel")}</button></div></div>`;
       })
       .join("")}</article>`;
@@ -1551,13 +1558,13 @@ function my() {
     };
   return `<h1 class="sr-only">${t("我的交易", "My trades")}</h1>
   <section class="sum${S.receivable > 0 ? " has-recv" : ""}">
-  <div><small>${t("錢包可用", "Available")}</small><b>${money(S.av)} U</b></div>
-  <div><small>${t("買單保留款", "Reserved for bids")}</small><b>${money(S.res)} U</b></div>
+  <div><small>${t("錢包餘額", "Balance")}</small><b>${money(S.av)} U</b></div>
+  <div><small>${t("掛單已扣款", "In open orders")}</small><b>${money(S.res)} U</b></div>
   <div><small>${t("持倉參考估值", "Reference value")}</small>${refValueDisplay(S)}</div>
   ${S.receivable > 0 ? `<div class="recv"><small>${t("待入帳派付", "Pending payout")}</small><b>${money(S.receivable)} U</b><em>${t("未計入餘額", "Not in balance")}</em></div>` : ""}
   <div><small>${t("已實現損益", "Realized P&L")}</small><b class="${pnlCls(S.realized)}">${signed(S.realized)} U</b></div>
   <div><small>${t("未實現損益", "Unrealized P&L")}</small>${unrealPnlDisplay(S)}</div></section>
-  <div class="valbar"><span>${t("估值方式", "Valuation")}</span>${seg([["last", t("最近成交價", "Last trade")], ["sell", t("可售試算", "Sell estimate")]], valMode(), "val:", "sm")}${tip(t("估值說明", "Valuation note"), t("估值不計入可用餘額，切換只影響顯示。", "Not part of available balance; display only."))}</div>
+  <div class="valbar"><span>${t("估值方式", "Valuation")}</span>${seg([["last", t("最近成交價", "Last trade")], ["sell", t("可售試算", "Sell estimate")]], valMode(), "val:", "sm")}${tip(t("估值說明", "Valuation note"), t("估值不計入錢包餘額，切換只影響顯示。", "Not part of your wallet balance; display only."))}</div>
   <nav id="mytabs" class="tabs2" aria-label="${t("我的交易分頁", "My trades sections")}">${[
     ["pos", t("持倉", "Positions")],
     ["orders", t("委託", "Orders")],
@@ -1585,6 +1592,9 @@ function wallet() {
           m,
           amt: l.sell ? l.q * l.p * 10000 - l.fee : -(l.q * l.p * 10000 + l.fee),
         });
+    // A resting buy has already left the wallet, so it is a ledger entry too.
+    for (const o of m.orders.filter((o) => o.u === u && !o.sell))
+      rows.push({ seq: o.n, time: o.time, what: `${t("委託扣款（掛單中）", "Order charge (open)")} ${side(o.d)} × ${o.q}`, m, amt: -o.p * 10000 * o.q });
     for (const g of (m.mergeLog || []).filter((g) => g.u === u))
       rows.push({ seq: g.seq + 0.5, time: g.time, what: t(`合併 ${g.q} 對`, `Merged ${g.q} pairs`), m, amt: g.q * U });
     // Corrections come from the real ledger; the original payout and refund rows are built below.
@@ -1611,10 +1621,10 @@ function wallet() {
     return pi.has && pi.due > 0 && (pi.state === "failed" || pi.state === "unknown");
   });
   rows.sort((a, b) => (b.time || 0) - (a.time || 0) || b.seq - a.seq);
-  return `<section class="wallet"><h1 class="sr-only">${t("錢包", "Wallet")}</h1><div class="wtop"><div><small>${t("錢包可用（現金）", "Available cash")}</small><b>${money(S.av)} <em>U</em></b></div><button class="primary" data-a="deposit">${t("充值", "Deposit")}</button></div>
-  <div class="sum"><div><small>${t("買單保留款", "Reserved for bids")}</small><b>${money(S.res)} U</b></div><div><small>${t("錢包總額", "Wallet total")}</small><b>${money(s.cash[u])} U</b></div><div><small>${t("持倉參考估值", "Position value")}</small>${refValueDisplay(S)}</div>${S.receivable > 0 ? `<div class="recv"><small>${t("待入帳派付", "Pending payout")}</small><b>${money(S.receivable)} U</b></div>` : ""}</div>
+  return `<section class="wallet"><h1 class="sr-only">${t("錢包", "Wallet")}</h1><div class="wtop"><div><small>${t("錢包餘額（現金）", "Wallet balance (cash)")}</small><b>${money(S.av)} <em>U</em></b></div><button class="primary" data-a="deposit">${t("充值", "Deposit")}</button></div>
+  <div class="sum"><div><small>${t("掛單已扣款", "In open orders")}</small><b>${money(S.res)} U</b></div><div><small>${t("持倉參考估值", "Position value")}</small>${refValueDisplay(S)}</div>${S.receivable > 0 ? `<div class="recv"><small>${t("待入帳派付", "Pending payout")}</small><b>${money(S.receivable)} U</b></div>` : ""}</div>
   ${pendingPayouts.length ? `<p class="err">${I("alert")}<span>${t(`有 ${pendingPayouts.length} 筆結算派付失敗或待查，未入帳金額不計入餘額。`, `${pendingPayouts.length} payout(s) failed or pending check; uncredited amounts are excluded.`)}</span></p>` : ""}
-  <p class="inline-note">${I("info")}<span>${t("只用可用現金；保留款為鎖定，非扣款。", "Uses available cash only; reserved funds are locked, not charged.")}</span></p>
+  <p class="inline-note">${I("info")}<span>${t("下單時先從錢包扣款；未用或撤單的金額會退回錢包。下表的買入與掛單為扣款減退款後的淨額。", "Orders are charged to your wallet on submit; unused or canceled amounts are refunded. Buys and open orders below are net of refunds.")}</span></p>
   <div class="ph"><h2 class="sec">${t("預測市場帳變", "Prediction Market ledger")}</h2>${walletMarket != null ? `<div class="wallet-filter"><span${pLang()}>${title(walletMarket)}</span><button type="button" data-a="clearWalletM">${t("顯示全部", "Show all")}</button></div>` : ""}</div>
   ${
     rows.length
@@ -1773,8 +1783,8 @@ function modal(html) {
   dl.innerHTML = html;
   dl.showModal();
 }
-const dlg = (h, body, actions) =>
-  `<form method="dialog" class="dlg"><header><h2 id="dlg-title">${h}</h2><button value="x" class="icon-btn" aria-label="${t("關閉", "Close")}">${I("x")}</button></header><div class="dlg-body"><div id="dlg-live-msg" class="dlg-live-msg" tabindex="-1" role="status"></div>${body}</div><div class="actions">${actions}</div></form>`;
+const dlg = (h, body, actions, cl = "") =>
+  `<form method="dialog" class="dlg ${cl}"><header><h2 id="dlg-title">${h}</h2><button value="x" class="icon-btn" aria-label="${t("關閉", "Close")}">${I("x")}</button></header><div class="dlg-body"><div id="dlg-live-msg" class="dlg-live-msg" tabindex="-1" role="status"></div>${body}</div><div class="actions">${actions}</div></form>`;
 const closeBtn = (l) => `<button value="x">${l || t("返回", "Back")}</button>`;
 
 // Paged public trade history for this site (kept small: newest first, 20 at a time).
@@ -1875,9 +1885,10 @@ function login() {
 function renderConfirmModal(pl, sim) {
   return dlg(
     t("確認委託", "Confirm order"),
-    `<p class="dlg-sub"${pLang()}>${title(i)}</p><p class="dlg-tag">${sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(d)} · ${pl.mode === "quick" ? t("快速交易", "Quick trade") : t("限價委託", "Limit order")}</p><div id="dlg-preview">${previewRows(pl, sim, false, pl.mode)}</div><p class="fine" id="dlg-quote"></p><p class="fine">${t("試算依目前委託計算，不保證成交。已成交部分不可撤銷。", "Estimates use current orders and are not guaranteed. Filled shares are final.")}</p>`,
+    `<p class="dlg-sub"${pLang()}>${title(i)}</p><p class="dlg-tag"><span class="act-tag">${sell ? I("trayOut") + t("賣出", "Sell") : I("trayIn") + t("買入", "Buy")}</span> ${tag(d)} · ${pl.mode === "quick" ? t("快速交易", "Quick trade") : t("限價委託", "Limit order")}</p><div id="dlg-preview">${previewRows(pl, sim, false, pl.mode)}</div><p class="fine" id="dlg-quote"></p><p class="fine">${t("試算依目前委託計算，不保證成交。已成交部分不可撤銷。", "Estimates use current orders and are not guaranteed. Filled shares are final.")}</p>`,
     closeBtn(t("返回修改", "Back")) +
       `<button type="button" class="primary" data-a="send" ${offline ? "disabled" : ""}>${t("送出委託", "Submit order")}</button>`,
+    sell ? "act-sell" : "act-buy",
   );
 }
 // A quote is good for QUOTE_MS. After that only a recalculation can re-enable submit.
@@ -2011,7 +2022,7 @@ function updateOpenConfirmModal(reason) {
   } catch (e) {
     setInvalid(
       e.message === "balance"
-        ? t("可用餘額或可售份數已不足，請重新試算。", "Available balance or shares are no longer sufficient. Recalculate.")
+        ? t("錢包餘額或可售份數已不足，請重新試算。", "Wallet balance or shares are no longer sufficient. Recalculate.")
         : t("市場條件已變動，請重新試算。", "Market conditions changed. Please recalculate."),
       true,
     );
@@ -2298,7 +2309,7 @@ function act(a) {
         msgEl.className = "dlg-live-msg warn";
         msgEl.textContent =
           e.message === "balance"
-            ? t("可用餘額或可售份數不足。", "Insufficient balance or shares.")
+            ? t("錢包餘額或可售份數不足。", "Insufficient balance or shares.")
             : t("輸入不符合交易規則。", "Order violates trading rules.");
       }
     }
@@ -2345,7 +2356,7 @@ function act(a) {
         `<p class="dlg-sub"${pLang()}>${title(j)}</p>
         ${row(t("委託單號", "Order"), `#${oid(o.n)} · ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${side(o.d)}`)}
         ${row(t("限價與剩餘", "Limit & remaining"), `${px(o.p)} U · ${o.q} ${sh()}`)}
-        ${row(o.sell ? t("預計解除鎖定", "Shares unlocked") : t("預計釋放保留款", "Funds released"), o.sell ? `${o.q} ${sh()}` : money(o.p * 10000 * o.q) + " U", "strong")}
+        ${row(o.sell ? t("預計解除鎖定", "Shares unlocked") : t("預計退回錢包", "Refund to wallet"), o.sell ? `${o.q} ${sh()}` : money(o.p * 10000 * o.q) + " U", "strong")}
         ${offline ? `<p class="err">${I("wifi")}${t("連線中斷，暫時無法撤單。", "Offline. Canceling is paused.")}</p>` : ""}
         <p class="fine">${t("撤銷後無法恢復原排隊順序，已成交部分不受影響。", "Queue priority cannot be restored after canceling. Filled shares are unaffected.")}</p>`,
         closeBtn(t("保留原單", "Keep order")) +
@@ -2373,7 +2384,7 @@ function act(a) {
     }
     const relText = o.sell
       ? t(`解除鎖定 ${o.q} 份`, `unlock ${o.q} sh`)
-      : t(`釋放 ${money(o.p * 10000 * o.q)} U`, `release ${money(o.p * 10000 * o.q)} U`);
+      : t(`退回 ${money(o.p * 10000 * o.q)} U`, `refund ${money(o.p * 10000 * o.q)} U`);
     return modal(
       dlg(
         t("確認修改委託", "Confirm edit order"),
@@ -2392,7 +2403,7 @@ function act(a) {
     return modal(
       dlg(
         t("撤銷本題全部委託", "Cancel all orders here"),
-        `<p class="dlg-sub"${pLang()}>${title(j)}</p>${row(t("範圍", "Scope"), t(`${os.length} 筆未成交委託`, `${os.length} open orders`))}${row(t("預計釋放保留款", "Funds released"), money(rel) + " U")}${row(t("預計解除鎖定", "Shares unlocked"), `${lock} ${sh()}`)}${offline ? `<p class="err">${I("wifi")}${t("連線中斷，暫時無法撤單。", "Offline. Canceling is paused.")}</p>` : ""}<p class="fine">${t("已成交部分不受影響，送出後逐筆回報。", "Filled parts are unaffected; results report per order.")}</p>`,
+        `<p class="dlg-sub"${pLang()}>${title(j)}</p>${row(t("範圍", "Scope"), t(`${os.length} 筆未成交委託`, `${os.length} open orders`))}${row(t("預計退回錢包", "Refund to wallet"), money(rel) + " U")}${row(t("預計解除鎖定", "Shares unlocked"), `${lock} ${sh()}`)}${offline ? `<p class="err">${I("wifi")}${t("連線中斷，暫時無法撤單。", "Offline. Canceling is paused.")}</p>` : ""}<p class="fine">${t("已成交部分不受影響，送出後逐筆回報。", "Filled parts are unaffected; results report per order.")}</p>`,
         closeBtn(t("保留原單", "Keep orders")) + `<button type="button" class="primary" data-a="doCancelAll:${j}" ${offline ? "disabled" : ""}>${t("確認撤銷", "Cancel orders")}</button>`,
       ),
     );
@@ -2513,7 +2524,7 @@ function act(a) {
         }
         return o.sell
           ? t(`已撤銷 #${oid(o.n)}，解除鎖定 ${o.q} 份`, `Canceled #${oid(o.n)}; ${o.q} shares unlocked`)
-          : t(`已撤銷 #${oid(o.n)}，釋放 ${money(o.p * 10000 * o.q)} U`, `Canceled #${oid(o.n)}; ${money(o.p * 10000 * o.q)} U released`);
+          : t(`已撤銷 #${oid(o.n)}，退回 ${money(o.p * 10000 * o.q)} U`, `Canceled #${oid(o.n)}; ${money(o.p * 10000 * o.q)} U refunded`);
       }
       if (k === "doCancelAll") {
         const os = cm.orders.filter((o) => o.u === u);
