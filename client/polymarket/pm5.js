@@ -16,6 +16,7 @@ import {
   memberLeg,
   positionSummary,
 } from "./pm5-book.js";
+import { toZhCN as conv } from "./zh-cn.js";
 
 const ccMap = (x) =>
   ({
@@ -40,17 +41,6 @@ const ccMap = (x) =>
     冬季盃: "冬季杯",
     "白隊會晉級嗎？": "白队会晋级吗？",
   })[x] || x;
-
-// Character map for zh-CN UI copy (strings are authored in zh-TW).
-const ZH = Object.fromEntries(
-  (
-    "會会 員员 價价 買买 賣卖 單单 幣币 額额 費费 總总 計计 處处 說说 時时 間间 開开 獎奖 結结 預预 測测 場场 與与 們们 這这 個个 為为 從从 還还 進进 選选 擇择 點点 請请 輸输 認认 銷销 餘余 錢钱 頁页 籤签 尋寻 類类 聯联 賽赛 題题 參参 隊队 體体 娛娱 樂乐 電电 應应 週周 載载 達达 萬万 盃杯 決决 戰战 級级 晉晋 頂顶 藍蓝 贏赢 軍军 嗎吗 灣湾 歷历 紀纪 錄录 號号 導导 覽览 顯显 記记 帳账 擬拟 資资 訊讯 態态 暫暂 標标 設设 僅仅 網网 際际 實实 盤盘 後后 歸归 屬属 試试 範范 報报 約约 條条 規规 則则 對对 據据 換换 閱阅 讀读 鍵键 鎖锁 釋释 倉仓 併并 損损 現现 庫库 無无 狀状 動动 圖图 線线 筆笔 數数 側侧 種种 錯错 誤误 廢废 須须 確确 證证 樣样 書书 頭头 戶户 訪访 權权 機机 構构 務务 營营 運运 團团 冊册 臺台 區区 鐘钟 億亿 補补 發发 優优 紅红 綠绿 勝胜 負负 敗败 將将 來来 過过 給给 讓让 準准 備备 較较 傳传 統统 雙双 邊边 盡尽 層层 頻频 寬宽 斷断 連连 舊旧 該该 經经 驗验 擁拥 歡欢 熱热 門门 適适 創创 簡简 語语 濾滤 篩筛 項项 圓圆 環环 張张 帶带 隨随 擊击 觸触 碼码 識识 別别 夠够 滿满 裡里 麼么 東东 獨独 銀银 貸贷 啟启 關关 閉闭 壓压 縮缩 擴扩 紐纽 倫伦 長长 況况 誰谁 視视 續续 寫写 貨货 寶宝 財财 戲戏 遊游 隱隐 蓋盖 圍围 輕轻 鬆松 稱称 兩两 幾几 協协 議议 訴诉 復复 異异 檢检 審审 輪轮 勢势 軸轴 終终 極极 掛挂 轉转 賺赚 虧亏 領领 獲获 習习 練练 問问 劃划 鈕钮 階阶 細细 節节 幫帮 業业 專专 儲储 於于 嚴严 賠赔 臨临 當当 齊齐 剛刚 刪删 際际 際际 據据 這这 份份 鍾钟 竟竟 擔担 錶表 塊块 視视 雜杂 響响 頓顿 濟济 師师 廣广 場场 條条 嘗尝 聽听 須须 寧宁 鬥斗 餅饼 搖摇 蘋苹 靜静 爭争 紙纸 線线 頸颈 驟骤 謝谢 隻只 壞坏 證证 純纯 決决 啞哑 啊啊 喔喔 歲岁 黃黄 縣县 鄉乡 莊庄 戀恋 願愿 傷伤 億亿 構构 圖图 匯汇 彙汇 處处 揭揭 靈灵 現现 晝昼 蝕蚀 偽伪 獎奖 勵励 漲涨 跡迹 盪荡 儘尽 證证 誌志 誠诚 註注 譯译 釐厘 竊窃 恆恒 減减 預预 摺折 擋挡 臉脸 訂订 鋪铺 舉举 稅税 錨锚 罰罚 標标 縱纵 橫横 寬宽 鈴铃 擾扰 憑凭 狹狭 窄窄 顏颜 調调 盞盏 鋼钢 鏈链 綁绑 腦脑 聲声 號号 訊讯 輸输 換换 謂谓 獨独 囉啰 攔拦 遲迟 衝冲 離离 變变 託托 瀏浏 沒没 護护 繪绘 製制 檔档 產产 編编 詳详 並并 評评 內内 組组 見见 風风 險险 頁页 淨净 淺浅 專专 統统 強强"
-  )
-    .split(" ")
-    .filter((p) => p.length === 2)
-    .map((p) => [p[0], p[1]]),
-);
-const conv = (x) => String(x).replace(/./gu, (c) => ZH[c] || c);
 
 const $ = (x) => document.querySelector(x),
   params = new URLSearchParams(location.search),
@@ -467,7 +457,7 @@ function siteNav() {
   ).join("");
 }
 const links = () =>
-  `<a href="./team.html">${I("book")}<span>${t("團隊手冊", "Team handbook")}</span></a><a href="${BACK}?site=${site}">${I("sliders")}<span>${t("租戶後台", "Tenant back office")}</span></a>`;
+  `<a href="./team.html?lang=${lang}">${I("book")}<span>${t("團隊手冊", "Team handbook")}</span></a><a href="${BACK}?site=${site}&lang=${lang}">${I("sliders")}<span>${t("租戶後台", "Tenant back office")}</span></a>`;
 function rail() {
   return `<aside class="rail"><div class="logo">NG<span>SS3</span></div><nav aria-label="${t("站台導覽", "Site navigation")}">${siteNav()}</nav><div class="rail-foot"><button data-a="guide">${I("help")}<span>${t("操作說明", "How it works")}</span></button>${links()}</div></aside>`;
 }
@@ -475,7 +465,14 @@ function top() {
   const acct = guest
     ? `<button class="login" data-a="login">${I("login")}<span>${t("登入", "Log in")}</span></button>`
     : `<button class="wchip" data-a="sn:wallet" aria-label="${t("錢包可用餘額", "Wallet available balance")}">${I("wallet")}<b>${money(available(s, u))}</b><small>U</small></button>`;
-  return `<header class="top"><div class="logo phone">NG<span>SS3</span></div><b class="top-title">${t("預測市場", "Prediction Market")}</b><div class="top-act"><button id="demo-fab" type="button" class="demo-btn${demoOpen ? " on" : ""}" data-a="demo" aria-expanded="${demoOpen}" aria-controls="demo-panel" aria-haspopup="dialog" aria-label="${demoOpen ? t("收合合成示範面板", "Close synthetic demo panel") : t("開啟合成示範面板", "Open synthetic demo panel")}">${I("flask")}<span>${t("示範", "Demo")}</span></button><button class="ghost" data-a="guide" aria-label="${t("操作說明", "How it works")}">${I("help")}<span>${t("說明", "Guide")}</span></button>${acct}</div></header>`;
+  const langSel = `<select id="top-lang" class="top-lang" data-no-i18n aria-label="${t("語言", "Language")}">${[
+    ["zh-TW", "繁中"],
+    ["zh-CN", "简中"],
+    ["en", "EN"],
+  ]
+    .map(([k, x]) => `<option value="${k}" ${k === lang ? "selected" : ""}>${x}</option>`)
+    .join("")}</select>`;
+  return `<header class="top"><div class="logo phone">NG<span>SS3</span></div><b class="top-title">${t("預測市場", "Prediction Market")}</b><div class="top-act">${langSel}<button id="demo-fab" type="button" class="demo-btn${demoOpen ? " on" : ""}" data-a="demo" aria-expanded="${demoOpen}" aria-controls="demo-panel" aria-haspopup="dialog" aria-label="${demoOpen ? t("收合合成示範面板", "Close synthetic demo panel") : t("開啟合成示範面板", "Open synthetic demo panel")}">${I("flask")}<span>${t("示範", "Demo")}</span></button><button class="ghost" data-a="guide" aria-label="${t("操作說明", "How it works")}">${I("help")}<span>${t("說明", "Guide")}</span></button>${acct}</div></header>`;
 }
 function demo() {
   if (!demoOpen) return "";
@@ -1842,7 +1839,7 @@ document.onchange = (e) => {
     layout = null;
     result = pending = null;
     if (page === "trade") pick(i, d, sell);
-  } else if (a.id === "lang") lang = LANGS.includes(v) ? v : "zh-TW";
+  } else if (a.id === "lang" || a.id === "top-lang") lang = LANGS.includes(v) ? v : "zh-TW";
   else if (a.id === "sort") {
     sort = v;
     layout = null;
@@ -1853,7 +1850,7 @@ document.onchange = (e) => {
     layout = null;
   } else return;
   render();
-  if (demoOpen && (a.id === "user" || a.id === "lang")) $("#" + a.id)?.focus();
+  if (a.id === "top-lang" || (demoOpen && (a.id === "user" || a.id === "lang"))) $("#" + a.id)?.focus();
 };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {

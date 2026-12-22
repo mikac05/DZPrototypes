@@ -174,6 +174,27 @@ small { font-size: .82rem; line-height: 1.5; }
 }
 .top-act button:hover { border-color: var(--edge-hi); background: var(--panel-hi); }
 .top-act .ghost span { display: none; }
+.top-lang {
+  min-height: 36px; padding: 0 8px;
+  border: 1px solid var(--edge); border-radius: var(--r-sm);
+  background: var(--panel); color: var(--text);
+  font-size: .82rem; font-weight: 600; cursor: pointer; flex: none;
+}
+.top-lang:hover { border-color: var(--edge-hi); background: var(--panel-hi); }
+@media (max-width: 480px) {
+  .top { gap: 6px; padding: 6px 8px; }
+  .top-title { display: none; }
+  .top-act { gap: 4px; }
+  .top-act button { padding: 0 8px; font-size: .8rem; }
+  .top-lang { padding: 0 4px; font-size: .78rem; max-width: 68px; }
+}
+@media (max-width: 360px) {
+  .logo.phone { font-size: 16px; letter-spacing: .2px; }
+  .top-act .demo-btn span { display: none; }
+  .top-act .ghost, .top-act .demo-btn { min-width: 32px; padding: 0 6px; }
+  .wchip { padding: 0 6px !important; }
+  .wchip small { display: none; }
+}
 .demo-btn { border-color: rgba(249, 179, 49, 0.42) !important; color: var(--gold) !important; background: rgba(249, 179, 49, 0.1) !important; }
 .demo-btn.on { background: var(--gold) !important; color: #1a1204 !important; border-color: var(--gold) !important; }
 .wchip { padding: 0 10px !important; }

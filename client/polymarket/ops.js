@@ -1,4 +1,5 @@
 import { report, bindReport, clearReport } from "./reports.js";
+import { toZhCN, applyZhCN } from "./zh-cn.js";
 import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout } from "./pm5-book.js";
 import {
   catalog as C,
@@ -23,6 +24,14 @@ import {
 
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);
+let lang = params.get("lang") === "zh-CN" ? "zh-CN" : "zh-TW";
+const syncLangUrl = () => {
+  const p = new URLSearchParams(location.search);
+  if (lang === "zh-CN") p.set("lang", "zh-CN");
+  else p.delete("lang");
+  const qs = p.toString();
+  history.replaceState(null, "", qs ? "?" + qs : location.pathname);
+};
 
 const MEMBERS = [
   { id: 0, code: "M-1001", name: "會員甲", masked: "M-1***1", note: "合成會員" },
@@ -81,7 +90,7 @@ function fmt(ts, tz = s.zone) {
   if (!ts) return "—";
   const d = typeof ts === "number" ? new Date(ts) : new Date(ts);
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("zh-TW", {
+  return new Intl.DateTimeFormat(lang === "zh-CN" ? "zh-CN" : "zh-TW", {
     timeZone: tz,
     year: "numeric",
     month: "2-digit",
@@ -97,7 +106,7 @@ function fmtShort(ts, tz = s.zone) {
   if (!ts) return "—";
   const d = typeof ts === "number" ? new Date(ts) : new Date(ts);
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("zh-TW", {
+  return new Intl.DateTimeFormat(lang === "zh-CN" ? "zh-CN" : "zh-TW", {
     timeZone: tz,
     month: "2-digit",
     day: "2-digit",
@@ -277,10 +286,11 @@ function getStatusEl() {
 function show(msg) {
   const el = getStatusEl();
   if (!el) return;
+  const text = lang === "zh-CN" ? toZhCN(msg) : msg;
   clearTimeout(toastTimer);
-  el.textContent = msg;
+  el.textContent = text;
   toastTimer = setTimeout(() => {
-    if (el.textContent === msg) el.textContent = "";
+    if (el.textContent === text) el.textContent = "";
   }, 5200);
 }
 
@@ -497,6 +507,7 @@ function openDialog(title, bodyHtml, footHtml) {
     <div class="dlg-body">${bodyHtml}</div>
     <div class="dlg-foot">${footHtml || `<button class="btn" data-a="dlg-close">關閉</button>`}</div>
   `;
+  if (lang === "zh-CN") applyZhCN(dlg);
   if (!dlg.open) dlg.showModal();
 }
 
@@ -579,6 +590,12 @@ function renderTopHeader() {
           <strong>${pageLabel}</strong>
         </div>
       </div>
+      <div class="header-right">
+        <select id="ops-lang" class="header-select" data-no-i18n aria-label="${lang === "zh-CN" ? "语言" : "語言"}">
+          <option value="zh-TW" ${lang === "zh-TW" ? "selected" : ""}>繁體中文</option>
+          <option value="zh-CN" ${lang === "zh-CN" ? "selected" : ""}>简体中文</option>
+        </select>
+      </div>
     </header>
     <nav class="visited" aria-label="已開頁籤">${[...visited].map(([id,label])=>`<button data-a="nav:${id}" class="${id===page?'active':''}">${label}</button>`).join("")}</nav>
   `;
@@ -643,8 +660,8 @@ function renderDemoFab() {
               <button class="btn sm danger" data-a="reset">重設本站</button>
             </div>
             <div class="demo-row">
-              <a class="demo-link" target="_blank" href="../../client/polymarket/self.html?site=${site}">玩家端 ↗</a>
-              <a class="demo-link" target="_blank" href="../../client/polymarket/team.html">團隊手冊 ↗</a>
+              <a class="demo-link" target="_blank" href="../../client/polymarket/self.html?site=${site}&lang=${lang}">玩家端 ↗</a>
+              <a class="demo-link" target="_blank" href="../../client/polymarket/team.html?lang=${lang}">團隊手冊 ↗</a>
             </div>
           </div>
         </div>
@@ -734,7 +751,7 @@ function renderEventsPage() {
     <div class="toolbar">
       <div class="toolbar-group">
         <input id="evSearch" type="search" aria-label="搜尋事件或題目" placeholder="搜尋事件、題目、來源編號" value="${esc(ui.evSearch)}">
-        <select id="evCat" aria-label="分類"><option value="">全部分類</option>${[...new Set(C.map(c=>c.group))].map(g=>`<option ${ui.evCat===g?"selected":""}>${esc(g)}</option>`).join("")}</select>
+        <select id="evCat" aria-label="分類"><option value="">全部分類</option>${[...new Set(C.map(c=>c.group))].map(g=>`<option value="${esc(g)}" ${ui.evCat===g?"selected":""}>${esc(g)}</option>`).join("")}</select>
         <select id="evSort" aria-label="排序">${[["anomaly","待處理優先"],["close","截止時間"],["volume","成交量"],["pot","履約款"]].map(([key,label])=>`<option value="${key}" ${ui.evSort===key?"selected":""}>${label}</option>`).join("")}</select>
       </div>
       <div class="toolbar-group">${count?`<span>已選 ${count} 題</span><button class="btn sm" data-a="batch-sync-preview">批量同步</button><button class="btn sm" data-a="batch-retry-preview">批量補開獎</button><button class="btn sm" data-a="ev-sel-clear">取消選取</button>`:`<button class="btn sm" data-a="ev-sel-all" ${!selectable.length?"disabled":""}>全選可操作場次</button>`}</div>
@@ -1784,8 +1801,8 @@ function renderHelpPage() {
       </div>
       <div class="page-actions">
         <button class="btn primary" data-a="walk-start">開啟頂部互動步驟導覽</button>
-        <a class="btn" href="../../client/polymarket/self.html?site=${site}">開啟玩家端（同站同步測試）↗</a>
-        <a class="btn" href="../../client/polymarket/team.html">團隊手冊 ↗</a>
+        <a class="btn" href="../../client/polymarket/self.html?site=${site}&lang=${lang}">開啟玩家端（同站同步測試）↗</a>
+        <a class="btn" href="../../client/polymarket/team.html?lang=${lang}">團隊手冊 ↗</a>
       </div>
     </div>
 
@@ -2307,7 +2324,8 @@ function downloadCsv(filename, headers, rows) {
 function render() {
   const app = $("#app");
   if (!app) return;
-  document.documentElement.lang = "zh-TW";
+  document.documentElement.lang = lang;
+  document.title = lang === "zh-CN" ? "市场营运 · 官方场次｜NGSS3" : "市場營運 · 官方場次｜NGSS3";
 
   let bodyHtml = "";
   if (page === "events") bodyHtml = renderEventsPage();
@@ -2333,6 +2351,7 @@ function render() {
     </div>
     ${renderDemoFab()}
   `;
+  if (lang === "zh-CN") applyZhCN(app);
   bindReport(render);
 }
 
@@ -3894,7 +3913,7 @@ function explain(btn){
   if(!btn?.dataset.explain)return;
   dismissTip();tipAnchor=btn;
   const el=document.createElement("div");
-  el.id="ops-tooltip";el.role="tooltip";el.textContent=btn.dataset.explain;
+  el.id="ops-tooltip";el.role="tooltip";el.textContent=lang==="zh-CN"?toZhCN(btn.dataset.explain):btn.dataset.explain;
   document.body.append(el);
   btn.setAttribute("aria-describedby",el.id);
   const r=btn.getBoundingClientRect();
@@ -3929,6 +3948,13 @@ document.addEventListener("change", (e) => {
     if (t.checked) ui.planned.add(id);
     else ui.planned.delete(id);
     render();
+    return;
+  }
+  if (t.id === "ops-lang") {
+    lang = t.value === "zh-CN" ? "zh-CN" : "zh-TW";
+    syncLangUrl();
+    render();
+    $("#ops-lang")?.focus();
     return;
   }
   if (t.id === "demoMarket") {ui.sourceMarket=+t.value;return;}

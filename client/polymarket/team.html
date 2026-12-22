@@ -2,11 +2,11 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>預測市場｜機制與規則</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#182f42;background:#f4f7f9;font:16px/1.8 system-ui,"Microsoft JhengHei",sans-serif}header,nav,main{padding:0 max(4%,(100% - 1100px)/2)}header{background:#102e42;color:white;padding-block:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}strong{margin-right:auto;font-size:19px}a{color:#036960;text-underline-offset:4px}header a{color:#fff}nav{display:flex;overflow:auto;white-space:nowrap;background:#fff;position:sticky;top:0;border-bottom:1px solid #dde6e8}nav a{padding:14px 16px;text-decoration:none;font-size:15px;color:#496073}nav a[aria-current]{color:#006559;box-shadow:inset 0 -3px #008d80;font-weight:bold}article{background:white;padding:clamp(14px,3vw,42px);border-radius:12px;margin-bottom:50px;overflow-wrap:anywhere}h1{font-size:28px;margin:0}h2{font-size:21px;margin-top:30px}h3{font-size:18px;color:#13685e}li{margin-bottom:8px}blockquote{margin:16px 0;padding:12px 16px;background:#f2f8f8;border-left:4px solid #008d80;border-radius:0 6px 6px 0;color:#2c465a}blockquote p{margin:0}code{background:#eef4f6;padding:2px 6px;border-radius:4px;font-size:0.92em}pre code{background:transparent;padding:0}.scroll,pre{overflow:auto}pre{background:#142d41;color:white;padding:18px;border-radius:6px;white-space:pre-wrap}table{border-collapse:collapse;font-size:15px;width:100%}td,th{text-align:left;border:1px solid #d9e4e9;vertical-align:top;padding:10px 14px;min-width:120px}th{background:#ebf5f5}td:first-child{font-weight:600}#overview .scroll:first-of-type td:first-child{width:28%}tr:nth-child(even){background:#f9fbfc}.actions{display:flex;gap:10px;align-items:center;padding:18px 0;flex-wrap:wrap;font-size:14px;color:#496073}.actions span{margin-right:auto}button{color:white;background:#006d64;border:0;border-radius:6px;padding:9px 15px;font:inherit;cursor:pointer}
+*{box-sizing:border-box}body{margin:0;color:#182f42;background:#f4f7f9;font:16px/1.8 system-ui,"Microsoft JhengHei",sans-serif}header,nav,main{padding:0 max(4%,(100% - 1100px)/2)}header{background:#102e42;color:white;padding-block:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}strong{margin-right:auto;font-size:19px}a{color:#036960;text-underline-offset:4px}header a{color:#fff}header select{background:#18415a;color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:6px;padding:5px 8px;font:inherit;font-size:14px;cursor:pointer}header select:focus-visible{outline:2px solid #7fe3d8;outline-offset:2px}header select option{color:#182f42;background:#fff}nav{display:flex;overflow:auto;white-space:nowrap;background:#fff;position:sticky;top:0;border-bottom:1px solid #dde6e8}nav a{padding:14px 16px;text-decoration:none;font-size:15px;color:#496073}nav a[aria-current]{color:#006559;box-shadow:inset 0 -3px #008d80;font-weight:bold}article{background:white;padding:clamp(14px,3vw,42px);border-radius:12px;margin-bottom:50px;overflow-wrap:anywhere}h1{font-size:28px;margin:0}h2{font-size:21px;margin-top:30px}h3{font-size:18px;color:#13685e}li{margin-bottom:8px}blockquote{margin:16px 0;padding:12px 16px;background:#f2f8f8;border-left:4px solid #008d80;border-radius:0 6px 6px 0;color:#2c465a}blockquote p{margin:0}code{background:#eef4f6;padding:2px 6px;border-radius:4px;font-size:0.92em}pre code{background:transparent;padding:0}.scroll,pre{overflow:auto}pre{background:#142d41;color:white;padding:18px;border-radius:6px;white-space:pre-wrap}table{border-collapse:collapse;font-size:15px;width:100%}td,th{text-align:left;border:1px solid #d9e4e9;vertical-align:top;padding:10px 14px;min-width:120px}th{background:#ebf5f5}td:first-child{font-weight:600}#overview .scroll:first-of-type td:first-child{width:28%}tr:nth-child(even){background:#f9fbfc}.actions{display:flex;gap:10px;align-items:center;padding:18px 0;flex-wrap:wrap;font-size:14px;color:#496073}.actions span{margin-right:auto}button{color:white;background:#006d64;border:0;border-radius:6px;padding:9px 15px;font:inherit;cursor:pointer}
 @media(max-width:600px){header strong{width:100%}header{gap:10px;padding-block:14px}td,th{min-width:98px;padding:8px}nav a{padding:12px 10px}ol,ul{padding-left:20px}}
 @media print{header,nav,.actions{display:none}article{padding:0}main{padding:0}body,table{font-size:10pt}.scroll{overflow:visible}td,th{min-width:0;padding:5px}tr,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}pre{color:black}article{break-before:page}}
 </style></head>
-<body><header><strong>NGSS3　/　預測市場</strong><a href="../../backoffice/polymarket/self.html" target="_blank">後台 Demo ↗</a><a href="self.html" target="_blank">會員 Demo ↗</a></header>
+<body><header><strong>NGSS3　/　預測市場</strong><a href="../../backoffice/polymarket/self.html" target="_blank">後台 Demo ↗</a><a href="self.html" target="_blank">會員 Demo ↗</a><select id="lang" data-no-i18n aria-label="語言"><option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option></select></header>
 <nav><a href="#overview">00　總覽與驗收</a>
 <a href="#rules">01　交易規則</a>
 <a href="#system">02　系統後端</a>
@@ -1560,6 +1560,54 @@
 </main>
 <script>
 const articles=[...document.querySelectorAll('article')];
+const ZH_PHRASES=[['覆核','复核'],['反覆','反复'],['覆蓋','覆盖']];
+const ZH_MAP=Object.fromEntries("並并 佇伫 併并 來来 係系 倉仓 個个 們们 倫伦 側侧 偵侦 偽伪 備备 傳传 傷伤 僅仅 價价 億亿 儘尽 優优 儲储 兌兑 內内 兩两 冊册 冪幂 凍冻 別别 刪删 則则 剛刚 創创 劃划 動动 務务 勝胜 勢势 勵励 匯汇 區区 協协 參参 員员 問问 啞哑 啟启 單单 嗎吗 嘗尝 嚴严 囉啰 圍围 圓圆 圖图 團团 執执 報报 場场 塊块 墊垫 壓压 壞坏 夠够 娛娱 學学 實实 寧宁 審审 寫写 寬宽 寶宝 將将 專专 尋寻 對对 導导 層层 屬属 師师 帳账 帶带 幣币 幫帮 幾几 庫库 廢废 廣广 張张 強强 彈弹 彙汇 後后 徑径 從从 復复 恆恒 態态 憑凭 應应 戀恋 戰战 戲戏 戶户 捨舍 掃扫 掛挂 採采 換换 損损 搖摇 摺折 擁拥 擇择 擊击 擋挡 擔担 據据 擬拟 擴扩 擾扰 攔拦 敗败 數数 斷断 於于 時时 晉晋 晝昼 暫暂 書书 會会 東东 條条 業业 極极 構构 樂乐 標标 樣样 樹树 機机 橫横 檔档 檢检 檻槛 欄栏 權权 歡欢 歲岁 歷历 歸归 殺杀 決决 沒没 沖冲 況况 洩泄 淨净 淺浅 減减 測测 準准 滾滚 滿满 漲涨 潔洁 潤润 濟济 濾滤 瀏浏 灣湾 為为 無无 熱热 營营 爭争 狀状 狹狭 獎奖 獨独 獲获 現现 環环 產产 畫画 異异 當当 發发 盃杯 盞盏 盡尽 監监 盤盘 盪荡 確确 碼码 礎础 礙碍 稅税 種种 稱称 竊窃 筆笔 節节 範范 篩筛 簡简 籤签 紀纪 約约 紅红 納纳 紐纽 純纯 紙纸 級级 細细 終终 組组 結结 絕绝 給给 統统 綁绑 經经 綠绿 維维 網网 線线 編编 練练 縣县 縮缩 縱纵 總总 繪绘 繼继 續续 罰罚 義义 習习 聯联 聲声 聽听 腦脑 臉脸 臨临 臺台 與与 舉举 舊旧 莊庄 萬万 著着 蓋盖 薦荐 藍蓝 蘋苹 處处 號号 虧亏 蝕蚀 術术 衝冲 裏里 補补 裝装 裡里 製制 複复 見见 規规 視视 覽览 觀观 觸触 訂订 計计 訊讯 訖讫 託托 記记 訪访 設设 許许 訴诉 註注 評评 詢询 試试 話话 該该 詳详 誌志 認认 誘诱 語语 誠诚 誤误 說说 誰谁 調调 請请 論论 諾诺 謂谓 謝谢 證证 識识 譯译 議议 護护 讀读 變变 讓让 負负 財财 貨货 責责 買买 貸贷 費费 資资 賠赔 賣卖 賴赖 賺赚 賽赛 贏赢 跡迹 軍军 軟软 軸轴 較较 載载 輕轻 輪轮 輯辑 輸输 轉转 辦办 這这 連连 週周 進进 遊游 運运 過过 達达 遞递 適适 遲迟 選选 還还 邊边 鄉乡 釋释 釐厘 鈕钮 鈴铃 銀银 銷销 鋪铺 鋼钢 錄录 錢钱 錨锚 錯错 錶表 鍵键 鍾钟 鎖锁 鏈链 鐘钟 鑄铸 長长 門门 閉闭 開开 間间 閱阅 關关 陣阵 陳陈 隊队 階阶 際际 隨随 險险 隱隐 隻只 雙双 雜杂 離离 電电 靈灵 靜静 響响 頁页 頂顶 項项 順顺 須须 預预 頓顿 領领 頭头 頸颈 頻频 題题 額额 顏颜 願愿 類类 顯显 風风 餅饼 餘余 駁驳 驗验 驟骤 體体 鬆松 鬥斗 麼么 黃黄 點点 齊齐".split(' ').filter(p=>p.length===2).map(p=>[p[0],p[1]]));
+function toZhCN(input){
+ let out=String(input??'');
+ for(const [tw,cn] of ZH_PHRASES) if(out.includes(tw)) out=out.replaceAll(tw,cn);
+ return out.replace(/./gu,c=>ZH_MAP[c]||c);
+}
+const langSel=document.querySelector('#lang');
+const demoLinks=[...document.querySelectorAll('header a')].map(a=>[a,a.getAttribute('href')]);
+const origTitle=document.title;
+const origText=[];
+const origAttrs=[];
+(function snap(){
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let n;
+ while((n=w.nextNode())){
+  const p=n.parentElement;
+  if(!p||p.tagName==='SCRIPT'||p.tagName==='STYLE'||p.closest('#lang,[data-no-i18n]'))continue;
+  origText.push([n,n.nodeValue]);
+ }
+ for(const el of document.querySelectorAll('[aria-label],[title],[placeholder]')){
+  if(el.closest('[data-no-i18n]'))continue;
+  for(const attr of ['aria-label','title','placeholder']){
+   const v=el.getAttribute(attr);
+   if(v) origAttrs.push([el,attr,v]);
+  }
+ }
+})();
+let lang=new URLSearchParams(location.search).get('lang')==='zh-CN'?'zh-CN':'zh-TW';
+function applyLang(next){
+ lang=next==='zh-CN'?'zh-CN':'zh-TW';
+ const fn=lang==='zh-CN'?toZhCN:x=>x;
+ document.documentElement.lang=lang==='zh-CN'?'zh-CN':'zh-Hant';
+ document.title=fn(origTitle);
+ langSel.value=lang;
+ langSel.setAttribute('aria-label',lang==='zh-CN'?'语言':'語言');
+ for(const [n,t] of origText) n.nodeValue=fn(t);
+ for(const [el,attr,v] of origAttrs) el.setAttribute(attr,fn(v));
+ for(const [a,href] of demoLinks){
+  a.setAttribute('href',lang==='zh-CN'?href+(href.includes('?')?'&':'?')+'lang=zh-CN':href);
+ }
+}
+function syncLangUrl(){
+ const p=new URLSearchParams(location.search);
+ if(lang==='zh-CN') p.set('lang','zh-CN'); else p.delete('lang');
+ const qs=p.toString();
+ history.replaceState(null,'',(qs?'?'+qs:location.pathname)+location.hash);
+}
 function openPage(){
  const active=articles.find(a=>'#'+a.id===location.hash)||articles[0];
  articles.forEach(a=>a.hidden=a!==active);
@@ -1569,11 +1617,14 @@ function openPage(){
 function save(all){
  const parts=articles.filter(x=>all||!x.hidden);
  const a=document.createElement('a');
- a.download='PM-V5-'+(all?'完整設計':parts[0].querySelector('h1').innerText)+'.html';
- a.href=URL.createObjectURL(new Blob(['<!doctype html><html lang="zh-Hant">',document.head.outerHTML,'<body><main><p>NGSS3　/　預測市場　·　V5 / 1.2　·　2026.12.21　·　合成資料與開發目標</p>',...parts.map(x=>'<article>'+x.innerHTML+'</article>'),'</main></body></html>'],{type:'text/html;charset=utf-8'}));
+ const label=all?(lang==='zh-CN'?'完整设计':'完整設計'):parts[0].querySelector('h1').innerText;
+ const meta=lang==='zh-CN'?toZhCN('NGSS3　/　預測市場　·　V5 / 1.2　·　2026.12.21　·　合成資料與開發目標'):'NGSS3　/　預測市場　·　V5 / 1.2　·　2026.12.21　·　合成資料與開發目標';
+ a.download='PM-V5-'+label+'.html';
+ a.href=URL.createObjectURL(new Blob(['<!doctype html><html lang="'+(lang==='zh-CN'?'zh-CN':'zh-Hant')+'">',document.head.outerHTML,'<body><main><p>'+meta+'</p>',...parts.map(x=>'<article>'+x.innerHTML+'</article>'),'</main></body></html>'],{type:'text/html;charset=utf-8'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
+langSel.onchange=()=>{applyLang(langSel.value);syncLangUrl()};
 document.querySelector('#save').onclick=()=>save(false);
 document.querySelector('#all').onclick=()=>save(true);
-window.onhashchange=openPage;openPage()
+window.onhashchange=openPage;openPage();applyLang(lang)
 </script></body></html>
