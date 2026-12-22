@@ -33,7 +33,7 @@ async function buyQuickYes100(p) {
   await p.locator(".result.ok").waitFor();
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true }).catch(() => chromium.launch({ channel: "msedge" })).catch(() => chromium.launch({ channel: "chrome" }));
 try {
   // Scenario 1: 乙 quick YES 100 -> 甲 limit buy YES 40@0.75 resting -> 乙 sells 40 ->
   // ops sim-time -> finance table (+10, +28.74, -40, fees 1.26, payout 100) + account drill + maker history.

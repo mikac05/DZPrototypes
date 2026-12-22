@@ -25,7 +25,7 @@ export function report(name,s,fills,users,fmt,esc){
     const sum=test=>entries.reduce((v,e)=>v+(test(e.type)?e.delta:0),0);
     return {people:new Set(sides.map(r=>r.u)).size,trades:trades.size,
       shares:[...trades.values()].reduce((v,q)=>v+q,0),fees:money(-sum(t=>t==="手續費"||t==="退費")),
-      paid:money(sum(t=>t==="結算"||t==="作廢返還"))};
+      paid:money(sum(t=>["結算","作廢返還","改判補派","已授權返還"].includes(t)))};
   };
   const all=stats(items,ledger);
   const dates=[...new Set([...items,...ledger].map(x=>day(x.time)))].sort().reverse();

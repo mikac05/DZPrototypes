@@ -23,7 +23,10 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = process.env.PM_URL || "http://127.0.0.1:" + server.address().port;
-const browser = await chromium.launch({ headless: true });
+// Falls back to installed Edge or Chrome when the bundled browser is missing.
+const browser = await chromium.launch({ headless: true })
+  .catch(() => chromium.launch({ channel: "msedge" }))
+  .catch(() => chromium.launch({ channel: "chrome" }));
 try {
   const ctx = await browser.newContext(),
     p = await ctx.newPage(),
@@ -48,16 +51,16 @@ try {
   };
   await go(p,"client/polymarket/team.html");
   assert.equal(await p.locator('#overview table:first-of-type').first().locator("tbody tr").count(),13);
-  for(const id of ["rules","system","admin-ui","admin-api","member-ui","member-api"]){
+  for(const id of ["rules","lab","system","admin-ui","admin-api","member-ui","member-api"]){
     await p.locator('nav a[href="#'+id+'"]').click();
     await p.locator('#'+id).waitFor();
     assert(!(await p.locator('#'+id).innerText()).includes("|---"));
-    await fit(p,390);
+    for(const width of [1280,1920]) await fit(p,width); // the team page is PC only
     const [download]=await Promise.all([p.waitForEvent("download"),p.locator("#save").click()]);
-    assert((await readFile(await download.path(),"utf8")).includes("<article>"));
+    assert((await readFile(await download.path(),"utf8")).includes("<article id="));
   }
   const [all]=await Promise.all([p.waitForEvent("download"),p.locator("#all").click()]);
-  assert.equal((await readFile(await all.path(),"utf8")).split("<article>").length,8);
+  assert.equal((await readFile(await all.path(),"utf8")).split("<article id=").length,9);
   await go(o,"backoffice/polymarket/self.html");
   assert.equal(await o.locator("#site, #zone, .clock-pill").count(),0);
   assert.equal(await o.locator('[data-a^="sim-"]').count(),0);
@@ -168,21 +171,39 @@ try {
     await click(o,"fab");
     assert.equal((await state()).cash[1],939040000);
     if(kind==="void"){
+      await click(o,"fab");
+      await click(o,"notice:-1");
+      await click(o,"fab");
       await click(o,"nav:reviews");
       await click(o,"rev-tab:void");
+      await click(o,"exec-preview:void:0");
+      assert.equal((await state()).ms[0].paid,null); // a reason is required
       await o.locator("#revReason").fill("Synthetic void result");
-      await click(o,"submit-void:0");
-      const rev=(await state()).ops.reviews[0];
-      assert.equal(rev.status,"pending");
-      await click(o,"fab");
-      await o.locator("#actor").selectOption("op_b");
-      await click(o,"fab");
-      await click(o,"rev-approve:"+rev.id);
+      await click(o,"exec-preview:void:0");
+      assert.equal((await state()).ms[0].paid,null); // nothing moves before the second confirmation
+      await click(o,"exec-confirm");
       const z=await state();
       assert(z.ms[0].paid.void);
       assert.equal(z.cash[1],990000000);
       assert.equal(z.fees,0);
       assert.equal(z.ledger.filter(e=>e.type==="退費").length,1);
+      assert.equal(z.ops.reviews[0].status,"approved");
+      assert.equal(z.ops.auditLog.filter(e=>e.op==="執行08A作廢").length,1);
+      // Official correction to YES: one operator, tenant reserve tops up the winner, no automatic debit.
+      await click(o,"fab");
+      await click(o,"notice:0");
+      await click(o,"fab");
+      await click(o,"rev-tab:correct");
+      assert.equal(await o.locator("#correctWinner").count(),0);
+      await o.locator("#revReason").fill("Synthetic official correction");
+      await click(o,"exec-preview:correct:0");
+      await click(o,"exec-confirm");
+      const y=await state();
+      assert.equal(y.ms[0].adjust.d,0);
+      assert.equal(y.cash[1],1040000000);
+      assert.equal(y.cash[2],z.cash[2]);
+      assert.equal(z.ops.cfg.reserveBalance-y.ops.cfg.reserveBalance,50);
+      assert.equal(y.ms[0].adjust.cases[2].amount,50000000);
       continue;
     }
     await click(o,"nav:finance");

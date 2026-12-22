@@ -1,10 +1,10 @@
 # PM-V5｜官方場次與會員交易
 
-規格見 NGSS3-poly 的 docs/pm-integration/PM-V5.md。發布固定三頁：[團隊手冊](../../client/polymarket/team.html) · [玩家端](../../client/polymarket/self.html) · [租戶後台](../../backoffice/polymarket/self.html)。其餘頁面已轉為文件，見 [pages/](pages/README.md)。玩家和後台使用 pm5.js、pm5-book.js、pm5.css。資料在同來源 localStorage，以站點區分。原型用合成時鐘及本機資料。
+規格見 NGSS3-poly 的 docs/pm-integration/PM-V5.md。發布固定三頁：[團隊手冊](../../client/polymarket/team.html) · [玩家端](../../client/polymarket/self.html) · [租戶後台](../../backoffice/polymarket/self.html)。其餘頁面已轉為文件，見 [pages/](pages/README.md)。玩家端使用 pm5.js、pm5.css，後台使用 ops.js、reports.js，兩邊共用引擎 pm5-book.js；作廢、更正與限額規則在 pm5-rules.js。發布時這些檔案須一起帶上。團隊手冊的交易實驗室由 pm5-lab.js 與 pm5-lab-cases.js 產生，程式已內嵌在 team.html；改動引擎後須在 NGSS3-poly 重跑 tools/pm5_design.py。資料在同來源 localStorage，以站點區分。原型用合成時鐘及本機資料。
 
-A 站首題可立即交易，第三題可用甲乙兩個帳號測試空簿互補。後台題庫可新增年度榜單、選配庫存。模擬漏接後逐場補開獎，查看對帳。
+A 站首題可立即交易，第三題可用甲乙兩個帳號測試空簿互補。後台題庫可新增年度榜單，首期沒有租戶庫存或造市。模擬漏接後逐場補開獎，查看對帳。
 
-驗證使用 node --test tests/polymarket/pm5.test.mjs 與 node tests/polymarket/pm5-browser.mjs。PM_PLAYWRIGHT 可指定 Playwright 模組，PM_URL 可指向已發布的站點根路徑。瀏覽器測試同時確認已移除的頁面不再發布。
+驗證使用 node --test tests/polymarket/ 、node tests/polymarket/pm5-browser.mjs 與 node tests/polymarket/pm5-rules-ui.mjs。PM_PLAYWRIGHT 可指定 Playwright 模組，PM_URL 可指向已發布的站點根路徑。瀏覽器測試同時確認已移除的頁面不再發布。
 ## 歷史基線 PM-V4｜本機合成演示
 
 平台負責交易與履約，租戶可選擇是否提供額外流動性。兩個儲存庫都在 poly，產品範圍以 NGSS3-poly 的 docs/pm-integration/PM-V4.md 為準。

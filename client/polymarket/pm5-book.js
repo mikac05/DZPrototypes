@@ -1,6 +1,13 @@
 // Synthetic accounts, integer micro-U, prices in cents. No remote calls.
 export const U = 1000000,
-  fee = (p, q) => 4 * p * (100 - p) * q;
+  // Fee terms are fixed when a market is first listed (13.11). Missing terms mean the demo default.
+  TERMS = { model: "curve", k: 0.04, r: 0.02 },
+  exactFee = (p, q, t = TERMS) =>
+    +(t.model === "fixed" ? t.r * 10000 * p * q : t.k * 100 * p * (100 - p) * q).toFixed(6),
+  fee = (p, q, t) => Math.round(exactFee(p, q, t)),
+  // The curve peaks at 0.50, a fixed rate peaks at the limit. Freezes round up.
+  peakBuyFee = (p, q, t = TERMS) => Math.ceil(exactFee(t.model === "fixed" ? p : Math.min(p, 50), q, t)),
+  peakBuyFreeze = (p, q, t) => p * 10000 * q + peakBuyFee(p, q, t);
 export const catalog = [
   [
     "體育",
@@ -141,7 +148,7 @@ function sourceFor(c, i) {
     start: i === 3 ? now0 + 3600000 : now0 - 3600000,
     eventStart: end && end - 3600000, eventEnd: end, officialEnd: end,
     tradeClose: i === 2 ? end - 1800000 : end,
-    allowEndFallback: true, allowInPlay: true,
+    allowEndFallback: true, allowInPlay: true, voidAllowed: true,
   };
 }
 
@@ -194,6 +201,8 @@ export function setDisplay(s,m,on) {
     if (m.source.enabled!==true || m.source.closed!==false || !m.source.fresh ||
         closeAt(s,m)===null || block(catalog[m.id]) || !validMap(m,catalog[m.id]))
       throw Error("來源或時間待核對");
+    const cfg=s.ops?.cfg;
+    if(!m.terms && !m.wasShown && !m.fills.length && cfg) m.terms={model:cfg.feeModel,k:cfg.feeK,r:cfg.feeR};
     m.wasShown=true;
     m.on=true;
     m.visible=true;
@@ -299,11 +308,13 @@ export const free = (m, u, d) =>
     (v, o) => v + (o.u === u && o.sell && o.d === d ? o.q : 0),
     0,
   );
+// Confirmed same controller or beneficiary (04.3). Their resting orders are skipped, not cancelled.
+const linked = (m, a, b) => (m.links || []).some((g) => g.includes(a) && g.includes(b));
 export function depth(m, u, d, sell) {
   return m.orders
     .filter(
       (o) =>
-        o.u !== u && o.q && (!m.transferOnly || o.d === d) && (o.d === d ? o.sell !== sell : !o.sell && !sell),
+        o.u !== u && !linked(m, o.u, u) && o.q && (!m.transferOnly || o.d === d) && (o.d === d ? o.sell !== sell : !o.sell && !sell),
     )
     .map((o) => ({ o, p: o.d === d ? o.p : 100 - o.p }))
     .sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.o.n - b.o.n);
@@ -327,6 +338,8 @@ function transfer(s, m, o, q, p, cost, ref) {
 }
 export function order(s, i, u, d, sell, p, q, ioc = false) {
   const m = s.ms[i];
+  if (isSuspended(s, u)) throw Error("suspended");
+  expireOrders(s);
   if (
     !["open","transfer"].includes(marketGate(s,m).code) ||
     closed(s, m) ||
@@ -349,18 +362,23 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
     for (const { o, p: v } of depth(m, u, d, false)) {
       if (!remain || v > p) break;
       const n = Math.min(remain, o.q);
-      required += n * v * 10000 + fee(v, n);
+      required += n * v * 10000 + Math.ceil(exactFee(v, n, m.terms));
       remain -= n;
     }
-    if (required + (ioc ? 0 : remain * p * 10000) > available(s, u))
+    const needed = ioc
+      ? required
+      : Math.max(required + remain * p * 10000, peakBuyFreeze(p, q, m.terms));
+    if (needed > available(s, u))
       throw Error("balance");
   }
-  const a = { n: ++s.seq, u, d, sell, p, q, time:s.now },
+  let exact = 0;
+  const a = { n: ++s.seq, u, d, sell, p, q, qty0: q, time: s.now, exp: orderExpiry(s, m) },
     r = { q: 0, cost: 0, fees: 0, left: 0 };
   for (const { o, p: v } of depth(m, u, d, sell)) {
     if (!a.q || (sell ? v < p : v > p)) break;
     const n = Math.min(o.q, a.q),
-      f = fee(v, n);
+      // Round the running total of this order, then charge the difference (06.4).
+      f = Math.round(exact += exactFee(v, n, m.terms)) - r.fees;
     if (o.d !== d) m.pot += n * U;
     const ref = "F" + a.n + "-" + o.n;
     transfer(s, m, o, n, o.p, 0,ref);
@@ -392,6 +410,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
   return r;
 }
 export function merge(s, m, u, q) {
+  if (isSuspended(s, u)) throw Error("suspended");
   if (
     !Number.isInteger(q) ||
     q <= 0 ||
@@ -411,9 +430,31 @@ export function publish(s,i,on,budget=0) {
   if(budget!==0) throw Error("首期未開放造市");
   setDisplay(s,s.ms[i],on);
 }
+// High-risk in-play markets: resting orders live m.riskMinutes, counted from the event start at the earliest (14.13).
+export function orderExpiry(s,m) {
+  if(!m.riskMinutes) return null;
+  return Math.min(Math.max(s.now,m.source.eventStart||0)+m.riskMinutes*60000, closeAt(s,m)??Infinity);
+}
+export function expireOrders(s) {
+  for(const m of s.ms) {
+    const due=m.orders.filter(o=>o.exp && o.exp<=s.now);
+    if(!due.length) continue;
+    m.orders=m.orders.filter(o=>!due.includes(o));
+    m.expired=[...due.map(({n,u,d,sell,p,q,exp})=>({n,u,d,sell,p,q,time:exp})),...(m.expired||[])].slice(0,50);
+  }
+}
+// Trading rights off: no new trades or merges, open orders canceled, positions kept to settlement.
+export function setSuspended(s,u,on) {
+  s.suspended=(s.suspended||[]).filter(x=>x!==u);
+  if(!on) return;
+  s.suspended.push(u);
+  for(const m of s.ms) m.orders=m.orders.filter(o=>o.u!==u);
+}
+export const isSuspended=(s,u)=>!!s.suspended?.includes(u);
 export function advance(s,time) {
   if(time<s.now || !Number.isFinite(time)) throw Error("time");
   s.now=time;
+  expireOrders(s);
   for(const m of s.ms) {
     if(m.source.eventStart && time>=m.source.eventStart && !m.source.closed)
       m.source.ongoing=time<m.source.eventEnd;
@@ -437,8 +478,15 @@ export function retryPayout(s,m,u,action) {
   if(!p || p.void || !p.due[u]) return false;
   if(p.states[u]==="unknown" && action==="not_credited"){p.states[u]="failed";return true}
   if(p.states[u]==="unknown" && action==="confirmed") return credit(s,m,u);
+  // An official correction replaces the old batch. Only the corrected amount may be paid.
+  if(m.notice && m.notice.d!==p.d) return false;
   if(p.states[u]==="failed" && action==="retry") return credit(s,m,u);
   return false;
+}
+// Conflict or early-close quarantine. The case record decides, so pausing or resuming cannot lift it.
+export function quarantined(s,m) {
+  const x=s.ops?.markets?.[m.id], info=x?.retroCloseInfo;
+  return ["conflict","retro_close"].includes(x?.mode) || !!(info && info.status!=="validated");
 }
 export function settle(s,m,id,faults={}) {
   // Display and provider availability never erase settlement rights.
@@ -450,10 +498,11 @@ export function settle(s,m,id,faults={}) {
     return false;
   }
   if(!validMap(m,catalog[m.id]) || !m.source.fresh ||
-    ["conflict","retro_close"].includes(s.ops?.markets?.[m.id]?.mode) ||
+    quarantined(s,m) ||
     s.ops?.markets?.[m.id]?.draftV2 || s.ops?.markets?.[m.id]?.pendingSyncChange==="rule_change")
     throw Error("conflict");
-  const d=m.optionMap.findIndex(o=>o.id===id);
+  // Positions are indexed by outcome. The order of the option list never decides who is paid.
+  const d=["YES","NO"].indexOf(m.optionMap.find(o=>o.id===id)?.outcome);
   if(d<0) throw Error("conflict");
   const due=m.pos.map(pos=>pos[d]*U);
   if(m.orders.length || ![0,1].every(side=>m.pos.reduce((a,x)=>a+x[side]*U,0)===m.pot))
@@ -464,6 +513,7 @@ export function settle(s,m,id,faults={}) {
   due.forEach((v,u)=>{if(m.paid.states[u]==="pending")credit(s,m,u)});
   return true;
 }
+const sumOf = (items) => items.reduce((a, x) => a + x, 0);
 export function audit(s) {
   const balances=s.cash.map(()=>1000*U);
   for (let i=s.ledger.length-1;i>=0;i--) {
@@ -477,7 +527,7 @@ export function audit(s) {
     s.ms.every(m=>marketAccounting(m).difference===0) &&
     s.ms.every(
       (m) =>
-        m.pot>=0 && (!m.paid || (m.paid.void ? m.pot===0 :
+        m.pot>=0 && (!m.paid || (m.paid.void || m.adjust ? m.pot===0 :
           m.paid.due.every((v,u)=>v===m.pos[u][m.paid.d]*U &&
             m.paid.amounts[u]===(m.paid.states[u]==="paid"?v:0)) &&
           m.paid.due.reduce((v,x,u)=>v+x-m.paid.amounts[u],0)===m.pot)) &&
@@ -488,7 +538,8 @@ export function audit(s) {
     ) &&
     s.cash.reduce((a, v) => a + v, s.fees) +
       s.ms.reduce((a, m) => a + m.pot, 0) ===
-      4000 * U
+      // Corrections move tenant reserve into wallets, authorised recoveries move it back.
+      4000 * U + s.ms.reduce((a, m) => a + (m.adjust ? m.adjust.fromReserve - sumOf(m.adjust.recovered) : 0), 0)
   );
 }
 
@@ -534,18 +585,20 @@ export function positionSummary(m,u) {
   const receivable=pending?p.due[u]:0;
   const cost=S[0].c+S[1].c;
   const settlement=p&&!pending?p.amounts[u]-cost:null;
-  const refund=p?.feeRefunds?.[u]||0;
+  const a=m.adjust, refund=(p?.feeRefunds?.[u]||0)+(a?.feeRefunds[u]||0);
+  const adjusted=a?a.credits[u]-a.recovered[u]:0;
   return {S,resale,merged,purchases,grossSales,netSales,receivable,pending,cost,
-    settlement,refund,realized:resale+merged,settle:(settlement??0)+refund};
+    settlement,refund,adjusted,realized:resale+merged,settle:(settlement??0)+refund+adjusted};
 }
 export function marketAccounting(m) {
   const sum=(items,fn)=>items.reduce((a,x)=>a+fn(x),0);
   const opening=sum(m.fills,f=>f.d===f.makerSide?0:f.q*U);
   const merges=sum(m.mergeLog||[],g=>g.q*U);
   const payouts=sum(m.paid?.amounts||[],v=>v);
-  const refunds=sum(m.paid?.feeRefunds||[],v=>v);
+  const refunds=sum(m.paid?.feeRefunds||[],v=>v)+sum(m.adjust?.feeRefunds||[],v=>v);
+  const adjusted=m.adjust?sum(m.adjust.credits,v=>v)-m.adjust.fromReserve:0; // paid from collateral
   const buyFees=sum(m.fills,f=>f.sell?0:f.f), sellFees=sum(m.fills,f=>f.sell?f.f:0);
   const awaiting=m.paid?m.pot:0;
   return {opening,merges,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
-    netFees:buyFees+sellFees-refunds,difference:opening-merges-payouts-m.pot};
+    netFees:buyFees+sellFees-refunds,adjusted,difference:opening-merges-payouts-adjusted-m.pot};
 }
