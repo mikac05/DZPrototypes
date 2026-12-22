@@ -58,7 +58,7 @@ export function report(name,s,fills,users,fmt,esc){
     ${input("start","開始日期","date")}${input("end","結束日期","date")}
     ${stat?"":input("user","會員帳號")+input("min","最小金額","number")+input("max","最大金額","number")}
     ${name==="betsSite"?input("q","題目或單號"):""}
-    ${name==="ledgerSite"?input("ref","關聯單號")+'<label>帳變類型 <select name="type"><option value="">全部</option>'+[...new Set(s.ledger.map(x=>x.type))].map(t=>'<option '+(filters.type===t?'selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':""}
+    ${name==="ledgerSite"?input("ref","關聯單號")+'<label>帳變類型 <select name="type"><option value="">全部</option>'+[...new Set(s.ledger.map(x=>x.type))].map(t=>'<option value="'+esc(t)+'" '+(filters.type===t?'selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':""}
     <button class="btn primary">搜尋</button><button class="btn" type="reset">重置</button></form>
     <div class="report-card">
     <div class="table-wrap"><table><thead><tr>${heads[name].map(h=>"<th>"+h+"</th>").join("")}</tr></thead><tbody>
