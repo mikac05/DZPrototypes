@@ -147,7 +147,7 @@ try {
     );
     await p.locator('[data-a="sn:wallet"]:visible').first().click();
     await p.waitForSelector(".wallet");
-    const walRefText = await p.locator(".wallet .sum > div").nth(2).innerText();
+    const walRefText = await p.locator(".wallet .sum > div").nth(1).innerText();
     assert.match(walRefText, /—/);
     assert.match(walRefText, /無參考價/);
 
@@ -184,11 +184,28 @@ try {
     assert.equal(await p.locator("#qty").inputValue(), "33");
     assert.equal(await p.locator("#ioc").isChecked(), true);
     assert.notEqual(await p.locator("#price").inputValue(), "0.42");
+    const look = () => p.evaluate(() => {
+      const css = (q, k) => getComputedStyle(document.querySelector(q))[k];
+      return {
+        edge: css(".ticket", "borderTopColor"), wash: css(".ticket", "backgroundColor"),
+        seg: css('.seg.big [aria-pressed="true"]', "backgroundImage"),
+        tab: css('.mode-tabs [aria-pressed="true"]', "backgroundColor"),
+        panel: css(".mode-panel", "backgroundColor"),
+        cta: document.querySelector('[data-a="review"]').textContent,
+      };
+    });
+    const buyLook = await look();
     await p.locator('[data-a="sell"]').click();
+    // Direction recolors the whole ticket; the order-type tab stays neutral and joined to its fields.
+    const sellLook = await look();
+    for (const k of ["edge", "wash", "seg", "cta"]) assert.notEqual(buyLook[k], sellLook[k], `${k} must change with direction`);
+    assert.equal(buyLook.tab, sellLook.tab);
+    assert.equal(sellLook.tab, sellLook.panel);
+    assert.match(sellLook.cta, /賣出 NO|sell NO/);
     // P1-09: freeQ === 0 disables sell #qty input
     assert.equal(await p.locator("#qty").isDisabled(), true);
 
-    // P1-10: Path A temporary submit-time peak fee freeze on limit buy (10 @ 0.60 => 6.10 U freeze, 6.00 U resting)
+    // P1-10 / R1222.9: a limit buy is charged up front incl. peak fee (10 @ 0.60 => 6.10 U), unused part refunded
     await p.locator('[data-a="buy"]').click();
     await p.locator('[data-a="side:0"]').click();
     await p.locator("#ioc").uncheck();
@@ -196,11 +213,14 @@ try {
     await p.locator("#qty").fill("10");
     await p.locator('[data-a="review"]').click();
     const dlgTxt = await p.locator("dialog").innerText();
+    assert.match(dlgTxt, /先扣款|Charged on submit/);
+    assert.doesNotMatch(dlgTxt, /本次支出[^\n]*\n?\s*0\.00/);
+    assert.doesNotMatch(dlgTxt, /凍結|保留款|freeze|reserved/i);
     assert.match(dlgTxt, /6\.10\s*U/);
     assert.match(dlgTxt, /0\.10/);
     await p.keyboard.press("Escape");
 
-    // P1-10: Path A balance check in pm5-book.js (6.05 U fails for 10@0.60; 6.10 U succeeds & rests principal 6.00 U)
+    // P1-10: balance check in pm5-book.js (6.05 U fails for 10@0.60; 6.10 U succeeds & rests principal 6.00 U)
     const peakCheck = await p.evaluate(async () => {
       const { initial, order, available, U } = await import("/client/polymarket/pm5-book.js");
       const s1 = initial("A");
@@ -214,7 +234,7 @@ try {
       const r2 = order(s2, 2, 0, 0, false, 60, 10, false);
       return { rejected, left: r2.left, availAfter: available(s2, 0), qty0: s2.ms[2].orders[0]?.qty0 };
     });
-    assert.equal(peakCheck.rejected, true, "6.05 U must reject 10@0.60 limit buy (needs 6.10 U peak freeze)");
+    assert.equal(peakCheck.rejected, true, "6.05 U must reject 10@0.60 limit buy (needs a 6.10 U charge)");
     assert.equal(peakCheck.left, 10);
     assert.equal(peakCheck.availAfter, 100000, "Resting order must hold principal 6.00 U only, releasing 0.10 U");
     assert.equal(peakCheck.qty0, 10, "Order must track original qty0");

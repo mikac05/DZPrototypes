@@ -5,7 +5,7 @@ export const U = 1000000,
   exactFee = (p, q, t = TERMS) =>
     +(t.model === "fixed" ? t.r * 10000 * p * q : t.k * 100 * p * (100 - p) * q).toFixed(6),
   fee = (p, q, t) => Math.round(exactFee(p, q, t)),
-  // The curve peaks at 0.50, a fixed rate peaks at the limit. Freezes round up.
+  // The curve peaks at 0.50, a fixed rate peaks at the limit. Order charges round up.
   peakBuyFee = (p, q, t = TERMS) => Math.ceil(exactFee(t.model === "fixed" ? p : Math.min(p, 50), q, t)),
   peakBuyFreeze = (p, q, t) => p * 10000 * q + peakBuyFee(p, q, t);
 export const catalog = [

@@ -375,7 +375,7 @@ function commit(mutator, toastMsg, logInfo = null) {
       meta.payoutStates=m.paid?.states || meta.payoutStates;
     }
     if (!audit(clone)) { // commit all mutations together
-      throw new Error("帳本不變式檢查未通過（總額或可用餘額異常），已中止寫入。");
+      throw new Error("帳本不變式檢查未通過（總額或錢包餘額異常），已中止寫入。");
     }
     const finalMsg = typeof extraMsg === "string" && extraMsg ? extraMsg : toastMsg;
     if (logInfo) {
@@ -496,7 +496,7 @@ function buildLedgerRows(){
   const rows=s.ledger.map(e=>({time:e.time,u:e.u,marketId:e.market,marketTitle:C[e.market].title,
     type:e.type,amount:e.delta,kind:"cash",ref:e.ref}));
   for(const m of s.ms)for(const o of m.orders)if(!o.sell)rows.push({time:o.time,u:o.u,marketId:m.id,
-    marketTitle:C[m.id].title,type:"買單保留",kind:"reserve",amount:o.p*10000*o.q,ref:site+"-O"+o.n});
+    marketTitle:C[m.id].title,type:"委託扣款（掛單中）",kind:"order",amount:o.p*10000*o.q,ref:site+"-O"+o.n});
   return rows.sort((a,b)=>b.time-a.time);
 }
 
@@ -1369,7 +1369,7 @@ function renderSettingsPage() {
             </div>
           </div>
           <div class="field-hint">
-            每日累計 = 當日成交買入本金 + 未成交買單預占本金；撤餘釋放，賣出不回補。站點零時重占額度，舊單優先，超額整單撤銷。
+            每日累計 = 當日成交買入本金 + 未成交買單本金；撤餘加回額度，賣出不回補。站點零時重占額度，舊單優先，超額整單撤銷。
           </div>
           <div>
             <button class="btn primary" data-a="save-limits">儲存站點限額並執行 D3 重驗</button>
@@ -1870,7 +1870,7 @@ function renderBetsPage() {
           : `<div class="table-wrap">
               <table class="el-table">
                 <thead>
-                  <tr><th>委託號</th><th>會員</th><th>場次</th><th>掛單方向</th><th>限價 × 剩餘份數</th><th>預占保留款／鎖定份額</th><th>操作</th></tr>
+                  <tr><th>委託號</th><th>會員</th><th>場次</th><th>掛單方向</th><th>限價 × 剩餘份數</th><th>掛單已扣款／鎖定份額</th><th>操作</th></tr>
                 </thead>
                 <tbody>
                   ${
@@ -1886,7 +1886,7 @@ function renderBetsPage() {
                                 <td class="wrap">${esc(o.marketTitle)}</td>
                                 <td><span class="tag ${o.d === 0 ? "good" : "danger"}">${o.sell ? "掛賣" : "掛買"} ${sideLabel(o.d)}</span></td>
                                 <td>${px(o.p)} U × ${o.q}</td>
-                                <td>${o.sell ? `鎖定 ${o.q} 份` : `保留 ${cashFixed(o.p * 10000 * o.q)} U`}</td>
+                                <td>${o.sell ? `鎖定 ${o.q} 份` : `已扣款 ${cashFixed(o.p * 10000 * o.q)} U`}</td>
                                 <td><button class="btn sm ghost" data-a="trace-order:${o.marketId}:${o.n}:${o.u}">追查</button></td>
                               </tr>
                             `;
@@ -1902,7 +1902,7 @@ function renderBetsPage() {
 }
 
 // ---- PAGE 8: 財務報表 (Finance & Reconciliation) ----
-const financeTabs={markets:"履約收支",pnl:"會員交易損益",fees:"租戶手續費",ledger:"帳變與保留",crosscheck:"全站核對"};
+const financeTabs={markets:"履約收支",pnl:"會員交易損益",fees:"租戶手續費",ledger:"帳變與委託扣款",crosscheck:"全站核對"};
 function financeTable(){
   const money=v=>v==null?"—":Number.isFinite(v)?cashFixed(v).replaceAll(",",""):"待核對";
   const markets=s.ms.filter(m=>m.on||m.fills.length||m.paid);
@@ -1923,11 +1923,11 @@ function financeTable(){
     rows:markets.map(m=>{const x=marketAccounting(m);return [title(m),money(x.buyFees),money(x.sellFees),money(x.refunds),"—",money(x.netFees)]}),
     note:"只收吃單方的費用。買入加收，賣出扣除。退費扣回原收費，沖正未接入。"};
   if(ui.finTab==="ledger")return {
-    headers:["站點時間","會員","場次","類型","實際收支","目前保留","關聯單號"],
+    headers:["站點時間","會員","場次","類型","收支","掛單已扣款","關聯單號"],
     rows:buildLedgerRows().filter(r=>ui.finMember==="all"||r.u===Number(ui.finMember)).map(r=>[
-      fmt(r.time),MEMBERS[r.u].masked,r.marketTitle,r.type,r.kind==="cash"?money(r.amount):"—",
-      r.kind==="reserve"?money(r.amount):"—",r.ref]),
-    note:"保留中的款項尚未扣款。已解除的保留不增加實際收入。"};
+      fmt(r.time),MEMBERS[r.u].masked,r.marketTitle,r.type,money(r.kind==="order"?-r.amount:r.amount),
+      r.kind==="order"?money(r.amount):"—",r.ref]),
+    note:"下單時錢包先扣款，未用或撤單的金額退回。買入與掛單列扣款減退款後的淨額。"};
   if(ui.finTab==="crosscheck")return {
     headers:["場次","撮合次數","市場成交份數","會員側筆數","未結清對數","已派付","待派付","差額"],
     rows:markets.map(m=>{const x=marketAccounting(m);return [title(m),m.fills.length,marketVolumeShares(m),
@@ -3009,11 +3009,11 @@ function handleAction(actionStr) {
     openDialog(
       `停止撮合並撤銷掛單 · M${id}`,
       `
-        <div class="callout danger">確認後立即停止撮合、撤銷全部未成交掛單並釋放保留款與鎖定份額。既有成交、持倉與履約款保留，復盤須依設定覆核。</div>
+        <div class="callout danger">確認後立即停止撮合、撤銷全部未成交掛單、退回掛單已扣款並解鎖份額。既有成交、持倉與履約款保留，復盤須依設定覆核。</div>
         <div class="halt-impact">
           <div class="halt-impact-item"><span>受影響掛單</span><strong>${orderCount} 筆</strong></div>
           <div class="halt-impact-item"><span>持倉會員</span><strong>${holderCount} 人</strong></div>
-          <div class="halt-impact-item"><span>將釋放保留款</span><strong>${cashFixed(lockedCash)} U</strong></div>
+          <div class="halt-impact-item"><span>將退回錢包</span><strong>${cashFixed(lockedCash)} U</strong></div>
           <div class="halt-impact-item"><span>解鎖份額</span><strong>${lockedShares} 份</strong></div>
         </div>
         <div class="field">
@@ -3059,7 +3059,7 @@ function handleAction(actionStr) {
         park(z.ops.markets[id]);
         z.ops.markets[id].pauseSeverity = severity;
         z.ops.markets[id].pauseReason = reason;
-        return `${C[id].title}：已停止撮合並撤銷 ${canceled} 筆掛單，釋放 ${cashFixed(releasedCash)} U ／ 解鎖 ${unlockedShares} 份。`;
+        return `${C[id].title}：已停止撮合並撤銷 ${canceled} 筆掛單，退回 ${cashFixed(releasedCash)} U ／ 解鎖 ${unlockedShares} 份。`;
       },
       "",
       (z) => ({
@@ -3073,7 +3073,7 @@ function handleAction(actionStr) {
           orders: 0,
           severity,
           reason,
-          releasedCashU: cash(releasedCash),
+          refundedCashU: cash(releasedCash),
           unlockedShares,
         },
         detail: `停止撮合並撤銷掛單（${severity === "major" ? "重大異常" : "技術異常"}）：${reason}`,

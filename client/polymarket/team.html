@@ -99,7 +99,7 @@
 <tr>
 <td>1</td>
 <td>甲掛買 YES 10 份，每份 0.60</td>
-<td>先凍結 6.00 + 最高手續費 0.10；沒有立即成交，釋放 0.10，掛單期間凍結 6.00</td>
+<td>錢包先扣 6.10（本金 6.00 + 最高手續費 0.10）；沒有立即成交，退回 0.10，掛單期間共扣 6.00</td>
 </tr>
 <tr>
 <td>2</td>
@@ -181,12 +181,12 @@
 <tr>
 <td>1</td>
 <td>丙先掛買 NO，每份 0.40</td>
-<td>先保留 40 U，還沒扣款</td>
+<td>丙的錢包先扣 40.96（本金 40 + 最高手續費 0.96）；沒有立即成交，退回 0.96，掛單期間共扣 40</td>
 </tr>
 <tr>
 <td>2</td>
 <td>乙快速買 YES 100 份，成交價 0.60</td>
-<td>乙付 60 + 手續費 0.96 = 60.96。丙付 40。履約款 100</td>
+<td>乙付 60 + 手續費 0.96 = 60.96。丙用掛單時已扣的 40，不再扣款。履約款 100</td>
 </tr>
 <tr>
 <td>3</td>
@@ -476,15 +476,15 @@
 </tbody>
 </table></div>
 <ul>
-<li><strong>送單前揭露</strong>：必列方向、限價／保護價、預計成交與餘量、保留款、本金、手續費、總支出／淨收；買入必列猜對、猜錯與作廢（含退費）三種情境損益，並提示試算非成交保證。</li>
-<li><strong>截止裁決</strong>：以成交成立時間裁決。到達交易截止立即撤銷所有未成交掛單並釋放資金／份額；截止前已受理但未撮合者不得成交，截止前已成立的成交不因錢包入帳延遲而失效。</li>
+<li><strong>送單前揭露</strong>：必列方向、限價／保護價、預計成交與餘量、送出時先扣的金額、本金、手續費、總支出／淨收；買入必列猜對、猜錯與作廢（含退費）三種情境損益，並提示試算非成交保證。</li>
+<li><strong>截止裁決</strong>：以成交成立時間裁決。到達交易截止立即撤銷所有未成交掛單，退回未用款項並解鎖份額；截止前已受理但未撮合者不得成交，截止前已成立的成交不因錢包入帳延遲而失效。</li>
 </ul>
-<h2>5. 資金、保留款、持倉合併與估值</h2>
+<h2>5. 資金、委託扣款與退款、持倉合併與估值</h2>
 <ul>
 <li><strong>錢包與資金來源</strong>：沿用主錢包並獨立記帳，<strong>僅使用可用現金</strong>，不使用彩金或信用額度。賣出、合併、派付須逐筆確認入帳後才計入可用餘額。</li>
 <li><strong>買單保留與賣單鎖定</strong>：</li>
-<li>買單下單時先保留最高可能本金與最高可能手續費；成交後按餘單重算並即時釋放多餘保留款（餘單成為掛單後僅保留本金）。曲線費率在 p = 0.50 最高，限價高於 0.50 時以 0.50 計算最高手續費；固定費率以限價計。凍結額按最小帳務單位向上取整，實際扣款不得超過凍結額。</li>
-<li>保留款以主錢包凍結金額承載（2026-12-21 定案）：會員總餘額不變、可用餘額減少；凍結確認後委託才進撮合簿。錢包系統須實作凍結、部分扣款、釋放與查單，細節見後端規格。</li>
+<li><strong>沒有凍結，先扣款再退</strong>：買單送出時，主錢包先扣最高可能本金與最高可能手續費；成交後按餘單重算，多扣的即時退回錢包（餘單成為掛單後只留本金）。曲線費率在 p = 0.50 最高，限價高於 0.50 時以 0.50 計算最高手續費；固定費率以限價計。扣款額按最小帳務單位向上取整，成交使用的金額不得超過已扣款。</li>
+<li>扣款後錢包餘額立即減少；扣款確認後委託才進撮合簿。成交使用已扣款項，不再呼叫錢包扣第二次。撤單、到期、截止、停盤或停權時，未成交的款項只退回一次（R1222.9，2026-12-22）。錢包系統須提供扣款、退款與查單，細節見後端規格。</li>
 <li>賣單可分筆掛售，僅鎖定掛售份數；鎖定中的份額不可再賣或合併。</li>
 <li><strong>完整對合併（Merge）</strong>：同時持有同題 YES 與 NO 各未鎖定份額時，可自選整對數 q（或全部，上限為兩側未鎖定量的較小值）換回 q × F，<strong>不收手續費</strong>，履約款同步減少 q × F。<strong>停盤期間及交易截止後禁止合併</strong>。只轉讓期間可以合併；整場持倉全部合併完時，市場自動下架。</li>
 <li><strong>成本與已實現損益</strong>：</li>
@@ -515,17 +515,17 @@
 <h2>7. 資格、防自成交與交易風控</h2>
 <ul>
 <li><strong>資格與斷線</strong>：</li>
-<li>符合站點與地區資格者直接開通；資格來源故障或無法確認資格時，拒絕新單並自動撤銷未成交掛單與解鎖（恢復後不自動重掛）。</li>
+<li>符合站點與地區資格者直接開通；資格來源故障或無法確認資格時，拒絕新單並自動撤銷未成交掛單，退款並解鎖份額（恢復後不自動重掛）。</li>
 <li><strong>單一會員斷線不撤原掛單</strong>；送單逾時須以原請求編號自動查原單，確認未建立前不可重送。</li>
-<li>僅預測市場交易權被停用時：禁新買賣與合併、撤餘解鎖，原持倉保留至正式結算，查詢權保留。</li>
+<li>僅預測市場交易權被停用時：禁新買賣與合併、撤餘退款並解鎖份額，原持倉保留至正式結算，查詢權保留。</li>
 <li><strong>防自成交（Self-Trade Prevention）</strong>：</li>
 <li>涵蓋轉售與互補開倉，禁止<strong>本人、已確認同一控制人、已確認同一實際受益人</strong>帳戶互撮。</li>
 <li>撮合時<strong>跳過</strong>禁止互撮的掛單並保留原掛單，繼續依價時序比對合格對手；報價與試算同步排除，且不洩漏對手身分。</li>
 <li>僅相同 IP 或裝置只作風險觀察線索，不單因子封鎖。</li>
 <li><strong>限額、每日額度與盤中降限（D3）</strong>：</li>
 <li>控管維度：單筆金額與份數、每人每場持倉上限（單邊持有份數加未成交買單份數，2026-12-22 定案）、每人未成交買單總額、掛單數、跨市場每日累計買入金額（採站點預設，可按市場調低）。</li>
-<li><strong>每日買入額度</strong> = 當日已成交買入本金 + 未成交買單預占本金（<strong>不含手續費</strong>）。撤單釋放預占，<strong>賣出、合併、派付與退費均不回補</strong>。按站點時區每日零時換日重算（非固定 24 小時），跨日舊單優先占額，超額整單撤銷。</li>
-<li><strong>盤中調低限額（D3）</strong>：新限額立即生效，先扣已使用額，按原掛單順序保留合格者，<strong>超額整單撤餘解鎖，不強平既有持倉</strong>。</li>
+<li><strong>每日買入額度</strong> = 當日已成交買入本金 + 未成交買單預占本金（<strong>不含手續費</strong>）。撤單加回額度，<strong>賣出、合併、派付與退費均不回補</strong>。按站點時區每日零時換日重算（非固定 24 小時），跨日舊單優先占額，超額整單撤銷。</li>
+<li><strong>盤中調低限額（D3）</strong>：新限額立即生效，先扣已使用額，按原掛單順序保留合格者，<strong>超額整單撤餘退款並解鎖份額，不強平既有持倉</strong>。</li>
 <li><strong>異常處置與復盤</strong>：</li>
 <li>帳戶風險分級：低風險記錄觀察、中風險告警、高風險暫停交易並撤餘覆核（不自動更改既有成交或凍結會員資金）。</li>
 <li>按帳戶與市場分級限制試算及掛撤單頻率（保留正常撤單通道）；高風險賽中掛單採較短效期，長度依站點設定，開賽前掛的單從開賽起算（<code>Recommendation</code>），送單前顯示到期時間。</li>
@@ -535,10 +535,10 @@
 <h2>8. 關閉展示（只轉讓 D1）與停盤規則</h2>
 <ul>
 <li><strong>關閉「一般展示」</strong>：</li>
-<li><strong>無持倉</strong>：撤銷所有掛單並解鎖，直接下架，不再公開、不收新單。</li>
-<li><strong>有持倉（D1 只轉讓）</strong>：彈窗確認受影響掛單與持倉數 → 撤銷全部既有未成交買賣單並解鎖 → 移出首頁、搜尋、分類與推薦。持有人可從「我的持倉」重新掛賣；本站合格買家僅能從「只轉讓」篩選即時承接現有賣單，<strong>未吃到的買單餘量立刻撤銷（強制 IOC），禁止互補開倉（不新增完整對與履約款）</strong>，無賣單時停用買入，不保證成交。</li>
+<li><strong>無持倉</strong>：撤銷所有掛單，退款並解鎖份額，直接下架，不再公開、不收新單。</li>
+<li><strong>有持倉（D1 只轉讓）</strong>：彈窗確認受影響掛單與持倉數 → 撤銷全部既有未成交買賣單，退款並解鎖份額 → 移出首頁、搜尋、分類與推薦。持有人可從「我的持倉」重新掛賣；本站合格買家僅能從「只轉讓」篩選即時承接現有賣單，<strong>未吃到的買單餘量立刻撤銷（強制 IOC），禁止互補開倉（不新增完整對與履約款）</strong>，無賣單時停用買入，不保證成交。</li>
 <li><strong>停盤與展示分開管理</strong>：</li>
-<li>異常停盤（租戶按鈕「停止撮合並撤銷掛單」）立即停止一切成交（含轉售）、撤銷所有掛單並<strong>禁止合併</strong>，保留持倉與履約款。確認前列出原因、受影響掛單、持倉人數與將釋放金額。<strong>不提供保留掛單的凍結</strong>，租戶也不能指定個別委託、會員、方向或價格阻擋成交（2026-12-21）。</li>
+<li>異常停盤（租戶按鈕「停止撮合並撤銷掛單」）立即停止一切成交（含轉售）、撤銷所有掛單並<strong>禁止合併</strong>，保留持倉與履約款。確認前列出原因、受影響掛單、持倉人數與將退回金額。<strong>不提供「停止撮合但保留掛單」</strong>，租戶也不能指定個別委託、會員、方向或價格阻擋成交（2026-12-21）。</li>
 <li><strong>重新開啟展示不會解除停盤；解除停盤也不會恢復展示</strong>（原為只轉讓者復盤後仍維持隱藏只轉讓）。</li>
 <li>停盤中到達交易截止即轉入待結果，之後不再復盤；停盤與關閉展示都不影響持有人的結算權利。</li>
 </ul>
@@ -549,7 +549,7 @@
 <h3>9.1 一般結算與派付（07）</h3>
 <ul>
 <li>截止撤餘並核對成交後鎖定持倉快照，按<strong>現持倉</strong>派付（勝方每份 F、敗方 0，已賣出份額不再領）。</li>
-<li><strong>提前收到正式結果</strong>：立即停盤撤餘解鎖，保留持倉與履約款，待原定官方開獎時刻再核對結算。</li>
+<li><strong>提前收到正式結果</strong>：立即停盤撤餘退款並解鎖份額，保留持倉與履約款，待原定官方開獎時刻再核對結算。</li>
 <li>正常到期且來源、場次、版本、選項 ID（<strong>嚴禁依陣列順序判勝負</strong>）、結果唯一性與履約款均核對通過 → 自動結算派付。</li>
 <li><strong>四種結算進度（帳本入帳前分開判定）</strong>：</li>
 </ul>
@@ -612,7 +612,7 @@
 <li>未結算時：YES 總份數 × F = NO 總份數 × F = 履約款。</li>
 <li>每筆轉售：買方實付 = 賣方淨收 + 手續費。</li>
 <li>每對開倉：YES 買方實付 + NO 買方實付 = F + 手續費。</li>
-<li>全站守恆（只計預測市場帳變，先剔除存提款與其他產品）：所有會員錢包（含凍結金額）+ 淨手續費（已扣退費）+ 所有履約款 + 更正預備款 = 期初總額（除總量外，逐戶、逐選項 ID 與入帳狀態皆須一致）。</li>
+<li>全站守恆（只計預測市場帳變，先剔除存提款與其他產品）：所有會員錢包 + 掛單已扣未成交款 + 淨手續費（已扣退費）+ 所有履約款 + 更正預備款 = 期初總額（除總量外，逐戶、逐選項 ID 與入帳狀態皆須一致）。</li>
 </ul>
 <h3>10.2 紀錄分層與平台投注紀錄（D4）</h3>
 <ul>
@@ -789,8 +789,8 @@
 <td>每張委託累計精確費用，每次只收「累計四捨五入後 − 已收」，避免分批多收。</td>
 </tr>
 <tr>
-<td>買單保留款</td>
-<td>用主錢包的「凍結金額」承載：總餘額不變、可用餘額減少。下單先凍結最多可能花的本金和手續費（曲線費率在 0.50 最高；限價高於 0.50 以 0.50 計，低於 0.50 以限價計），凍結確認後才進撮合；成交從凍結款扣款，掛著的只留本金，其餘立刻釋放。</td>
+<td>買單扣款與退款</td>
+<td>沒有凍結：下單時錢包先扣款，錢包餘額立即減少。扣的是最多可能花的本金和手續費（曲線費率在 0.50 最高；限價高於 0.50 以 0.50 計，低於 0.50 以限價計），扣款確認後才進撮合。成交直接用已扣的錢，不再扣第二次；掛著的只留本金，多扣的立刻退回錢包。撤單、到期、截止或停盤時，沒成交的本金全數退回。</td>
 </tr>
 <tr>
 <td>賣單</td>
@@ -814,7 +814,7 @@
 </tr>
 <tr>
 <td>每日買入額度</td>
-<td>當天已成交的買入本金 + 還沒成交的買單本金，不含手續費。撤單會釋放；賣出、合併、派付和退費都不會加回。按站點時區零點換日。</td>
+<td>當天已成交的買入本金 + 還沒成交的買單本金，不含手續費。撤單後額度會加回；賣出、合併、派付和退費都不會加回。按站點時區零點換日。</td>
 </tr>
 </tbody>
 </table></div>
@@ -823,7 +823,7 @@
 <li>還沒結算時：YES 總份數 × 1 U = NO 總份數 × 1 U = 履約款。</li>
 <li>每筆轉售：買方付的錢 = 賣方淨收 + 手續費。</li>
 <li>每對新份額：雙方付的錢 = 新增履約款 + 手續費。</li>
-<li>所有會員錢包（含凍結）+ 淨手續費 + 所有履約款 + 更正預備款 = 期初總額。只算預測市場的帳，存提款和其他產品先剔除。</li>
+<li>所有會員錢包 + 掛單已扣、尚未成交的款項 + 淨手續費 + 所有履約款 + 更正預備款 = 期初總額。只算預測市場的帳，存提款和其他產品先剔除。</li>
 <li>不只看總數，每個人、每一邊的持有量和入帳都要對得上。</li>
 </ul>
 <h2>結算與派付</h2>
@@ -967,7 +967,7 @@
 <tr>
 <td>財務管理 → 帳變紀錄</td>
 <td>每筆錢的進出</td>
-<td>保留款和實際扣款分開</td>
+<td>委託扣款、退款、賣出、派付分開列，可用委託號追查</td>
 </tr>
 <tr>
 <td>報表統計 → 遊戲統計、營運統計</td>
@@ -1121,7 +1121,7 @@
 <tbody>
 <tr>
 <td>一般展示：關閉</td>
-<td>跳出確認視窗，列出會撤銷幾筆掛單、解鎖多少錢。沒人持有就下架；有人持有就改成只轉讓。已停盤的仍保持停盤。</td>
+<td>跳出確認視窗，列出會撤銷幾筆掛單、會退回多少錢、解鎖多少份額。沒人持有就下架；有人持有就改成只轉讓。已停盤的仍保持停盤。</td>
 </tr>
 <tr>
 <td>一般展示：開啟</td>
@@ -1129,7 +1129,7 @@
 </tr>
 <tr>
 <td>停止撮合並撤銷掛單</td>
-<td>必填原因、選異常等級，確認前列出受影響掛單、持倉人數和會釋放的錢與份額。立刻停止成交、撤銷所有掛單，持倉和履約款保留。沒有「凍結但保留掛單」的選項，也不能只擋某張單或某個會員。</td>
+<td>必填原因、選異常等級，確認前列出受影響掛單、持倉人數和會退回的錢與解鎖的份額。立刻停止成交、撤銷所有掛單，持倉和履約款保留。沒有「停止撮合但保留掛單」的選項，也不能只擋某張單或某個會員。</td>
 </tr>
 <tr>
 <td>覆核復盤</td>
@@ -1355,7 +1355,7 @@
 </tbody>
 </table></div>
 <p>預設值：從卡片點進來是「買入」、點的那一邊，有報價用快速交易；金額預選不超過 50 且付得起的最大快捷金額，都付不起就留空。限價第一次切換帶入最佳價，沒報價就留空。賣出預設 1 份。</p>
-<p>交易區只列保護價、預計成交和本次支出，其他明細與三種情況收在「明細與情境」。按「預覽並確認」後的確認視窗一定完整列出：方向、價格、預計成交份數、剩餘份數、保留款、本金、手續費、總支出或淨收。買入要列出猜對、猜錯、作廢三種情況的損益。並提醒「試算不保證成交」。</p>
+<p>交易區只列保護價、預計成交和本次支出，其他明細與三種情況收在「明細與情境」。買入時整個交易區是金色，賣出時是藍色；快速交易與限價委託是連著輸入區的頁籤。主按鈕寫明動作，例如「預覽買入 YES」，按下後的確認視窗一定完整列出：方向、價格、預計成交份數、剩餘份數、送出時先扣的金額、本金、手續費、總支出或淨收。買入要列出猜對、猜錯、作廢三種情況的損益。並提醒「試算不保證成交」。</p>
 <p>送出後留在原題目頁，清楚標示：全部成交、部分成交（剩下的掛著或已取消）、零成交，或被拒絕。</p>
 <h2>我的交易</h2>
 <div class="scroll"><table>
@@ -1372,7 +1372,7 @@
 </tr>
 <tr>
 <td>委託</td>
-<td>進行中與歷史的委託。可單筆或批次撤銷，先確認要撤哪些、會釋放多少錢</td>
+<td>進行中與歷史的委託。可單筆或批次撤銷，先確認要撤哪些、會退回多少錢</td>
 </tr>
 <tr>
 <td>成交</td>
@@ -1384,7 +1384,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>頂部摘要分開顯示：可用餘額、保留款、持倉估值、已實現損益、未實現損益。沒有參考價時顯示「暫無」，不會當成 0。</p>
+<p>頂部摘要分開顯示：錢包餘額、掛單已扣款、持倉估值、已實現損益、未實現損益。沒有參考價時顯示「暫無」，不會當成 0。</p>
 <h2>結算進度</h2>
 <p>會員看到的進度分成：等待官方結果、重新查詢結果、派付失敗、入帳待查、已完成。還沒入帳的錢不算進可用餘額和損益。已入帳的不會變成「被收回」。個人結算完成時通知一次，猜錯的人也會收到。</p>
 <h2>帳戶 → 投注紀錄</h2>
@@ -1481,7 +1481,7 @@
 <tr>
 <td>我的資料（GET /me/positions、/me/orders、/me/fills、/me/settlements）</td>
 <td>持倉、委託、成交、結算</td>
-<td>保留款和可用餘額分開回傳</td>
+<td>錢包餘額和掛單已扣款分開回傳</td>
 </tr>
 <tr>
 <td>我的投注紀錄（GET /me/bet-records）</td>
@@ -1593,7 +1593,7 @@ const U = 1000000,
   exactFee = (p, q, t = TERMS) =>
     +(t.model === "fixed" ? t.r * 10000 * p * q : t.k * 100 * p * (100 - p) * q).toFixed(6),
   fee = (p, q, t) => Math.round(exactFee(p, q, t)),
-  // The curve peaks at 0.50, a fixed rate peaks at the limit. Freezes round up.
+  // The curve peaks at 0.50, a fixed rate peaks at the limit. Order charges round up.
   peakBuyFee = (p, q, t = TERMS) => Math.ceil(exactFee(t.model === "fixed" ? p : Math.min(p, 50), q, t)),
   peakBuyFreeze = (p, q, t) => p * 10000 * q + peakBuyFee(p, q, t);
 const catalog = [
@@ -2191,7 +2191,7 @@ function marketAccounting(m) {
     netFees:buyFees+sellFees-refunds,adjusted,difference:opening-merges-payouts-adjusted-m.pot};
 }
 
-// PM-V5 rules outside continuous matching: limits, wallet freeze, retro close, void, correction.
+// PM-V5 rules outside continuous matching: limits, order charge and refund, retro close, void, correction.
 // Pure functions over the pm5-book state (integer micro-U). Shared by the back office and the team-page lab.
 
 const DEFAULT_LIMITS = { maxOrderAmount: 500, maxOrderShares: 1000, maxPosition: 2000, maxOpenBuy: 1000, maxOpenOrders: 20, dailyBuyLimit: 2000 };
@@ -2200,7 +2200,8 @@ const QUOTE_MS = 30000; // prototype value, the real lifetime is a technical set
 const sum = (a, f = (x) => x) => a.reduce((n, x) => n + f(x), 0);
 const members = [0, 1, 2, 3];
 
-// ---- Wallet freeze (R1221.5). Peak spend, one capture per fill, release what is no longer needed ----
+// ---- Order charge (R1222.9). Charge the peak on submit, fills use it, refund what is no longer needed.
+// hold = charged, captures = used by fills, kept = still in the resting order, released = refunded ----
 function freezeJournal(p, q, fills, resting, terms) {
   const hold = peakBuyFreeze(p, q, terms);
   const captures = fills.map((f) => ({ ref: f.ref, amount: f.p * 10000 * f.q + f.f }));
@@ -2411,12 +2412,11 @@ function recover(s, m, u, amount, spendable) {
   return amount;
 }
 
-
 // Expected values were worked out separately from this code (by: key = Codex answer key, qa = qa.md, hand = manual).
 // Amounts in U, prices in cents.
 const CASES = [
   {"id":"00","group":"導覽","title":"一分鐘看完：掛單、開倉、轉售、派付","rule":"4.2、5、6、9.1","setup":[["buy",0,"YES",60,10],["buy",1,"NO",39,10],["cancelAll",1],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["close"],["settle","YES"]],"checks":{"cash":[1002.8,995.904,1001.1664],"pot":0,"fees":0.1296,"reserve":500,"fills":2,"resting":0},"by":"key"},
-  {"id":"01","group":"撮合","title":"空簿掛單，先凍結再等對手","rule":"4.3、5","setup":[["buy",0,"YES",60,10]],"checks":{"cash":[1000,1000,1000],"avail":[994,1000,1000],"pos":[[0,0],[0,0],[0,0]],"pot":0,"fees":0,"fills":0,"resting":1,"freezeFirst":6.1},"by":"key"},
+  {"id":"01","group":"撮合","title":"空簿掛單，錢包先扣款再等對手","rule":"4.3、5","setup":[["buy",0,"YES",60,10]],"checks":{"cash":[1000,1000,1000],"avail":[994,1000,1000],"pos":[[0,0],[0,0],[0,0]],"pot":0,"fees":0,"fills":0,"resting":1,"freezeFirst":6.1},"by":"key"},
   {"id":"02","group":"撮合","title":"兩邊買價加起來不到 1 U，不成交","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",39,10]],"checks":{"cash":[1000,1000,1000],"avail":[994,996.1,1000],"pot":0,"fees":0,"fills":0,"resting":2},"by":"key"},
   {"id":"03","group":"撮合","title":"買 YES 0.60 遇上買 NO 0.40，剛好開倉","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",40,10]],"checks":{"cash":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0},"by":"key"},
   {"id":"04","group":"撮合","title":"後到的人出價更好，差額歸後到者","rule":"4.2","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10]],"checks":{"cash":[994,995.904,1000],"avail":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0,"freezeFirst":6.1},"by":"key"},
@@ -2424,7 +2424,7 @@ const CASES = [
   {"id":"06","group":"撮合","title":"只吃現價、沒有對手，不留餘單","rule":"4.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",39,10,true]],"checks":{"cash":[1000,1000,1000],"avail":[994,1000,1000],"pot":0,"fees":0,"fills":0,"resting":1},"by":"key"},
   {"id":"07","group":"撮合","title":"部分成交，餘單留在簿上","rule":"4.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,15]],"checks":{"cash":[994,995.904,1000],"avail":[994,993.654,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":1},"by":"key"},
   {"id":"08","group":"撮合","title":"部分成交，只吃現價時撤掉餘單","rule":"4.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,15,true]],"checks":{"cash":[994,995.904,1000],"avail":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fees":0.096,"fills":1,"resting":0},"by":"key"},
-  {"id":"09","group":"撮合","title":"凍結、扣款與釋放（QA V10）","rule":"5","setup":[["buy",1,"NO",45,4],["buy",0,"YES",60,10]],"checks":{"cash":[997.7604,998.2,1000],"avail":[994.1604,998.2,1000],"pos":[[4,0],[0,4],[0,0]],"pot":4,"fees":0.0396,"fills":1,"resting":1,"freezeFirst":1.8396},"by":"key"},
+  {"id":"09","group":"撮合","title":"先扣款、成交使用、退回（QA V10）","rule":"5","setup":[["buy",1,"NO",45,4],["buy",0,"YES",60,10]],"checks":{"cash":[997.7604,998.2,1000],"avail":[994.1604,998.2,1000],"pos":[[4,0],[0,4],[0,0]],"pot":4,"fees":0.0396,"fills":1,"resting":1,"freezeFirst":1.8396},"by":"key"},
   {"id":"10","group":"撮合","title":"撤單後解凍","rule":"5","setup":[["buy",1,"NO",45,4],["buy",0,"YES",60,10],["cancelAll",0]],"checks":{"cash":[997.7604,998.2,1000],"avail":[997.7604,998.2,1000],"pot":4,"fees":0.0396,"fills":1,"resting":0},"by":"key"},
   {"id":"11","group":"撮合","title":"轉售：買方後到，手續費由買方付","rule":"4.2、6","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4]],"checks":{"cash":[996.8,995.904,997.1664],"pos":[[6,0],[0,10],[4,0]],"pot":10,"fees":0.1296,"fills":2,"resting":0},"by":"key"},
   {"id":"12","group":"撮合","title":"轉售：賣方後到，手續費從賣款扣","rule":"4.2、6","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["buy",2,"YES",75,4],["sell",0,"YES",70,4]],"checks":{"cash":[996.97,995.904,997],"pos":[[6,0],[0,10],[4,0]],"pot":10,"fees":0.126,"fills":2,"resting":0},"by":"key"},
@@ -2484,7 +2484,7 @@ const resultOf = (x) => (x === "VOID" ? -1 : sideOf(x));
 const resultName = (d) => (d === -1 ? "作廢" : d === null || d === undefined ? "未定" : SIDE[d] + " 勝");
 const cut = (n) => (n / U).toFixed(6).replace(/(\.\d\d\d*?)0+$/, "$1");
 const price = (p) => (Number.isInteger(p) ? (p / 100).toFixed(2) : String(+(p / 100).toFixed(6)));
-const REASON = { invalid: "目前狀態、價格或數量不允許這個操作", balance: "可用餘額或可用份數不足", blocked: "還不能結算",
+const REASON = { invalid: "目前狀態、價格或數量不允許這個操作", balance: "錢包餘額或可用份數不足", blocked: "還不能結算",
   conflict: "結果衝突或處於隔離，停止派付", audit: "帳不平，停止派付",
   ORDER_LIMIT: "超過單筆上限", OPEN_BUY_LIMIT: "超過未成交買單上限", OPEN_ORDER_LIMIT: "超過掛單筆數上限",
   DAILY_LIMIT: "超過每日買入額度", HOLDING_LIMIT: "超過單邊持倉上限",
@@ -2506,7 +2506,7 @@ const ACT = {
   buy(L, u, side, p, q, ioc) {
     const hit = limitCheck(L.s, market(L), u, sideOf(side), p, q, L.limits, !!ioc || market(L).transferOnly);
     if (hit) throw Error(hit.code);
-    if (ioc || market(L).transferOnly) need(peakBuyFreeze(p, q, market(L).terms) <= available(L.s, u), "可用餘額不足以凍結限價本金與最高手續費");
+    if (ioc || market(L).transferOnly) need(peakBuyFreeze(p, q, market(L).terms) <= available(L.s, u), "錢包餘額不足以支付限價本金與最高手續費");
     order(L.s, MI, u, sideOf(side), false, p, q, !!ioc);
   },
   sell(L, u, side, p, q, ioc) {
@@ -2581,7 +2581,7 @@ const ACT = {
   inplay(L) { need(L.s.now < market(L).source.eventStart, "已經開賽"); advance(L.s, market(L).source.eventStart); },
   wait(L, seconds) { need(seconds > 0, "請填秒數"); advance(L.s, L.s.now + seconds * 1000); },
   quote(L, u, side, p, q) {
-    order(structuredClone(L.s), MI, u, sideOf(side), false, p, q); // a dry run on a copy, nothing is reserved
+    order(structuredClone(L.s), MI, u, sideOf(side), false, p, q); // a dry run on a copy, nothing is charged
     L.quote = { args: [u, side, p, q], until: L.s.now + QUOTE_MS };
   },
   submit(L) {
@@ -2639,8 +2639,8 @@ function explain(L, op) {
   else {
     const hit = limitCheck(s, m, u, d, p, q, L.limits, !!ioc || m.transferOnly);
     gates.push([!hit, "限額", hit ? REASON[hit.code] : Object.values(L.limits).some(Boolean) ? "在限額內" : "未設定"]);
-    gates.push([peakBuyFreeze(p, q, m.terms) <= available(s, u), "凍結上限",
-      `${price(p)} × ${q} ＋ 最高手續費 ${cut(peakBuyFee(p, q, m.terms))} ＝ ${cut(peakBuyFreeze(p, q, m.terms))} U，可用 ${cut(available(s, u))} U`]);
+    gates.push([peakBuyFreeze(p, q, m.terms) <= available(s, u), "先扣款金額",
+      `${price(p)} × ${q} ＋ 最高手續費 ${cut(peakBuyFee(p, q, m.terms))} ＝ ${cut(peakBuyFreeze(p, q, m.terms))} U，錢包餘額 ${cut(available(s, u))} U`]);
   }
   const ok = depth(m, u, d, sell), rows = ok.map(({ o, p: v }, i) => {
     const reach = sell ? v >= p : v <= p;
@@ -2659,11 +2659,11 @@ function checks(L) {
   const { s, reserve } = L, m = market(L), sum = (a) => a.reduce((x, y) => x + y, 0);
   const cash = sum(s.cash.slice(0, 3)), yes = sum(m.pos.map((x) => x[0])), no = sum(m.pos.map((x) => x[1]));
   const total = cash + s.fees + m.pot + reserve, x = marketAccounting(m);
-  const out = [[total === 3000 * U + RESERVE, "總額不變", `會員 ${cut(cash)} ＋ 手續費 ${cut(s.fees)} ＋ 履約款 ${cut(m.pot)} ＋ 預備款 ${cut(reserve)} ＝ ${cut(total)}`]];
+  const out = [[total === 3000 * U + RESERVE, "總額不變", `會員錢包 ${cut(sum(WHO.map((_, u) => available(s, u))))} ＋ 掛單已扣款 ${cut(cash - sum(WHO.map((_, u) => available(s, u))))} ＋ 手續費 ${cut(s.fees)} ＋ 履約款 ${cut(m.pot)} ＋ 預備款 ${cut(reserve)} ＝ ${cut(total)}`]];
   if (!m.paid) out.push([yes === no && yes * U === m.pot, "YES ＝ NO ＝ 履約款", `${yes} ＝ ${no} ＝ ${cut(m.pot)}`]);
   out.push([x.difference === 0, "履約款來去相符", `開倉 ${cut(x.opening)} − 合併 ${cut(x.merges)} − 派付 ${cut(x.payouts + x.adjusted)} ＝ 剩餘 ${cut(m.pot)}`]);
-  out.push([WHO.every((_, u) => available(s, u) >= 0 && [0, 1].every((d) => free(m, u, d) >= 0)), "凍結不超過持有", "每位會員的可用餘額與可用份數都不為負"]);
-  out.push([audit(s), "逐筆帳變重算", `${s.ledger.length} 筆帳變，從 1000 U 重算後與餘額一致`]);
+  out.push([WHO.every((_, u) => available(s, u) >= 0 && [0, 1].every((d) => free(m, u, d) >= 0)), "扣款不超過餘額", "每位會員的錢包餘額與可用份數都不為負"]);
+  out.push([audit(s), "逐筆帳變重算", `${s.ledger.length} 筆帳變，從 1000 U 重算後與錢包餘額加掛單已扣款一致`]);
   return out;
 }
 
@@ -2689,7 +2689,7 @@ function play(ops) {
   let L = start();
   const frames = [];
   for (const op of ops) {
-    const next = structuredClone(L), sent = op[0] === "submit" && L.quote ? ["buy", ...L.quote.args] : op, plan = explain(L, sent), was = market(L).fills.length, cash = [...L.s.cash], ledger = L.s.ledger.length;
+    const next = structuredClone(L), sent = op[0] === "submit" && L.quote ? ["buy", ...L.quote.args] : op, plan = explain(L, sent), was = market(L).fills.length, ledger = L.s.ledger.length;
     next.cancelled = null;
     let error = "";
     try {
@@ -2707,7 +2707,7 @@ function play(ops) {
     frames.push({ op, sent, plan, error, state, before: L,
       fills: error ? [] : m.fills.slice(0, m.fills.length - was).reverse(),
       moves: error ? [] : state.s.ledger.slice(0, state.s.ledger.length - ledger).reverse(),
-      delta: WHO.map((_, u) => state.s.cash[u] - cash[u]) });
+      delta: WHO.map((_, u) => available(state.s, u) - available(L.s, u)) });
     L = state;
   }
   return frames;
@@ -2760,16 +2760,16 @@ function mount(root) {
         h += `<p>送出 ${f.sent[4]} 份：成交 ${done}，掛著 ${left}，撤掉 ${gone}。${own?.exp ? `餘單在 ${Math.round((own.exp - f.state.s.now) / 1000)} 秒後到期。` : ""}</p>`;
         if (f.sent[0] === "buy") {
           const j = freezeJournal(f.sent[3], f.sent[4], f.fills, left, market(f.state).terms);
-          h += `<h4>4　錢包凍結</h4><p>凍結 ${cut(j.hold)} → 扣款 ${j.captures.map((c) => cut(c.amount)).join(" ＋ ") || "0"} → 留凍 ${cut(j.kept)} → 釋放 ${cut(j.released)} U</p>`;
+          h += `<h4>4　錢包先扣款再退</h4><p>先扣 ${cut(j.hold)} → 成交用掉 ${j.captures.map((c) => cut(c.amount)).join(" ＋ ") || "0"} → 掛單留用 ${cut(j.kept)} → 退回錢包 ${cut(j.released)} U</p>`;
         }
       }
     }
     if (f.state.cancelled && !f.error) h += f.state.cancelled.length
       ? `<p>依掛單先後重驗，撤掉：${f.state.cancelled.map((x) => `${WHO[x.u]} #${x.n}（${cut(x.amount)} U）`).join("、")}。超額的整張撤，既有持倉不動。</p>` : "<p>依掛單先後重驗，沒有掛單超額。</p>";
     if (f.op[0] === "retro" && !f.error) h += `<div class="lab-open"><p>隔離 ${f.state.trace.fills.length} 筆成交、${f.state.trace.merges.length} 筆合併，牽連 ${new Set(f.state.trace.links.map((x) => x.to)).size} 筆後續交易。核對有效可照常結算。認定無效就轉人工逐案處理，該場不派付，系統不自動算差額。</p></div>`;
-    if (f.op[0] === "quote" && !f.error) h += `<p>試算 ${QUOTE_MS / 1000} 秒內有效，不凍結任何款項。過期要重新試算。秒數是 Demo 值。</p>`;
+    if (f.op[0] === "quote" && !f.error) h += `<p>試算 ${QUOTE_MS / 1000} 秒內有效，不會扣款。過期要重新試算。秒數是 Demo 值。</p>`;
     const lapsed = (market(f.state).expired || []).length - (market(f.before).expired || []).length;
-    if (lapsed > 0) h += `<p>到期撤餘：${market(f.state).expired.slice(0, lapsed).map((o) => `${WHO[o.u]} #${o.n} ${o.q} 份`).join("、")}，凍結全部釋放。</p>`;
+    if (lapsed > 0) h += `<p>到期撤餘：${market(f.state).expired.slice(0, lapsed).map((o) => `${WHO[o.u]} #${o.n} ${o.q} 份`).join("、")}，掛單已扣款全部退回錢包。</p>`;
     if (["void", "correct"].includes(f.op[0]) && !f.error) {
       const plan = f.op[0] === "void" ? voidPlan(f.before.s, market(f.before)) : correctionPlan(f.before.s, market(f.before), resultOf(f.op[1]), f.before.reserve);
       h += f.op[0] === "void"
@@ -2779,7 +2779,7 @@ function mount(root) {
     }
     if (f.op[0] === "settle" && !f.error) h += `<p>${f.op[1]} 每份 1 U，另一邊每份 0。只看截止時手上還有的份數，已轉賣或合併的不算。派付不收手續費。</p>` + table(["會員", "應得", "已入帳", "狀態"],
       WHO.map((w, u) => { const p = market(f.state).paid; return [w, cut(p.due[u]), cut(p.amounts[u]), !p.due[u] ? "無應付" : { paid: "已入帳", failed: "派付失敗，可補派", unknown: "入帳待查，先查單" }[p.states[u]]]; }));
-    if (f.moves.length) h += `<h4>帳變</h4>` + table(["會員", "類型", "金額", "關聯單號"], f.moves.map((e) => [WHO[e.u], e.type, signed(e.delta), `<code>${esc(e.ref)}</code>`]));
+    if (f.moves.length) h += `<h4>成交、合併與派付明細</h4><p>買方金額出自下單時已扣的款項，錢包不會再扣一次。</p>` + table(["會員", "類型", "金額", "關聯單號"], f.moves.map((e) => [WHO[e.u], e.type, signed(e.delta), `<code>${esc(e.ref)}</code>`]));
     if (f.fills.length) h += `<details><summary>會員成交明細（1 次撮合 ＝ 2 筆）</summary>${table(["成交號", "會員", "角色", "方向", "單價 × 份數", "手續費"],
       f.fills.flatMap((x) => [x.maker, x.taker].map((u, i) => { const l = memberLeg(x, u); return [`<code>${x.ref}</code>`, WHO[u], i ? "後到（Taker）" : "先掛（Maker）", l.type + " " + SIDE[l.x], `${price(l.p)} × ${l.q}`, cut(l.fee)]; })))}</details>`;
     return h;
@@ -2820,13 +2820,13 @@ function mount(root) {
 
   function wallets(L, f) {
     const m = market(L);
-    return `<h3>資金與持倉</h3>` + table(["會員", "錢包", "本步增減", "凍結", "可用", "YES", "NO", "待追回"], WHO.map((w, u) => {
+    return `<h3>資金與持倉</h3>` + table(["會員", "錢包餘額", "本步增減", "掛單已扣款", "YES", "NO", "待追回"], WHO.map((w, u) => {
       const hold = (d) => { const k = m.pos[u][d] - free(m, u, d); return m.pos[u][d] + (k ? `（掛賣 ${k}）` : ""); }, c = m.adjust?.cases[u];
-      return [w, cut(L.s.cash[u]), f ? signed(f.delta[u]) : "0.00", cut(L.s.cash[u] - available(L.s, u)), cut(available(L.s, u)), hold(0), hold(1), c ? cut(c.amount - c.recovered) : "—"];
+      return [w, cut(available(L.s, u)), f ? signed(f.delta[u]) : "0.00", cut(L.s.cash[u] - available(L.s, u)), hold(0), hold(1), c ? cut(c.amount - c.recovered) : "—"];
     })) + `<p>履約款 <strong>${cut(m.pot)}</strong>　租戶手續費 <strong>${cut(L.s.fees)}</strong>　更正預備款 <strong>${cut(L.reserve)}</strong>${m.paid ? `　目前結果 <strong>${resultName(currentResult(m))}</strong>` : ""}</p>`;
   }
 
-  const NAMES = { cash: "錢包", avail: "可用", pos: "持倉", pot: "履約款", fees: "手續費", reserve: "預備款", openCases: "待追回", fills: "成交次數", resting: "掛單數", rejectedAt: "拒絕步驟", freezeFirst: "首張買單凍結", dailyLeft: "每日剩餘額度", suspect: "隔離成交 / 合併 / 關聯" };
+  const NAMES = { cash: "錢包餘額＋掛單已扣款", avail: "錢包餘額", pos: "持倉", pot: "履約款", fees: "手續費", reserve: "預備款", openCases: "待追回", fills: "成交次數", resting: "掛單數", rejectedAt: "拒絕步驟", freezeFirst: "首張買單先扣款", dailyLeft: "每日剩餘額度", suspect: "隔離成交 / 合併 / 關聯" };
   const show = (v) => Array.isArray(v) ? v.map(show).join(" / ") : typeof v === "number" ? String(+v.toFixed(6)) : v === undefined ? "無" : v;
   function proof(L, frames) {
     const c = scenario(), full = c && ui.at === ui.ops.length;
