@@ -161,6 +161,8 @@ function defaultOps(baseState) {
     timeline: [],
     auditSeq: 0,
     batchSeq: 0,
+    lastSupplierSync: null,
+    lastSupplierSyncSummary: "",
   };
 }
 
@@ -199,6 +201,8 @@ function hydrate(raw) {
     base.ops.timeline = Array.isArray(base.ops.timeline) ? base.ops.timeline : [];
     base.ops.auditSeq = Number.isSafeInteger(base.ops.auditSeq) ? base.ops.auditSeq : base.ops.auditLog.length;
     base.ops.batchSeq = Number.isSafeInteger(base.ops.batchSeq) ? base.ops.batchSeq : 0;
+    base.ops.lastSupplierSync = base.ops.lastSupplierSync ?? null;
+    base.ops.lastSupplierSyncSummary = base.ops.lastSupplierSyncSummary || "";
   }
   return base;
 }
@@ -747,8 +751,11 @@ function renderEventsPage() {
     groups.get(key).push(row);
   }
   return `<div class="page-head events-head">
-    <div><h1>已選事件</h1><span class="text-muted">站點 ${site}　·　${esc(s.zone)}　·　${fmtShort(s.now)}</span></div>
-    <button class="btn primary" data-a="nav:tree">＋ 新增場次</button>
+    <div><h1>已選事件</h1><span class="text-muted">站點 ${site}　·　${esc(s.zone)}　·　${fmtShort(s.now)}${s.ops.lastSupplierSync ? `　·　上次同步 ${fmtShort(s.ops.lastSupplierSync)}` : ""}</span></div>
+    <div class="page-actions">
+      <button class="btn" data-a="sync-api-preview" title="手動核對並同步供應商 API 提供的題庫與場次內容（不觸發派付）">↻ 同步供應商 API</button>
+      <button class="btn primary" data-a="nav:tree">＋ 新增場次</button>
+    </div>
   </div>
   ${skipped.map(sc=>`<div class="callout warn">預約未執行　${sc.results.filter(x=>x.reason).map(x=>esc(C[x.id].title)+" · "+esc(x.reason)).join("、")} <button class="btn sm" data-a="nav:tree">回題庫重選</button> <button class="btn sm" data-a="sched-ack:${sc.id}">知道了</button></div>`).join("")}
   <section class="panel events-panel">
@@ -835,9 +842,12 @@ function renderTreePage() {
     <div class="page-head">
       <div>
         <h1>來源題庫</h1>
-        <p>勾選題目，再選擇展示時間。活動及交易時段依來源資料決定。</p>
+        <p>勾選題目，再選擇展示時間。活動及交易時段依來源資料決定。${s.ops.lastSupplierSync ? `　·　上次同步 ${fmtShort(s.ops.lastSupplierSync)}` : ""}</p>
       </div>
-      <div class="page-actions"><button class="btn" data-a="nav:events">返回已選事件</button></div>
+      <div class="page-actions">
+        <button class="btn" data-a="sync-api-preview" title="手動核對並同步供應商 API 提供的題庫與場次內容（不觸發派付）">↻ 同步供應商 API</button>
+        <button class="btn" data-a="nav:events">返回已選事件</button>
+      </div>
     </div>
 
     <div class="tree-workspace">
@@ -1997,6 +2007,119 @@ function openPublishPreviewDialog() {
   );
 }
 
+function syncOneMarket(z, id, opts = {}) {
+  const m = z.ms[id];
+  const meta = z.ops.markets[id];
+  m.sync = z.now;
+  if (!m.source.fresh) {
+    meta.lastSyncSummary = opts.staleSummary || "來源更新中斷，保留目前保護狀態（未派付）";
+    if (opts.timelineSource) {
+      pushTimeline(z, id, "系統", "手動同步偵測來源更新中斷，維持目前保護狀態", opts.timelineSource);
+    }
+    return { changed: false, stale: true };
+  }
+  if (meta.pendingSyncChange === "rule_change") {
+    meta.pendingSyncChange = null;
+    park(meta);
+    meta.pauseSeverity = "major";
+    meta.pauseReason = opts.pauseReason || "三方題意異動，原場停盤並建 v2 草稿";
+    m.orders = [];
+    meta.draftV2 = {
+      createdAt: z.now,
+      reason: opts.draftReason || "供應商修訂判定條件",
+      oldTitle: C[id].title,
+      newTitle: C[id].title + (opts.draftSuffix || "（新版判定草稿）"),
+    };
+    meta.lastSyncSummary = opts.changedSummary || "偵測題意異動：已停盤撤餘並另建 v2 草稿";
+    if (opts.timelineSource) {
+      pushTimeline(z, id, "系統", opts.changedTimeline || "同步偵測題意異動，自動停盤並建 v2 草稿", opts.timelineSource);
+    }
+    return { changed: true, stale: false };
+  }
+  meta.lastSyncSummary = opts.cleanSummary || "同步完成：題目與截止無異動（未派付）";
+  return { changed: false, stale: false };
+}
+
+function supplierCatalogSummary(state) {
+  const eligibleIds = [];
+  const blockedItems = [];
+  for (let id = 0; id < C.length; id += 1) {
+    const why = block(C[id]);
+    if (why) blockedItems.push({ id, title: C[id].title, reason: why });
+    else eligibleIds.push(id);
+  }
+  const activeIds = state.ms.filter((m) => m.on || m.fills.length).map((m) => m.id);
+  const pendingChanges = activeIds.filter((id) => state.ops.markets[id].pendingSyncChange === "rule_change");
+  const staleIds = activeIds.filter((id) => !state.ms[id].source.fresh);
+  return { total: C.length, eligibleIds, blockedItems, activeIds, pendingChanges, staleIds };
+}
+
+function openSupplierSyncPreview() {
+  const sum = supplierCatalogSummary(s);
+  const alerts = [];
+  if (sum.pendingChanges.length) alerts.push(`待處理題意異動 ${sum.pendingChanges.length} 場`);
+  if (sum.staleIds.length) alerts.push(`來源更新中斷 ${sum.staleIds.length} 場`);
+  openDialog(
+    "手動同步供應商 API",
+    `
+      <div class="kv-list">
+        <div class="kv-row"><span>來源題庫範圍</span><strong>${sum.total} 題（合格 ${sum.eligibleIds.length} ／ 禁選 ${sum.blockedItems.length}）</strong></div>
+        <div class="kv-row"><span>本站已發布／有成交</span><strong>${sum.activeIds.length} 場</strong></div>
+        <div class="kv-row"><span>上次手動同步</span><strong>${s.ops.lastSupplierSync ? `${fmt(s.ops.lastSupplierSync)} · ${esc(s.ops.lastSupplierSyncSummary)}` : "尚未手動同步"}</strong></div>
+        <div class="kv-row"><span>目前來源異常</span><strong>${alerts.length ? esc(alerts.join("、")) : "無"}</strong></div>
+      </div>
+    `,
+    `
+      <button class="btn" data-a="dlg-close">取消</button>
+      <button class="btn primary" data-a="sync-api-confirm">立即同步供應商 API</button>
+    `,
+  );
+}
+
+function openSupplierSyncResult(result) {
+  const changesHtml = result.changes.length
+    ? `<div class="table-wrap" style="margin-top:6px"><table class="el-table">
+        <thead><tr><th>場次</th><th>變更項目</th><th>變更內容</th></tr></thead>
+        <tbody>
+          ${result.changes
+            .map(
+              (ch) => `<tr>
+                <td class="wrap"><strong>M${ch.id} · ${esc(ch.title)}</strong></td>
+                <td class="nowrap"><span class="tag ${ch.kind === "rule_change" ? "danger" : "warn"}">${esc(ch.label)}</span></td>
+                <td class="wrap">${esc(ch.detail)}</td>
+              </tr>`,
+            )
+            .join("")}
+        </tbody>
+      </table></div>`
+    : `<p class="text-muted" style="margin:6px 0 0">本次同步無變更內容，所有核對項目與上次一致。</p>`;
+  const blockedDetails = result.blockedItems.length
+    ? `<details class="source-info" style="margin-top:6px">
+        <summary>題庫禁選項目（${result.blockedItems.length} 題，維持禁選）</summary>
+        <ul style="margin:6px 0 0;padding-left:18px">${result.blockedItems.map((x) => `<li>M${x.id} · ${esc(x.title)} — ${esc(x.reason)}</li>`).join("")}</ul>
+      </details>`
+    : "";
+  openDialog(
+    "供應商 API 同步完成",
+    `
+      <div class="kv-list">
+        <div class="kv-row"><span>同步時間</span><strong>${fmt(result.at)}</strong></div>
+        <div class="kv-row"><span>來源題庫核對</span><strong>${result.total} 題（合格 ${result.eligibleCount} ／ 禁選 ${result.blockedItems.length}）</strong></div>
+        <div class="kv-row"><span>本站場次核對</span><strong>${result.activeCount} 場（變更 ${result.changes.length} 項）</strong></div>
+      </div>
+      <div style="margin-top:10px">
+        <strong>變更內容（${result.changes.length}）</strong>
+        ${changesHtml}
+      </div>
+      ${blockedDetails}
+    `,
+    `
+      <button class="btn" data-a="nav:log">查看操作日誌</button>
+      <button class="btn primary" data-a="dlg-close">完成</button>
+    `,
+  );
+}
+
 function openBatchSyncPreview() {
   const ids = [...ui.evChecked].filter((id) => s.ms[id]?.on);
   openDialog(
@@ -2384,6 +2507,96 @@ function handleAction(actionStr) {
     openPublishPreviewDialog();
     return;
   }
+  if (cmd === "sync-api-preview") {
+    openSupplierSyncPreview();
+    return;
+  }
+  if (cmd === "sync-api-confirm") {
+    let result = null;
+    const ok = commit(
+      (z) => {
+        const sum = supplierCatalogSummary(z);
+        const changedIds = [];
+        const staleIds = [];
+        const changes = [];
+        const modeLabel = (mode) =>
+          mode === "normal" ? "正常" : mode === "paused" ? "已停盤" : mode === "conflict" ? "結果衝突" : mode === "retro_close" ? "截止異動" : mode;
+        for (let id = 0; id < z.ms.length; id += 1) {
+          const isActive = sum.activeIds.includes(id);
+          if (isActive) {
+            const m = z.ms[id];
+            const prevMode = z.ops.markets[id].mode;
+            const prevOrders = m.orders.length;
+            const hadDraft = !!z.ops.markets[id].draftV2;
+            const res = syncOneMarket(z, id, {
+              pauseReason: "供應商 API 手動同步偵測題意異動",
+              draftReason: "供應商修訂判定條件",
+              changedSummary: "手動同步偵測題意異動：已停盤撤餘並建 v2 草稿",
+              staleSummary: "手動同步偵測來源中斷，保留目前保護狀態（未派付）",
+              cleanSummary: "手動同步供應商 API：無異動（未派付）",
+              timelineSource: "sync-api",
+              changedTimeline: "手動同步供應商 API 偵測題意異動，自動停盤並建 v2 草稿",
+            });
+            if (res.changed) {
+              changedIds.push(id);
+              const nextMode = z.ops.markets[id].mode;
+              const parts = [];
+              if (prevMode !== nextMode) parts.push(`狀態：${modeLabel(prevMode)} → ${modeLabel(nextMode)}`);
+              if (prevOrders > 0) parts.push(`撤銷餘單：${prevOrders} 筆 → 0 筆`);
+              parts.push(hadDraft ? "更新 v2 草稿" : "新增 v2 草稿（不共用原倉）");
+              changes.push({ id, title: C[id].title, kind: "rule_change", label: "題意異動", detail: parts.join("；") });
+            }
+            if (res.stale) {
+              staleIds.push(id);
+              changes.push({
+                id,
+                title: C[id].title,
+                kind: "stale",
+                label: "來源中斷",
+                detail: `最後有效更新 ${fmtShort(m.source.receivedAt)}，維持${modeLabel(prevMode)}保護狀態（未自動復盤）`,
+              });
+            }
+          } else if (!block(C[id]) && z.ms[id].source.fresh) {
+            z.ms[id].sync = z.now;
+            z.ops.markets[id].lastSyncSummary = "來源題庫核對無異動（未上架）";
+          }
+        }
+        const summaryText = `題庫 ${sum.total} 題（合格 ${sum.eligibleIds.length}／禁選 ${sum.blockedItems.length}）· 場次 ${sum.activeIds.length} 場（異動 ${changedIds.length}／中斷 ${staleIds.length}）`;
+        z.ops.lastSupplierSync = z.now;
+        z.ops.lastSupplierSyncSummary = summaryText;
+        result = {
+          at: z.now,
+          total: sum.total,
+          eligibleCount: sum.eligibleIds.length,
+          blockedItems: sum.blockedItems,
+          activeCount: sum.activeIds.length,
+          changedIds,
+          staleIds,
+          changes,
+          summaryText,
+        };
+        return `供應商 API 同步完成：${summaryText}（未觸發派付）。`;
+      },
+      "",
+      (z) => ({
+        op: "手動同步供應商 API",
+        biz: "supplier-api",
+        batchId: nextBatchId(z),
+        after: {
+          total: result.total,
+          eligible: result.eligibleCount,
+          blocked: result.blockedItems.length,
+          active: result.activeCount,
+          changed: result.changedIds.length,
+          stale: result.staleIds.length,
+        },
+        detail: result.summaryText,
+      }),
+    );
+    if (ok && result) openSupplierSyncResult(result);
+    else closeDialog();
+    return;
+  }
   if (cmd === "batch-sync-preview") {
     openBatchSyncPreview();
     return;
@@ -2516,30 +2729,25 @@ function handleAction(actionStr) {
     const id = Number(parts[1]);
     const prevMode = s.ops.markets[id].mode;
     const prevDraft = !!s.ops.markets[id].draftV2;
-    let detectedRuleChange = false;
+    let res = { changed: false, stale: false };
     commit(
       (z) => {
-        const m = z.ms[id];
-        const meta = z.ops.markets[id];
-        m.sync = z.now;
-        if (meta.pendingSyncChange === "rule_change") {
-          detectedRuleChange = true;
-          meta.pendingSyncChange = null;
-          park(meta);
-          meta.pauseSeverity = "major";
-          meta.pauseReason = "三方題意異動，原場停盤並建 v2 草稿";
-          m.orders = [];
-          meta.draftV2 = {
-            createdAt: z.now,
-            reason: "供應商修訂判定條件",
-            oldTitle: C[id].title,
-            newTitle: C[id].title + "（新版判定草稿）",
-          };
-          meta.lastSyncSummary = "偵測題意異動：已停盤撤餘並另建 v2 草稿";
-          pushTimeline(z, id, "系統", "同步偵測題意異動，自動停盤並建 v2 草稿", "sync");
+        res = syncOneMarket(z, id, {
+          pauseReason: "三方題意異動，原場停盤並建 v2 草稿",
+          draftReason: "供應商修訂判定條件",
+          draftSuffix: "（新版判定草稿）",
+          changedSummary: "偵測題意異動：已停盤撤餘並另建 v2 草稿",
+          staleSummary: "來源更新中斷，保留目前保護狀態（未派付）",
+          cleanSummary: "同步完成：題目與截止無異動（未派付）",
+          timelineSource: "sync",
+          changedTimeline: "同步偵測題意異動，自動停盤並建 v2 草稿",
+        });
+        if (res.stale) {
+          return `${C[id].title}：來源更新中斷，保留目前保護狀態，未觸發派付。`;
+        }
+        if (res.changed) {
           return `${C[id].title}：偵測題意變更，已暫停原場、撤銷餘單並另建 v2 草稿（不共用原倉，未派付）。`;
         }
-        meta.lastSyncSummary = "同步完成：題目與截止無異動（未派付）";
         return `${C[id].title}：同步完成，題目及截止時間無異動，未觸發派付。`;
       },
       "",
@@ -2547,7 +2755,7 @@ function handleAction(actionStr) {
         op: "同步三方數據",
         biz: marketBiz(z, id),
         before: { mode: prevMode, draftV2: prevDraft },
-        after: { mode: z.ops.markets[id].mode, draftV2: !!z.ops.markets[id].draftV2, ruleChange: detectedRuleChange },
+        after: { mode: z.ops.markets[id].mode, draftV2: !!z.ops.markets[id].draftV2, ruleChange: res.changed, stale: res.stale },
         detail: z.ops.markets[id].lastSyncSummary,
       }),
     );
@@ -2567,25 +2775,22 @@ function handleAction(actionStr) {
     commit(
       (z) => {
         let changed = 0;
+        let stale = 0;
         for (const id of ids) {
-          const m = z.ms[id];
-          const meta = z.ops.markets[id];
-          m.sync = z.now;
-          if (meta.pendingSyncChange === "rule_change") {
-            meta.pendingSyncChange = null;
-            park(meta);
-            meta.pauseSeverity = "major";
-            meta.pauseReason = "批量同步偵測題意異動";
-            m.orders = [];
-            meta.draftV2 = { createdAt: z.now, reason: "供應商修訂", oldTitle: C[id].title, newTitle: C[id].title + "（v2 草稿）" };
-            meta.lastSyncSummary = "已停盤並建 v2 草稿";
-            pushTimeline(z, id, "系統", "批量同步偵測題意異動，自動停盤並建 v2 草稿", "batch-sync");
-            changed += 1;
-          } else {
-            meta.lastSyncSummary = "批量同步無異動";
-          }
+          const res = syncOneMarket(z, id, {
+            pauseReason: "批量同步偵測題意異動",
+            draftReason: "供應商修訂",
+            draftSuffix: "（v2 草稿）",
+            changedSummary: "已停盤並建 v2 草稿",
+            staleSummary: "來源更新中斷（未自動復盤）",
+            cleanSummary: "批量同步無異動",
+            timelineSource: "batch-sync",
+            changedTimeline: "批量同步偵測題意異動，自動停盤並建 v2 草稿",
+          });
+          if (res.changed) changed += 1;
+          if (res.stale) stale += 1;
         }
-        return `批量同步完成：共 ${ids.length} 場（異動停盤 ${changed} 場，未觸發派付）。`;
+        return `批量同步完成：共 ${ids.length} 場（異動停盤 ${changed} 場${stale ? `，來源中斷 ${stale} 場` : ""}，未觸發派付）。`;
       },
       "",
       (z) => {
