@@ -1,5 +1,5 @@
 import { report, bindReport, clearReport, refText } from "./reports.js";
-import { AREAS, defaultAreas, areaList, areasPage, areaForm, areaError, areaFilter, areaTab } from "./home-areas.js";
+import { AREAS, entryOn, defaultAreas, areaList, areasPage, areaForm, areaError, areaFilter, areaTab } from "./home-areas.js";
 import { toZhCN, applyZhCN } from "./zh-cn.js";
 import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout, setSuspended, isSuspended, quarantined, ruleBlocked, addRevision, syncCatalog, cancelOrders, orderCharge, marketFlows, WHY, TERMS } from "./pm5-book.js";
 import {
@@ -1431,6 +1431,14 @@ function renderSettingsPage() {
       </div>
     </div>
 
+    <section class="panel" id="entry-panel">
+      <div class="panel-head"><h2>會員端入口</h2></div>
+      <div class="panel-body">
+        <button role="switch" aria-checked="${entryOn(s)}" class="display-control" aria-label="側選單顯示預測市場" data-a="entry-switch"><i></i>側選單顯示「預測市場」：${entryOn(s) ? "開啟" : "關閉"}</button>
+        <p class="text-muted">PC 在左側選單，手機由左上選單鈕打開。關閉只隱藏入口，不停盤、不撤單。</p>
+      </div>
+    </section>
+
     <div class="settings-grid">
       <section class="panel">
         <div class="panel-head">
@@ -2547,8 +2555,10 @@ function render() {
   bindReport(render);
 }
 
+// ---- Member side menu entry ----
+const ENTRY_HIDE_NOTE = `<p>會員端的側選單不再顯示「預測市場」。</p><p>市場照常交易、開獎與派付，掛單不會撤銷。會員仍可從「帳戶」查看持倉與結算。</p><p>要停止交易，請到「已選事件」停盤或關閉展示。</p>`;
+
 // ---- Home sections ----
-const AREA_HIDE_NOTE = `<p>會員首頁不再顯示預測市場的分類鈕與卡片。</p><p>市場照常交易、開獎與派付，掛單不會撤銷。會員仍可從「帳戶」查看持倉與結算。</p><p>要停止交易，請到「已選事件」停盤或關閉展示。</p>`;
 function saveArea(areaKey, op, change) {
   const find = (state) => {
     const a = areaList(state).find((x) => x.key === areaKey);
@@ -3945,6 +3955,21 @@ function handleAction(actionStr) {
     return;
   }
 
+  if (cmd === "entry-switch") {
+    const on = entryOn(s);
+    // Members may still hold positions, so say what hiding the entry does not do.
+    if (on && parts[1] !== "ok") {
+      openDialog("關閉會員端的預測市場入口？", ENTRY_HIDE_NOTE,
+        `<button class="btn" data-a="dlg-close">取消</button><button class="btn danger-solid" data-a="entry-switch:ok">確認關閉</button>`);
+      return;
+    }
+    closeDialog();
+    const label = (v) => ({ 側選單入口: v ? "開啟" : "關閉" });
+    commit((state) => { state.ops.entryOn = !on; }, `已${on ? "關閉" : "開啟"}會員端的預測市場入口。`,
+      () => ({ op: on ? "關閉會員端入口" : "開啟會員端入口", biz: "PM-ENTRY", before: label(on), after: label(!on) }));
+    return;
+  }
+
   // 遊戲管理 → 所有遊戲 → 主頁遊戲區管理
   if (cmd === "area-tab") { areaTab(parts[1]); render(); return; }
 
@@ -3967,19 +3992,13 @@ function handleAction(actionStr) {
 
   if (cmd === "area-switch") {
     const area = areaList(s).find((a) => a.key === parts[1]);
-    // Members may still hold positions, so say what closing the section does not do.
-    if (area.key === "pm" && area.on && parts[2] !== "ok") {
-      openDialog("關閉首頁的預測市場？", AREA_HIDE_NOTE,
-        `<button class="btn" data-a="dlg-close">取消</button><button class="btn danger-solid" data-a="area-switch:pm:ok">確認關閉</button>`);
-      return;
-    }
     saveArea(area.key, area.on ? "關閉主頁遊戲區" : "開啟主頁遊戲區", (list) =>
       list.map((a) => (a.key === area.key ? { ...a, on: !area.on } : a)));
     return;
   }
 
   if (cmd === "area-del") {
-    openDialog(`刪除「${AREAS[parts[1]]}」遊戲區？`, parts[1] === "pm" ? AREA_HIDE_NOTE : "<p>刪除後會員首頁不再顯示這個遊戲區，之後可重新新增。</p>",
+    openDialog(`刪除「${AREAS[parts[1]]}」遊戲區？`, "<p>刪除後會員首頁不再顯示這個遊戲區，之後可重新新增。</p>",
       `<button class="btn" data-a="dlg-close">取消</button><button class="btn danger-solid" data-a="area-del-ok:${parts[1]}">確認刪除</button>`);
     return;
   }

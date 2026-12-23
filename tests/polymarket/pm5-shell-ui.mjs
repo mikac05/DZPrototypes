@@ -28,6 +28,11 @@ const open = async (width, height, q = "", pref) => {
   await p.waitForSelector("main");
   return p;
 };
+// Enter through the side menu, as a member would.
+const enter = async (p) => {
+  if (await p.locator(".s-menu").isVisible()) await p.locator(".s-menu").click();
+  await p.locator('.rail [data-a="sn:market"]').click();
+};
 const lum = (c) => {
   const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -39,22 +44,80 @@ try {
       for (const w of [390, 1440]) {
         const p = await open(w, 844);
         const cats = await p.locator(".g-menu button span").allInnerTexts();
-        assert.deepEqual(cats, ["熱門", "特色", "推薦", "預測市場", "電子", "彩票", "捕魚", "真人", "體育", "棋牌"]);
+        assert.deepEqual(cats, ["熱門", "特色", "推薦", "電子", "彩票", "捕魚", "真人", "體育", "棋牌"]);
         assert.equal(await p.locator(".stop").count(), 1);
         assert.equal(await p.locator(".bottom").isVisible(), w < 1024);
         assert.equal(await p.locator(".rail").isVisible(), w >= 1024);
         assert.deepEqual(await p.locator(".bottom button span").allTextContents(), ["首頁", "活動", "推廣", "錢包", "帳戶"]);
-        assert.ok((await p.locator(".pm-card").count()) >= 3);
-        assert.equal(await p.locator(".pm-card .px").first().isVisible(), true);
+        assert.equal(await p.locator('main [data-a="sn:market"], main [data-a^="open:"]').count(), 0, "not in the game area");
+        assert.equal(await p.locator(".s-menu").isVisible(), w < 1024);
+        assert.equal(await p.locator('.rail [data-a="sn:market"]').isVisible(), w >= 1024);
       }
+    })(),
+    (async () => { // mobile side menu: opens, traps focus, closes three ways, leads to the list
+      const p = await open(390, 844), rail = p.locator(".rail"), focused = () => p.evaluate(() => document.activeElement.className);
+      const openMenu = async () => { await p.locator(".s-menu").click(); assert.equal(await rail.isVisible(), true); };
+      await openMenu();
+      const pm = rail.locator('[data-a="sn:market"]'), box = await pm.boundingBox();
+      assert.ok(box.height >= 44 && box.y < 300, "entry is in the first screen of the menu");
+      assert.ok(box.y < (await rail.locator(".r-menu").boundingBox()).y);
+      assert.equal((await rail.boundingBox()).width, 260); // live drawer: no banners
+      assert.match(await rail.locator(".r-user").innerText(), /ID：\d+/);
+      assert.ok(await rail.locator(".r-user").evaluate((c) => { const o = c.getBoundingClientRect(); return [...c.querySelectorAll("*")].every((e) => { const r = e.getBoundingClientRect(); return r.top >= o.top && r.bottom <= o.bottom; }); }), "card content stays inside the card");
+      assert.equal(await rail.locator(".promo, .event, .r-fold").evaluateAll((l) => l.some((e) => e.offsetWidth)), false);
+      assert.equal(await focused(), "r-close");
+      await p.keyboard.press("Shift+Tab");
+      assert.equal(await p.evaluate(() => document.querySelector(".rail").contains(document.activeElement)), true);
+      await p.keyboard.press("Escape");
+      assert.equal(await rail.isVisible(), false);
+      assert.equal(await focused(), "s-menu");
+      await openMenu();
+      await p.mouse.click(370, 600);
+      assert.equal(await rail.isVisible(), false);
+      await openMenu();
+      await p.locator(".r-close").click();
+      assert.equal(await rail.isVisible(), false);
+      await openMenu();
+      await pm.click();
+      await p.waitForSelector("#list");
+      assert.equal(await p.locator(".rail").isVisible(), false);
+      assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).overflowY === "hidden"), false);
+      await p.goBack();
+      await p.waitForSelector(".g-menu");
+      assert.equal(await rail.isVisible(), false);
+      // a guest can open the entry too, and sees no member card
+      await p.goto(base.replace("beta", "guest"));
+      await openMenu();
+      assert.equal(await rail.locator(".r-user").isVisible(), false);
+      await pm.click();
+      await p.waitForSelector("#list");
+    })(),
+    (async () => { // desktop: the entry stays marked on every Prediction Market page
+      const p = await open(1440, 844), cur = () => p.locator('.rail [data-a="sn:market"]').getAttribute("aria-current");
+      assert.equal(await cur(), null);
+      for (const q of ["&view=market", "&m=0", "&view=my"]) { await p.goto(base + q); assert.equal(await cur(), "page", q); }
+      // collapsed like the live rail: icon only, still named, content moves over, survives navigation
+      await p.goto(base);
+      await p.locator(".r-fold").click();
+      const e = p.getByRole("button", { name: "預測市場", exact: true }), w = async (q) => (await p.locator(q).boundingBox()).width;
+      assert.equal(await w(".rail"), 69);
+      assert.ok((await w(".r-ban.pm")) >= 44 && await e.locator(".ic").first().isVisible());
+      assert.equal(await e.getAttribute("title"), "預測市場");
+      assert.equal(await p.locator(".rail .r-go").evaluateAll((l) => l.some((x) => x.getBoundingClientRect().width)), false);
+      assert.equal((await p.locator(".stop").boundingBox()).x, 69);
+      await e.click();
+      await p.waitForSelector("#list");
+      assert.equal(await w(".rail"), 69);
+      await p.locator(".r-fold").click();
+      assert.equal(await w(".rail"), 251);
     })(),
     (async () => { // home -> list -> question -> list -> home, each at its old position
       for (const w of [390, 1440]) {
         const p = await open(w, 700);
-        await p.locator('#cat-pm [data-a="sn:market"]').scrollIntoViewIfNeeded();
+        await p.evaluate(() => scrollTo(0, 400));
         const y = await p.evaluate(() => scrollY);
         assert.ok(y > 100);
-        await p.locator('#cat-pm [data-a="sn:market"]').click();
+        await enter(p);
         await p.waitForSelector("#list");
         assert.match(p.url(), /view=market/);
         assert.equal(await p.locator(".stop, .bottom").count(), 0);
@@ -73,13 +136,7 @@ try {
         await p.waitForSelector("#list");
       }
     })(),
-    (async () => { // home card and price open the question; direct links still lead home
-      const p = await open(390, 844);
-      await p.locator('.pm-card [data-a="open:0:1:t"]').click();
-      await p.waitForSelector("#amt");
-      assert.match(p.url(), /m=0&side=NO/);
-      await p.goBack();
-      await p.waitForSelector(".pm-card");
+    (async () => { // direct links still lead home
       const q = await open(390, 844, "&m=1");
       await q.locator(".pm-back").click();
       await q.waitForSelector("#list");
@@ -112,7 +169,7 @@ try {
       await p.waitForSelector("#list");
       await p.locator(".to-my").click(); // leaving on My trades never changes the entry page
       await p.goto(base);
-      await p.locator('#cat-pm [data-a="sn:market"]').click();
+      await enter(p);
       await p.waitForSelector("#list");
       // price tap opens the order page; Back closes to the question, browser Back to the list
       await p.locator('[data-a="open:0:1:t"]').first().click();
@@ -166,6 +223,11 @@ try {
           assert.ok(o <= 0, `overflow ${o}px at ${w} ${loc} ${q}`);
         }
       }
+      await p.setViewportSize({ width: 320, height: 568 });
+      await p.goto(`${base}&lang=${loc}`);
+      await p.locator(".s-menu").click();
+      const cut = await p.locator(".r-ban.pm span").evaluate((e) => e.scrollWidth - e.clientWidth);
+      assert.ok(cut <= 0, `entry label cut ${cut}px in ${loc}`);
     }),
   ]);
   assert.deepEqual(errors, []);

@@ -28,7 +28,7 @@ import {
 import { claimLeft, currentResult, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
 import { toZhCN as conv } from "./zh-cn.js";
 import { SITE_PAGES, siteRail, siteTop, siteBottom, siteHome } from "./pm5-site.js";
-import { visibleAreas } from "./home-areas.js";
+import { visibleAreas, entryOn } from "./home-areas.js";
 
 const ccMap = (x) =>
   ({
@@ -114,6 +114,8 @@ let site = params.get("site") === "B" ? "B" : "A",
   loadState = "ready",
   homeState = null,
   lobbyY = 0,
+  menuOpen = false, // mobile side menu
+  mini = false, // desktop rail collapsed to icons
   sheet = params.has("ticket"), // mobile only: the order page is open over the question
   sheetPushed = false,
   myFrom = "home", // where Back leads from My trades
@@ -326,6 +328,9 @@ const P = {
   fish: "M3 12c4-6 10-6 14 0-4 6-10 6-14 0zM17 12l4-4v8zM7.5 11h.01",
   chipc: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v5M12 16v5M3 12h5M16 12h5",
   cards: "M8 3h11v15H8zM8 6L4 7l3 14 9-2M13.5 8l2 2.5-2 2.5-2-2.5z",
+  plus: "M12 5v14M5 12h14",
+  copy: "M8 8h12v12H8zM16 8V4H4v12h4",
+  menu: "M4 4h6v6H4zM4 14h6v6H4zM14 5h6M14 9h6M14 15h6M14 19h6",
   megaphone: "M3 10v4h4l9 5V5l-9 5zM19.5 9.5a4 4 0 0 1 0 5M7 14l1 6h3l-1-5",
 };
 const I = (n, c = "") =>
@@ -583,7 +588,11 @@ const siteCtx = () => ({
   lang,
   guest,
   page,
+  entry: entryOn(s),
+  menuOpen,
+  mini: mini && DESK.matches,
   balance: money(available(s, u)),
+  memberId: "0000000" + (u + 1), // synthetic
   member: guest ? t("訪客", "Guest") : u ? t("會員乙", "Blair") : t("會員甲", "Alex"),
 });
 const links = () =>
@@ -844,23 +853,7 @@ function pruneOrphanScopeFilters() {
     sub = "";
   }
 }
-// Prediction Market cards on the site home: open questions first, then upcoming; at most one row.
-function lobbyCards() {
-  const rank = { open: 0, preopen: 1 };
-  return scopeCatalogs()
-    .pub.map((m) => ({ m, g: gateOf(m) }))
-    .filter(({ g }) => g.code in rank)
-    .sort((a, b) => rank[a.g.code] - rank[b.g.code] || endT(a.m.id) - endT(b.m.id))
-    .slice(0, 7)
-    .map(({ m, g }) => {
-      const j = m.id,
-        pre = g.code === "preopen",
-        urgent = !pre && isFinalHour(g.close);
-      return `<article class="pm-card"><button class="pm-q"${pLang()} data-a="open:${j}:0"><small>${topic(j)}</small><b>${title(j)}</b></button><span class="pm-when${urgent ? " urgent" : ""}">${I("clock")}${pre ? whenLabel(g.start, true) : whenLabel(g.close)}</span>${pre ? nonTradableBand(m, g) : `<div class="q-px">${pxBtn(m, g.code, 0)}${pxBtn(m, g.code, 1)}</div>`}</article>`;
-    })
-    .join("");
-}
-const lobby = () => siteHome({ ...siteCtx(), pmCards: lobbyCards(), areas: visibleAreas(s) });
+const lobby = () => siteHome({ ...siteCtx(), areas: visibleAreas(s) });
 function home() {
   const { pub, gs, subs } = scopeCatalogs(),
     cnt = (k) =>
@@ -1861,7 +1854,7 @@ function go(p, opts = {}) {
   if (!opts.fromPop) saveCurrentNavState();
   const prevPage = page;
   if (p === "my" && page !== "my") myFrom = page;
-  sheet = false;
+  sheet = menuOpen = false;
   page = p;
   result = null;
   ticketMsg = null;
@@ -2065,12 +2058,17 @@ function act(a) {
   let restoreHomeScroll = null,
     isNavAction = false,
     scrollTicketMsg = false;
-  if (k === "lane") {
-    const lane = $(`[data-lane="${x}"]`);
-    lane?.scrollBy({ left: +y * lane.clientWidth, behavior: "smooth" });
-    return;
-  } else if (k === "jump") {
+  if (k === "jump") {
     $("#cat-" + x)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    return;
+  } else if (k === "fold") {
+    mini = !mini;
+    renderKeep({ keepScroll: true, focusAct: "fold" });
+    return;
+  } else if (k === "menu") {
+    menuOpen = x !== "close" && !DESK.matches;
+    renderKeep({ keepScroll: true, skipFocus: true });
+    $(menuOpen ? ".r-close" : ".s-menu")?.focus({ preventScroll: true });
     return;
   } else if (k === "pmback") {
     // Fixed hierarchy, so it also works when a question or list was opened by URL.
@@ -2255,6 +2253,7 @@ function act(a) {
     pref.val = x;
     savePref();
   } else if (k === "login") {
+    menuOpen = false;
     $("dialog").open && $("dialog").dataset.kind === "modal" && $("dialog").close();
     login();
   } else if (k === "deposit")
@@ -2703,6 +2702,8 @@ function render(pushUrl = false) {
   const onSite = inSite();
   document.documentElement.classList.toggle("light", isLight() && !onSite); // the live site is dark only
   document.documentElement.classList.toggle("site", onSite);
+  document.documentElement.classList.toggle("menu-open", menuOpen);
+  document.documentElement.classList.toggle("rail-min", mini);
   document.documentElement.classList.toggle("has-buybar", page === "trade" && !inSheet() && canTrade(gateOf(s.ms[i])));
   document.title = (page === "lobby" ? "NGSS" : t("預測市場", "Prediction Market")) + " · " + site;
   const view =
@@ -2910,7 +2911,7 @@ document.onchange = (e) => {
       budgetEdited = false;
       budget = defaultBudget();
     }
-  } else if (["lang", "top-lang", "rail-lang"].includes(a.id)) lang = LANGS.includes(v) ? v : "zh-TW";
+  } else if (["lang", "rail-lang"].includes(a.id)) lang = LANGS.includes(v) ? v : "zh-TW";
   else if (a.id === "ordtype") return safe("mode:" + v);
   else if (a.id === "sort") {
     sort = v;
@@ -2949,15 +2950,16 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "Escape") {
-    if (guide >= 0) safe("guide:close");
+    if (menuOpen && !$("dialog").open) safe("menu:close");
+    else if (guide >= 0) safe("guide:close");
     else if (demoOpen) {
       e.preventDefault();
       safe("demo:close");
     }
     return;
   }
-  if (e.key === "Tab" && demoOpen) {
-    const wrap = $(".demo-wrap");
+  if (e.key === "Tab" && (demoOpen || (menuOpen && !$("dialog").open))) {
+    const wrap = $(menuOpen ? ".rail" : ".demo-wrap");
     if (!wrap) return;
     const focusables = [...wrap.querySelectorAll('button:not(:disabled), select:not(:disabled), a[href], input:not(:disabled)')];
     if (!focusables.length) return;
@@ -2997,7 +2999,7 @@ dl.addEventListener("close", () => {
 DESK.addEventListener("change", () => page === "trade" && renderKeep({ keepScroll: true }));
 window.addEventListener("popstate", (e) => {
   if (dl.open) dl.close();
-  demoOpen = false;
+  demoOpen = menuOpen = false;
   guide = -1;
   const st = e.state;
   const up = new URLSearchParams(location.search);
