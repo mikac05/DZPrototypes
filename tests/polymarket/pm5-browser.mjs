@@ -203,27 +203,31 @@ try {
       await click(o,"notice:-1");
       await click(o,"fab");
       await click(o,"nav:reviews");
-      await click(o,"rev-tab:void");
+      assert.match(await o.locator('[data-case="void"]').innerText(),/正式作廢[\s\S]*2 人/);
+      await click(o,"case-dlg:void:0");
       await click(o,"exec-preview:void:0");
       assert.equal((await state()).ms[0].paid,null); // a reason is required
-      await o.locator("#revReason").fill("Synthetic void result");
+      await o.locator("#caseReason").fill("Synthetic void result");
       await click(o,"exec-preview:void:0");
       assert.equal((await state()).ms[0].paid,null); // nothing moves before the second confirmation
+      await o.locator('dialog [data-a="case-dlg:void:0"]').click(); // back keeps the reason
+      assert.equal(await o.locator("#caseReason").inputValue(),"Synthetic void result");
+      await click(o,"exec-preview:void:0");
       await click(o,"exec-confirm");
       const z=await state();
       assert(z.ms[0].paid.void);
       assert.equal(z.cash[1],990000000);
       assert.equal(z.fees,0);
       assert.equal(z.ledger.filter(e=>e.type==="退款"&&e.why==="fee").length,1);
-      assert.equal(z.ops.reviews[0].status,"approved");
+      assert.equal(z.ops.reviews[0].type,"void");
       assert.equal(z.ops.auditLog.filter(e=>e.op==="執行08A作廢").length,1);
       // Official correction to YES: one operator, tenant reserve tops up the winner, no automatic debit.
       await click(o,"fab");
       await click(o,"notice:0");
       await click(o,"fab");
-      await click(o,"rev-tab:correct");
+      await click(o,"case-dlg:correct:0");
       assert.equal(await o.locator("#correctWinner").count(),0);
-      await o.locator("#revReason").fill("Synthetic official correction");
+      await o.locator("#caseReason").fill("Synthetic official correction");
       await click(o,"exec-preview:correct:0");
       await click(o,"exec-confirm");
       const y=await state();

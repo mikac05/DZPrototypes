@@ -39,8 +39,9 @@ try {
       await op("fab"); await op("sim-time"); await op("notice:1"); await op("fab");
       await member("&view=my"); await act("mytab:settle");
       assert.match(await text(".mybody"), /官方已更正為 NO，本站處理中/);
-      await op("nav:reviews"); await op("rev-tab:correct");
-      await o.locator("#revReason").fill("Synthetic correction");
+      await op("nav:reviews"); await op("case-dlg:correct:0");
+      assert.doesNotMatch(await o.locator("dialog").innerText(), /M-100/, "members stay masked");
+      await o.locator("#caseReason").fill("Synthetic correction");
       await op("exec-preview:correct:0"); await op("exec-confirm");
       const z = await state();
       assert.equal(z.ms[0].adjust.d, 1);
@@ -51,7 +52,7 @@ try {
       await member("&m=0");
       assert.match(await text(".d-ticket"), /官方結果為 NO/);
       // The other side of the trade was underpaid and sees the credit in the wallet ledger.
-      await op("rev-tab:tickets"); await op("claim-dlg:back:adj:0:1");
+      await op("rev-tab:claims"); await op("claim-dlg:back:adj:0:1");
       await o.locator("#claimAmount").fill("30"); await op("claim-save:back:adj:0:1");
       assert.equal((await state()).cash[1], z.cash[1], "consent evidence is required");
       await o.locator("#caseReason").fill("Synthetic consent"); await o.locator("#claimAck").check(); await op("claim-save:back:adj:0:1");
@@ -66,6 +67,7 @@ try {
       await op("claim-dlg:off:adj:0:1"); await o.locator("#caseReason").fill("Synthetic write-off"); await o.locator("#claimAck").check(); await op("claim-save:off:adj:0:1");
       const w = await state();
       assert.equal(w.ms[0].adjust.cases[1].writtenOff, 70 * U); assert.equal(w.cash[1], z.cash[1] - 30 * U, "a write-off never touches the wallet");
+      assert.deepEqual(w.ops.reviews.map((r) => r.type), ["claim", "claim", "claim", "correct"], "every step leaves a record");
       await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my&lang=en`); await act("mytab:settle");
       assert.match(await text(".mybody"), /result is now NO/);
     }),
@@ -167,7 +169,7 @@ try {
       assert.equal(z.cash[1] - before.cash[1], 2.5 * U);
       assert.equal(z.cash[2], before.cash[2], "a claim is never debited");
       assert.equal(z.ops.auditLog[0].reason, "Synthetic settlement");
-      await op("rev-tab:tickets"); await op("claim-dlg:back:d2:0:2");
+      await op("rev-tab:claims"); await op("claim-dlg:back:d2:0:2");
       await o.locator("#claimAmount").fill("1.25"); await o.locator("#caseReason").fill("Synthetic consent"); await o.locator("#claimAck").check(); await op("claim-save:back:d2:0:2");
       assert.equal((await state()).ms[0].d2.cases[2].recovered, 1.25 * U);
       await op("nav:events"); await op("retry-res:0");
@@ -214,7 +216,31 @@ try {
       const z = await state();
       assert.equal(z.ops.markets[0].draftV2.state, "dropped");
       assert.deepEqual(z.ledger, before.ledger);
-      assert.equal(await o.locator(".case-panel").count(), 0);
+      assert.equal(await o.locator("[data-case]").count(), 0);
+    }),
+    scene("example cases: every type can be worked, filters narrow the lists", async ({ o, op }) => {
+      const normal = await o.evaluate(() => localStorage.getItem("pm5.6-A"));
+      await o.goto(`${url}/backoffice/polymarket/self.html?state=reviews`);
+      const kinds = () => o.locator("[data-case]").evaluateAll((x) => x.map((r) => r.dataset.case).sort());
+      assert.deepEqual(await kinds(), ["conflict", "correct", "d2", "rule", "void"]);
+      await op("rev-tab:claims");
+      const rows = () => o.locator("tbody tr").count();
+      assert.equal(await rows(), 4);
+      await o.locator("#revMember").selectOption("0"); assert.equal(await rows(), 2);
+      await o.locator("#revSearch").fill("延長賽"); assert.equal(await rows(), 1);
+      await o.locator("#revSearch").fill("zzz"); assert.match(await o.locator("tbody").innerText(), /沒有符合條件/);
+      await op("rev-tab:done"); assert.equal(await rows(), 7, "changing tabs clears the filter");
+      await o.locator("#revSearch").fill("CORR-"); assert.equal(await rows(), 3);
+      await op("rev-tab:todo");
+      const run = async (kind, id) => { await op(`case-dlg:${kind}:${id}`); await o.locator("#caseReason").fill("Synthetic"); await op(`case-confirm:${kind}:${id}`); };
+      for (const [type, id] of [["correct", 0], ["void", 1]]) {
+        await op(`case-dlg:${type}:${id}`); await o.locator("#caseReason").fill("Synthetic"); await op(`exec-preview:${type}:${id}`); await op("exec-confirm");
+      }
+      await run("d2-valid", 2); await run("rule-settle", 3); await run("rule-drop", 3); await run("conflict", 7);
+      assert.deepEqual(await kinds(), []);
+      assert.equal(await o.evaluate(() => localStorage.getItem("pm5.6-A")), normal, "the normal demo is untouched");
+      await o.reload();
+      assert.equal((await kinds()).length, 5, "a reload restores the example");
     }),
     scene("result conflict needs a reason", async ({ o, op, state, buy }) => {
       await buy();
