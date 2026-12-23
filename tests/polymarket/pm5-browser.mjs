@@ -51,7 +51,7 @@ try {
   };
   await go(p,"client/polymarket/team.html");
   assert.equal(await p.locator('#overview table:first-of-type').first().locator("tbody tr").count(),13);
-  for(const id of ["rules","lab","system","admin-ui","admin-api","member-ui","member-api"]){
+  for(const id of ["rules","lab","qa","system","admin-ui","admin-api","member-ui","member-api"]){
     await p.locator('nav a[href="#'+id+'"]').click();
     await p.locator('#'+id).waitFor();
     assert(!(await p.locator('#'+id).innerText()).includes("|---"));
@@ -72,10 +72,10 @@ try {
   assert.equal(await p.locator("#map-n").innerText(),"已完成 1 / "+states);
   const [tab]=await Promise.all([p.waitForEvent("popup"),p.locator("#s-my-orders div a").first().click()]);
   await tab.waitForSelector('html[data-state="my-orders"]',{state:"attached"});
-  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.5-A")),null);
+  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.6-A")),null);
   await tab.close();
   const [all]=await Promise.all([p.waitForEvent("download"),p.locator("#all").click()]);
-  assert.equal((await readFile(await all.path(),"utf8")).split("<article id=").length,9);
+  assert.equal((await readFile(await all.path(),"utf8")).split("<article id=").length,10);
   await go(o,"backoffice/polymarket/self.html");
   assert.equal(await o.locator("#site, #zone, .clock-pill").count(),0);
   assert.equal(await o.locator('[data-a^="sim-"]').count(),0);
@@ -88,7 +88,7 @@ try {
     await click(o,"nav:"+id);
     await fit(o,1440);
   }
-  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.5-A")));
+  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.6-A")));
   await click(o,"tree-select-all");
   await click(o,"publish-preview");
   await click(o,"publish-confirm");
@@ -168,7 +168,7 @@ try {
   assert.equal(await o.locator(".native tbody td").last().innerText(),"2");
   // Reset only this disposable test context.
   const reset=async()=>{
-    await o.evaluate(()=>localStorage.removeItem("pm5.5-A"));
+    await o.evaluate(()=>localStorage.removeItem("pm5.6-A"));
     await o.reload();
     await go(p,"client/polymarket/self.html?view=market");
   };

@@ -1,8 +1,8 @@
 // Interactive matching lab for the team page. Every number shown comes from pm5-book.js or pm5-rules.js.
 import { U, fee, peakBuyFee, peakBuyFreeze, initial, marketGate, closed, setHold, setDisplay, available, free, depth,
-  order, merge, advance, cancelOrders, chargedOpen, orderCharge, WHY, expireOrders, setSuspended, isSuspended, TERMS, settle, retryPayout, audit, memberLeg, marketAccounting } from "./pm5-book.js";
+  order, advance, cancelOrders, chargedOpen, orderCharge, WHY, expireOrders, setSuspended, isSuspended, TERMS, settle, retryPayout, audit, memberLeg, marketAccounting } from "./pm5-book.js";
 import { QUOTE_MS, limitCheck, countCheck, enforceLimits, boughtToday, openBuys, freezeJournal, feeSeries, retroTrace, voidPlan, applyVoid,
-  correctionPlan, applyCorrection, currentResult, recover, applyD2, d2Members } from "./pm5-rules.js";
+  correctionPlan, applyCorrection, currentResult, recover, claimLeft, applyD2, d2Members } from "./pm5-rules.js";
 import { CASES } from "./pm5-lab-cases.js";
 
 const WHO = ["甲", "乙", "丙"], SIDE = ["YES", "NO"], MI = 2, HOUR = 3600000, RESERVE = 500 * U;
@@ -15,7 +15,7 @@ const REASON = { invalid: "目前狀態、價格或數量不允許這個操作",
   conflict: "結果衝突或處於隔離，停止派付", audit: "帳不平，停止派付",
   ORDER_LIMIT: "超過單筆上限", OPEN_BUY_LIMIT: "超過未成交買單上限", OPEN_ORDER_LIMIT: "超過掛單筆數上限",
   DAILY_LIMIT: "超過每日買入額度", HOLDING_LIMIT: "超過單邊持倉上限",
-  suspended: "交易權已停用，不能買賣或合併", QUOTE_EXPIRED: "報價已過期，要重新試算才能送出" };
+  suspended: "交易權已停用，不能買賣", QUOTE_EXPIRED: "報價已過期，要重新試算才能送出" };
 
 export function start() {
   const s = initial("A");
@@ -48,7 +48,6 @@ const ACT = {
     need(m.orders.some((o) => o.u === u), "沒有可撤的掛單");
     cancelOrders(L.s, m, (o) => o.u === u, "user");
   },
-  merge(L, u, q) { merge(L.s, market(L), u, q); },
   link(L, a, b) { need(a !== b && WHO[a] && WHO[b], "請選兩個不同會員"); (market(L).links ??= []).push([a, b]); },
   hide(L) { setDisplay(L.s, market(L), false); },
   show(L) { setDisplay(L.s, market(L), true); },
@@ -78,7 +77,7 @@ const ACT = {
     market(L).notice = { d: resultOf(side), revision: (market(L).notice?.revision || 1) + 1 };
     L.reserve = applyCorrection(L.s, market(L), correctionPlan(L.s, market(L), resultOf(side), L.reserve), L.reserve);
   },
-  recover(L, u, amount) { L.reserve += recover(L.s, market(L), u, Math.round(amount * U), available(L.s, u)); },
+  recover(L, u, amount) { L.reserve += recover(L.s, market(L), u, Math.round(amount * U), available(L.s, u), { basis: "實驗室操作", by: "實驗室" }); },
   limits(L, next) {
     for (const [k, v] of Object.entries(next)) need(LIMITS[k] && Number.isFinite(v) && v >= 0, "限額須為 0 或正數");
     L.limits = { ...L.limits, ...next };
@@ -99,7 +98,7 @@ const ACT = {
     m.source.tradeClose = from;
     advance(L.s, L.s.now);
     Object.assign(L.s.ops.markets[MI], { mode: "retro_close",
-      retroCloseInfo: { newClose: from, suspectFills: L.trace.fills, suspectMerges: L.trace.merges, links: L.trace.links, status: "pending" } });
+      retroCloseInfo: { newClose: from, suspectFills: L.trace.fills, links: L.trace.links, status: "pending" } });
   },
   retroManual(L) {
     need(L.s.ops.markets[MI].mode === "retro_close" && !L.manual, "目前沒有待處置的隔離成交");
@@ -152,13 +151,12 @@ export function opText(op) {
   switch (k) {
     case "buy": case "sell": return `${who} ${k === "buy" ? "買" : "賣"} ${b}　${price(c)} × ${d} 份${e ? "（只吃現價）" : ""}`;
     case "cancelAll": return `${who} 撤掉全部掛單`;
-    case "merge": return `${who} 合併 ${b} 對`;
     case "link": return `標記 ${who}、${WHO[b]} 為關聯帳號`;
     case "settle": return `官方結果 ${a}，派付` + (b ? "（" + Object.entries(b).map(([u, v]) => WHO[u] + (v === "failed" ? " 失敗" : " 入帳待查")).join("、") + "）" : "");
     case "query": return `查單：${who} ${b === "credited" ? "已入帳" : "未入帳"}`;
     case "retry": return `補派給 ${who}`;
     case "correct": return `官方更正為 ${a === "VOID" ? "作廢" : a + " 勝"}`;
-    case "recover": return `${who} 授權返還 ${b} U`;
+    case "recover": return `${who} 同意後，人工追回 ${b} U`;
     case "limits": return "設定限額：" + Object.entries(a).map(([x, v]) => LIMITS[x] + " " + (v || "不限")).join("、");
     case "fee": return `上架費率：${a === "fixed" ? "固定 r" : "曲線 k"} = ${b}`;
     case "suspend": return `停用 ${who} 的交易權`;
@@ -213,7 +211,7 @@ export function checks(L) {
   const total = cash + s.fees + m.pot + reserve, x = marketAccounting(m);
   const out = [[total === 3000 * U + RESERVE, "總額不變", `會員錢包 ${cut(wallets)} ＋ 掛單已扣款 ${cut(charged)} ＋ 手續費 ${cut(s.fees)} ＋ 履約款 ${cut(m.pot)} ＋ 預備款 ${cut(reserve)} ＝ ${cut(total)}`]];
   if (!m.paid) out.push([yes === no && yes * U === m.pot, "YES ＝ NO ＝ 履約款", `${yes} ＝ ${no} ＝ ${cut(m.pot)}`]);
-  out.push([x.difference === 0, "履約款來去相符", `開倉 ${cut(x.opening)} − 合併 ${cut(x.merges)} − 派付 ${cut(x.payouts + x.adjusted)} ＝ 剩餘 ${cut(m.pot)}`]);
+  out.push([x.difference === 0, "履約款來去相符", `開倉 ${cut(x.opening)} − 派付 ${cut(x.payouts + x.adjusted)} ＝ 剩餘 ${cut(m.pot)}`]);
   out.push([WHO.every((_, u) => available(s, u) >= 0 && [0, 1].every((d) => free(m, u, d) >= 0)), "扣款不超過餘額", "每位會員的錢包餘額與可用份數都不為負"]);
   out.push([audit(s), "逐筆帳變重算", `${s.ledger.length} 筆帳變，從 1000 U 重算後與錢包餘額一致`]);
   return out;
@@ -223,11 +221,11 @@ export function actual(L, frames) {
   const { s, reserve, limits } = L, m = market(L), three = (f) => WHO.map((_, u) => f(u));
   const first = frames.find((f) => f.op[0] === "buy"), bad = frames.findIndex((f) => f.error);
   return { cash: three((u) => (available(s, u) + chargedOpen(s, u)) / U), avail: three((u) => available(s, u) / U), pos: three((u) => [...m.pos[u]]),
-    pot: m.pot / U, fees: s.fees / U, reserve: reserve / U, openCases: three((u) => { const left = (c) => (c ? c.amount - c.recovered : 0); return (left(m.adjust?.cases[u]) + left(m.d2?.cases[u])) / U; }),
+    pot: m.pot / U, fees: s.fees / U, reserve: reserve / U, openCases: three((u) => (claimLeft(m.adjust?.cases[u]) + claimLeft(m.d2?.cases[u])) / U),
     fills: m.fills.length, resting: m.orders.length, rejectedAt: bad < 0 ? undefined : bad,
     freezeFirst: first && peakBuyFreeze(first.op[3], first.op[4], m.terms) / U,
     dailyLeft: three((u) => (limits.dailyBuyLimit ? Math.max(0, limits.dailyBuyLimit - (boughtToday(s, u) + openBuys(s, u).reduce((a, x) => a + x.amount, 0)) / U) : 0)),
-    suspect: L.trace ? [L.trace.fills.length, L.trace.merges.length, L.trace.links.length] : [0, 0, 0] };
+    suspect: L.trace ? [L.trace.fills.length, L.trace.links.length] : [0, 0] };
 }
 const close6 = (a, b) => Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => close6(x, b[i])) : typeof b === "number" && Math.abs(a - b) < 5e-7;
 export function compare(expected, got) {
@@ -318,7 +316,7 @@ export function mount(root) {
     }
     if (f.state.cancelled && !f.error) h += f.state.cancelled.length
       ? `<p>依掛單先後重驗，撤掉：${f.state.cancelled.map((x) => `${WHO[x.u]} #${x.n}（${cut(x.amount)} U）`).join("、")}。超額的整張撤，既有持倉不動。</p>` : "<p>依掛單先後重驗，沒有掛單超額。</p>";
-    if (f.op[0] === "retro" && !f.error) h += `<div class="lab-open"><p>隔離 ${f.state.trace.fills.length} 筆成交、${f.state.trace.merges.length} 筆合併，牽連 ${new Set(f.state.trace.links.map((x) => x.to)).size} 筆後續交易。核對有效可照常結算。認定無效就轉人工逐案處理，結案前不派付，系統不自動算差額。</p></div>`;
+    if (f.op[0] === "retro" && !f.error) h += `<div class="lab-open"><p>隔離 ${f.state.trace.fills.length} 筆成交，牽連 ${new Set(f.state.trace.links.map((x) => x.to)).size} 筆後續交易。核對有效可照常結算。認定無效就轉人工逐案處理，結案前不派付，系統不自動算差額。</p></div>`;
     if (f.op[0] === "quote" && !f.error) h += `<p>試算 ${QUOTE_MS / 1000} 秒內有效，不會扣款。過期要重新試算。秒數是 Demo 值。</p>`;
     const ended = (market(f.state).canceled || []).length - (market(f.before).canceled || []).length;
     if (ended > 0) h += `<p>撤銷：${market(f.state).canceled.slice(0, ended).map((o) => `${WHO[o.u]} #${o.n} ${o.q} 份（${WHY[o.why][0]}${o.refund ? `，退回 ${cut(o.refund)} U` : o.sell ? "，解除鎖定" : ""}）`).join("、")}。</p>`;
@@ -326,10 +324,10 @@ export function mount(root) {
       const plan = f.op[0] === "void" ? voidPlan(f.before.s, market(f.before)) : correctionPlan(f.before.s, market(f.before), resultOf(f.op[1]), f.before.reserve);
       h += f.op[0] === "void"
         ? table(["會員", "現持 YES / NO", "本金（每份 0.5）", "退手續費"], plan.items.slice(0, 3).map((x) => [WHO[x.u], `${x.yes} / ${x.no}`, cut(x.principal), cut(x.feeRefund)]))
-        : table(["會員", "新結果應得", "已入帳淨額", "差額", "退手續費", "處理"], plan.items.slice(0, 3).map((x) => [WHO[x.u], cut(x.owed), cut(x.net), signed(x.diff), cut(x.feeRefund), x.diff > 0 ? "立即補派" : x.diff < 0 ? "立案，不自動扣" : "不動"]))
+        : table(["會員", "新結果應得", "已入帳淨額", "差額", "退手續費", "處理"], plan.items.slice(0, 3).map((x) => [WHO[x.u], cut(x.owed), cut(x.net), signed(x.diff), cut(x.feeRefund), x.diff > 0 ? "立即補派" : x.diff < 0 ? "立案，人工處理" : "不動"]))
           + `<p>補派 ${cut(plan.credit)} U，先用履約款 ${cut(plan.fromPot)}，再用預備款 ${cut(plan.fromReserve)}。</p>`;
     }
-    if (f.op[0] === "settle" && !f.error) h += `<p>${f.op[1]} 每份 1 U，另一邊每份 0。只看截止時手上還有的份數，已轉賣或合併的不算。派付不收手續費。</p>` + table(["會員", "應得", "已入帳", "狀態"],
+    if (f.op[0] === "settle" && !f.error) h += `<p>${f.op[1]} 每份 1 U，另一邊每份 0。只看截止時手上還有的份數，已轉賣的不算。派付不收手續費。</p>` + table(["會員", "應得", "已入帳", "狀態"],
       WHO.map((w, u) => { const p = market(f.state).paid; return [w, cut(p.due[u]), cut(p.amounts[u]), !p.due[u] ? "無應付" : { paid: "已入帳", failed: "派付失敗，可補派", unknown: "入帳待查，先查單" }[p.states[u]]]; }));
     if (f.moves.length) h += `<h4>錢包帳變</h4><p>買方在下單時扣款，成交不再扣第二次。同一委託號可查到扣款和每筆退款。</p>` + table(["會員", "類型", "說明", "金額", "變動後餘額", "關聯單號"], f.moves.map((e) => [WHO[e.u], e.type, WHY[e.why]?.[0] || "—", signed(e.delta), cut(e.after), `<code>${esc(e.ref)}</code>`]));
     if (f.fills.length) h += `<details><summary>會員成交明細（1 次撮合 ＝ 2 筆）</summary>${table(["成交號", "會員", "角色", "方向", "單價 × 份數", "手續費"],
@@ -346,14 +344,14 @@ export function mount(root) {
       <label>份數<input id="lab-qty" type="number" min="1" max="10000" step="1" value="${ui.qty}"></label></div>
       <label class="lab-check"><input id="lab-ioc" type="checkbox" ${ui.ioc ? "checked" : ""}> 只吃現價，不留餘單</label>
       ${btn("send", `${who} 送出`, "lab-main")}
-      <div class="lab-row">${btn("op:cancelAll", who + " 全部撤單")}${btn("op:merge", who + " 合併（份數）")}</div>
+      <div class="lab-row">${btn("op:cancelAll", who + " 全部撤單")}</div>
       <h4>市場　<span class="lab-tag">${STATE[code]}</span></h4>
       <div class="lab-row">${m.on && !m.transferOnly ? btn("do:hide", "關閉展示", "", isClosed) : btn("do:show", "重新展示", "", isClosed)}${m.hold ? btn("do:resume", "恢復交易", "", isClosed) : btn("do:halt", "停盤", "", isClosed)}${btn("do:nextday", "跨到隔天", "", isClosed)}${btn("do:close", "到達截止", "", isClosed)}</div>
       <h4>結算</h4>
       ${!m.paid ? `<div class="lab-row">${btn("do:settle:YES", "YES 勝", "", !isClosed)}${btn("do:settle:NO", "NO 勝", "", !isClosed)}${btn("do:void", "正式作廢", "", !isClosed)}</div>
         <div class="lab-row">${btn("fault:failed", `YES 勝，${who} 派付失敗`, "", !isClosed)}${btn("fault:unknown", `YES 勝，${who} 入帳待查`, "", !isClosed)}</div>`
       : `<div class="lab-row">${["YES", "NO", "VOID"].map((x) => btn("do:correct:" + x, "官方更正為" + (x === "VOID" ? "作廢" : " " + x), "", currentResult(m) === resultOf(x))).join("")}</div>
-        <div class="lab-row">${btn("op:queryYes", `查單：${who} 已入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:queryNo", `查單：${who} 未入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:retry", "補派給 " + who, "", m.paid.states?.[ui.who] !== "failed")}${btn("op:recover", who + " 返還 1 U", "", !c)}</div>`}
+        <div class="lab-row">${btn("op:queryYes", `查單：${who} 已入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:queryNo", `查單：${who} 未入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:retry", "補派給 " + who, "", m.paid.states?.[ui.who] !== "failed")}${btn("op:recover", "人工追回 " + who + " 1 U", "", !c)}</div>`}
       <details ${ui.more ? "open" : ""} id="lab-more"><summary>限額、效期、報價、費率、風控</summary>
         <div class="lab-pair">${Object.entries(LIMITS).map(([k, t]) => `<label>${t}<input data-limit="${k}" type="number" min="0" value="${L.limits[k] || 0}"></label>`).join("")}</div>
         <div class="lab-row">${btn("limits", "套用限額（0 為不限）")}${btn("do:link:0:2", "甲、丙設為關聯")}${btn("do:retro:1", "截止提前到最後一筆成交", "", isClosed || !m.fills.length)}${btn("do:retro:2", "提前到倒數第二筆", "", isClosed || m.fills.length < 2)}${btn("do:retroValid", "核對後認定有效", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}${btn("do:retroManual", "認定無效，轉人工", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}${btn("do:retroDone", "人工結案（不需調整）", "", !L.manual)}</div>
@@ -374,11 +372,11 @@ export function mount(root) {
     const m = market(L);
     return `<h3>資金與持倉</h3>` + table(["會員", "錢包餘額", "本步增減", "掛單已扣款", "YES", "NO", "待追回"], WHO.map((w, u) => {
       const hold = (d) => { const k = m.pos[u][d] - free(m, u, d); return m.pos[u][d] + (k ? `（掛賣 ${k}）` : ""); }, c = m.adjust?.cases[u] || m.d2?.cases[u];
-      return [w, cut(available(L.s, u)), f ? signed(f.delta[u]) : "0.00", cut(chargedOpen(L.s, u)), hold(0), hold(1), c ? cut(c.amount - c.recovered) : "—"];
+      return [w, cut(available(L.s, u)), f ? signed(f.delta[u]) : "0.00", cut(chargedOpen(L.s, u)), hold(0), hold(1), c ? cut(claimLeft(c)) : "—"];
     })) + `<p>履約款 <strong>${cut(m.pot)}</strong>　租戶手續費 <strong>${cut(L.s.fees)}</strong>　更正預備款 <strong>${cut(L.reserve)}</strong>${m.paid ? `　目前結果 <strong>${resultName(currentResult(m))}</strong>` : ""}</p>`;
   }
 
-  const NAMES = { cash: "錢包餘額＋掛單已扣款", avail: "錢包餘額", pos: "持倉", pot: "履約款", fees: "手續費", reserve: "預備款", openCases: "待追回", fills: "成交次數", resting: "掛單數", rejectedAt: "拒絕步驟", freezeFirst: "首張買單先扣款", dailyLeft: "每日剩餘額度", suspect: "隔離成交 / 合併 / 關聯" };
+  const NAMES = { cash: "錢包餘額＋掛單已扣款", avail: "錢包餘額", pos: "持倉", pot: "履約款", fees: "手續費", reserve: "預備款", openCases: "待追回", fills: "成交次數", resting: "掛單數", rejectedAt: "拒絕步驟", freezeFirst: "首張買單先扣款", dailyLeft: "每日剩餘額度", suspect: "隔離成交 / 關聯" };
   const show = (v) => Array.isArray(v) ? v.map(show).join(" / ") : typeof v === "number" ? String(+v.toFixed(6)) : v === undefined ? "無" : v;
   function proof(L, frames) {
     const c = scenario(), full = c && ui.at === ui.ops.length;
@@ -432,7 +430,7 @@ export function mount(root) {
     ui.note = "";
     if (a === "set") ui[x] = x === "who" ? +y : y;
     else if (a === "send") push([ui.act, u, ui.side, ui.price, ui.qty, ...(ui.ioc ? [true] : [])]);
-    else if (a === "op") push({ cancelAll: ["cancelAll", u], merge: ["merge", u, ui.qty], retry: ["retry", u], suspend: ["suspend", u], restore: ["restore", u], quote: ["quote", u, ui.side, ui.price, ui.qty], recover: ["recover", u, 1],
+    else if (a === "op") push({ cancelAll: ["cancelAll", u], retry: ["retry", u], suspend: ["suspend", u], restore: ["restore", u], quote: ["quote", u, ui.side, ui.price, ui.qty], recover: ["recover", u, 1],
       queryYes: ["query", u, "credited"], queryNo: ["query", u, "not_credited"] }[x]);
     else if (a === "do") push(x === "link" ? ["link", +y, +z] : ["retro", "wait", "risk"].includes(x) ? [x, +y] : x === "fee" ? ["fee", y, +z] : y ? [x, y] : [x]);
     else if (a === "fault") push(["settle", "YES", { [u]: x }]);
@@ -484,7 +482,7 @@ const isWho = (u) => Number.isInteger(u) && !!WHO[u];
 function valid([k, a, b, c, d]) {
   if (k === "buy" || k === "sell") return isWho(a) && SIDE.includes(b) && [c, d].every(Number.isInteger);
   if (["cancelAll", "retry"].includes(k)) return isWho(a);
-  if (["merge", "recover"].includes(k)) return isWho(a) && Number.isFinite(b);
+  if (k === "recover") return isWho(a) && Number.isFinite(b);
   if (k === "link") return isWho(a) && isWho(b);
   if (k === "query") return isWho(a) && ["credited", "not_credited"].includes(b);
   if (k === "settle") return SIDE.includes(a) && (!b || Object.entries(b).every(([u, v]) => isWho(+u) && ["failed", "unknown"].includes(v)));

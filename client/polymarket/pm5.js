@@ -1,5 +1,5 @@
 // PM-V5 player client (Prototype-only). Synthetic data, local storage, no remote calls.
-// Shared state: localStorage "pm5.5-<site>" (also read by the tenant back office).
+// Shared state: localStorage "pm5.6-<site>" (also read by the tenant back office).
 import {
   catalog as C,
   U,
@@ -11,7 +11,6 @@ import {
   free,
   depth,
   order,
-  merge,
   closed,
   audit,
   marketGate,
@@ -26,7 +25,7 @@ import {
   WHY,
   TERMS,
 } from "./pm5-book.js";
-import { currentResult, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
+import { claimLeft, currentResult, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
 import { toZhCN as conv } from "./zh-cn.js";
 import { SITE_PAGES, siteRail, siteTop, siteBottom, siteHome } from "./pm5-site.js";
 
@@ -117,7 +116,6 @@ let site = params.get("site") === "B" ? "B" : "A",
   sheet = params.has("ticket"), // mobile only: the order page is open over the question
   sheetPushed = false,
   myFrom = "home", // where Back leads from My trades
-  pairDraft = new Map(),
   composing = false,
   searchTimer = null,
   notice,
@@ -131,7 +129,7 @@ let site = params.get("site") === "B" ? "B" : "A",
 
 // ?state=<id> replays one entry of the screen map (pm5-map.js) on separate storage.
 const mapId = /^[\w-]+$/.exec(params.get("state") || "")?.[0],
-  store = mapId ? `pm5.5-map-${mapId}-` : "pm5.5-";
+  store = mapId ? `pm5.6-map-${mapId}-` : "pm5.6-";
 if (mapId) for (const k of ["A", "B", "pref"]) localStorage.removeItem(store + k);
 const key = () => store + site,
   read = () => {
@@ -182,8 +180,7 @@ const EN = {
 const SITE_LANG = { A: "zh-TW", B: "en" },
   primary = () => SITE_LANG[site] || "zh-TW",
   pLang = () => (lang !== primary() ? ` lang="${primary()}"` : ""),
-  pnlCls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "flat"),
-  pairKey = (j) => `${site}:${u}:${j}`;
+  pnlCls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "flat");
 const name = (x) => t(x, EN[x] || x, ccMap(x)),
   title = (j) => (primary() === "en" ? C[j].en : C[j].title),
   topic = (j) => (primary() === "en" ? EN[C[j].event] || C[j].event : C[j].event),
@@ -361,7 +358,6 @@ const me = () => (guest ? -1 : u),
     !!(
       m.pos[who][0] ||
       m.pos[who][1] ||
-      m.merged?.[who] ||
       m.orders.some((o) => o.u === who) ||
       m.fills.some((f) => f.maker === who || f.taker === who) ||
       m.paid?.due?.[who] ||
@@ -397,7 +393,7 @@ const label = (k) => t(...(SL[k] || SL.off)),
 const PAY_SL = {
   paid: ["已入帳", "Credited"],
   failed: ["派付失敗", "Failed"],
-  unknown: ["狀態未知", "Unknown"],
+  unknown: ["入帳待查", "Credit pending check"],
 };
 const ISSUE_EN = {
   來源規則待核對: "Source rules need review",
@@ -413,7 +409,6 @@ const ISSUE_EN = {
 };
 const issueText = (msg) =>
   !msg ? "" : lang === "en" ? ISSUE_EN[msg] || "Pending source verification" : lang === "zh-CN" ? conv(msg) : msg;
-const openClaim = (c) => (c ? c.amount - c.recovered : 0);
 function payoutInfo(m, who = u) {
   if (!m.paid)
     return { has: false, state: "pending", due: 0, paid: 0, owed: 0, refund: 0 };
@@ -430,7 +425,7 @@ function payoutInfo(m, who = u) {
       : due > 0 && paid < due
         ? "unknown"
         : "paid";
-  return { has: true, state, due, paid, owed: Math.max(0, due - paid), refund, claim: openClaim(c) + openClaim(m.d2?.cases[who]) };
+  return { has: true, state, due, paid, owed: Math.max(0, due - paid), refund, claim: claimLeft(c) + claimLeft(m.d2?.cases[who]) };
 }
 // Official correction: what changed, what was credited, what is still under review.
 const fixing = (m) => !!(m.paid && m.notice && m.notice.d !== currentResult(m));
@@ -443,7 +438,7 @@ function fixText(m, who = u) {
   return lines.join("<br>") || t("無", "None");
 }
 function fixLine(head, a, who) {
-  const left = openClaim(a.cases[who]), got = a.credits[who], back = a.recovered[who];
+  const left = claimLeft(a.cases[who]), got = a.credits[who], back = a.recovered[who];
   return [
     head,
     got ? t(`補派 ${money(got)} U`, `${money(got)} U credited`) : "",
@@ -1407,7 +1402,7 @@ function trade() {
   <li>${feeText(m)}</li>
   <li>${t("只交易整份，價格最小單位 0.01 U。快速交易帶價格保護，不設無限價市價單。", "Whole shares only, 0.01 U steps. Quick trades carry a price limit; no unlimited market orders.")}</li>
   <li>${t("市場正式作廢時，每份按面值 50% 派付並退還已付手續費，仍可能產生盈虧。", "On formal void, each share pays 50% of face value and paid fees refund. Gain or loss is still possible.")}</li>
-  <li>${t("同時持有 YES 與 NO 且市場開放合併時，每對取回 1 U，不收費。", "Holding both YES and NO when merge is open, merge pairs for 1 U each, fee-free.")}</li></ul></details></article></section>`;
+  <li>${t("YES 與 NO 可以同時持有，不會互相抵銷。每對開獎時固定派付 1 U，要提早退出只能分別賣出。", "You can hold both YES and NO; they do not cancel out. Each pair pays 1 U at settlement. To exit earlier, sell each side.")}</li></ul></details></article></section>`;
   const open = canTrade(g);
   return `<div class="detail${inSheet() ? " in-sheet" : ""}${open ? " can-trade" : ""}">${head}<aside class="d-ticket">${ticket(m)}</aside><div class="d-side">${myPos(m, open)}${info}</div>${open ? `<div class="buybar">${pxBtn(m, g.code, 0)}${pxBtn(m, g.code, 1)}</div>` : ""}</div>`;
 }
@@ -1433,25 +1428,6 @@ const loginBox = () =>
     t("登入後可查看持倉、委託、成交與結算。", "Log in to see positions, orders, fills and settlement."),
     `<button class="primary" data-a="login">${I("login")}${t("登入（合成）", "Log in (synthetic)")}</button>`,
   );
-function validateMergeVal(raw, pr) {
-  const str = String(raw ?? "").trim();
-  const n = /^\d+$/.test(str) ? +str : NaN;
-  return Number.isInteger(n) && n >= 1 && n <= pr ? { ok: true, n } : { ok: false, n: NaN };
-}
-function syncMergeInput(j) {
-  const inp = $("#pairs-" + j),
-    errEl = $("#pairs-err-" + j),
-    btn = $(`[data-a="mergeDlg:${j}"]`);
-  if (!inp) return;
-  const pr = Number(inp.max) || 0;
-  const v = validateMergeVal(inp.value, pr);
-  inp.setAttribute("aria-invalid", String(!v.ok));
-  if (btn) btn.disabled = !v.ok;
-  if (errEl) {
-    errEl.textContent = v.ok ? "" : t(`請輸入 1 至 ${pr} 的整數對數。`, `Enter a whole number from 1 to ${pr}.`);
-    errEl.hidden = v.ok;
-  }
-}
 function posCard(m) {
   const j = m.id,
     b = basis(m),
@@ -1460,11 +1436,7 @@ function posCard(m) {
     unpaidWin = !!(pi && pi.state !== "paid" && pi.due > 0),
     tradable = !m.paid && canTrade(g),
     usedSell = valMode() === "sell" && tradable,
-    rawMin = Math.min(m.pos[u][0], m.pos[u][1]),
-    pr = Math.min(free(m, u, 0), free(m, u, 1)),
-    lockedDiff = Math.max(0, rawMin - pr),
-    draftVal = pairDraft.has(pairKey(j)) ? pairDraft.get(pairKey(j)) : String(pr),
-    mv = validateMergeVal(draftVal, pr);
+    both = m.pos[u][0] && m.pos[u][1] && !m.paid;
   // One line per holding; cost, average and Sell are one tap away.
   const line = (x) => {
     const Q = m.pos[u][x];
@@ -1487,11 +1459,7 @@ function posCard(m) {
   ${
     unpaidWin
       ? `<div class="receivable">${row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "")}${row(t("應得派付", "Total due"), money(pi.due) + " U")}${row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U", "warn")}<small class="muted">${t("未入帳前不計入可用餘額與已實現損益。", "Excluded from available balance and realized P&L until credited.")}</small><button data-a="mytab:settle">${t("查看結算進度", "See settlement")}${I("arrow")}</button></div>`
-      : g.canMerge && pr > 0 && !isSuspended(s, u)
-        ? `<div class="merge"><label>${I("layers")}${t("合併整對", "Merge pairs")}<input id="pairs-${j}" type="number" inputmode="numeric" min="1" max="${pr}" step="1" value="${esc(draftVal)}" aria-invalid="${!mv.ok}" aria-describedby="pairs-err-${j}"></label><button data-a="pairsAll:${j}">${t("全部", "All")}</button><button data-a="mergeDlg:${j}" ${mv.ok ? "" : "disabled"}>${t("合併", "Merge")}</button><small class="merge-err" id="pairs-err-${j}" role="alert"${mv.ok ? " hidden" : ""}>${mv.ok ? "" : t(`請輸入 1 至 ${pr} 的整數對數。`, `Enter a whole number from 1 to ${pr}.`)}</small><small>${t(`上限 ${pr} 對，每對取回 1 U，不收費`, `Up to ${pr} pairs, 1 U each, no fee`)}${lockedDiff > 0 ? t(`（另 ${lockedDiff} 份掛售鎖定中）`, ` (${lockedDiff} locked in open sells)`) : ""}</small></div>`
-        : pr > 0 && !g.canMerge
-          ? `<p class="inline-note">${I("alert")}<span>${t("目前市場狀態不可合併持倉。", "Merging is disabled in the current market state.")}</span></p>`
-          : ""
+      : both ? `<p class="inline-note">${I("info")}<span>${t("兩邊不會互相抵銷。每對開獎時固定派付 1 U，要提早退出請分別賣出。", "The two sides do not cancel out. Each pair pays 1 U at settlement. To exit earlier, sell each side.")}</span></p>` : ""
   }
   </article>`;
 }
@@ -1561,11 +1529,6 @@ function fillRows() {
           seq: f.seq,
         });
     });
-    (m.mergeLog || [])
-      .filter((g) => g.u === u)
-      .forEach((g, k) =>
-        out.push({ id: `M${m.id}-G${g.seq}`, merge: true, m, q: g.q, time: g.time, seq: g.seq + 0.5 }),
-      );
   }
   return out.sort((a, b) => b.seq - a.seq);
 }
@@ -1583,9 +1546,7 @@ function fillsHTML() {
     return `<p class="muted">${fillQuery.trim() ? t("查無此委託號或成交號。", "No fills match this order or fill ID.") : t("尚無成交紀錄。", "No fills yet.")}</p>`;
   return `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">${t("成交明細", "Fill history")}</caption><thead><tr><th scope="col">${t("成交號", "Fill ID")}</th><th scope="col">${t("委託號", "Order")}</th><th scope="col">${t("時間", "Time")}</th><th scope="col">${t("市場", "Market")}</th><th scope="col">${t("方向", "Side")}</th><th scope="col">${t("單價", "Price")}</th><th scope="col">${t("份數", "Shares")}</th><th scope="col">${t("角色", "Role")}</th><th scope="col">${t("手續費", "Fee")}</th></tr></thead><tbody>${rows
     .map((r) =>
-      r.merge
-        ? `<tr class="mrg"><td data-l="${t("成交號", "Fill ID")}">${r.id}</td><td data-l="${t("委託號", "Order")}">—</td><td data-l="${t("時間", "Time")}">${fmt(r.time)}</td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td><td data-l="${t("方向", "Side")}">${t("合併 YES + NO", "Merge YES + NO")}</td><td data-l="${t("單價", "Price")}">${t("每對 1 U", "1 U per pair")}</td><td data-l="${t("份數", "Shares")}">${r.q} ${t("對", "pairs")}</td><td data-l="${t("角色", "Role")}">${t("持倉操作", "Position action")}</td><td data-l="${t("手續費", "Fee")}">0</td></tr>`
-        : `<tr><td data-l="${t("成交號", "Fill ID")}">${esc(r.id)}</td><td data-l="${t("委託號", "Order")}">${r.on != null ? "#" + oid(r.on) : "—"}</td><td data-l="${t("時間", "Time")}">${fmt(r.time)}</td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td><td data-l="${t("方向", "Side")}">${r.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(r.x)}</td><td data-l="${t("單價", "Price")}">${px(r.p)} U</td><td data-l="${t("份數", "Shares")}">${r.q}</td><td data-l="${t("角色", "Role")}">${r.role === "taker" ? t("吃單", "Taker") : t("掛單", "Maker")}</td><td data-l="${t("手續費", "Fee")}">${money(r.fee)} U</td></tr>`,
+      `<tr><td data-l="${t("成交號", "Fill ID")}">${esc(r.id)}</td><td data-l="${t("委託號", "Order")}">${r.on != null ? "#" + oid(r.on) : "—"}</td><td data-l="${t("時間", "Time")}">${fmt(r.time)}</td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td><td data-l="${t("方向", "Side")}">${r.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(r.x)}</td><td data-l="${t("單價", "Price")}">${px(r.p)} U</td><td data-l="${t("份數", "Shares")}">${r.q}</td><td data-l="${t("角色", "Role")}">${r.role === "taker" ? t("吃單", "Taker") : t("掛單", "Maker")}</td><td data-l="${t("手續費", "Fee")}">${money(r.fee)} U</td></tr>`,
     )
     .join("")}</tbody></table></div>`;
 }
@@ -1617,11 +1578,11 @@ function settleTab() {
         : showRetry && pi.state === "failed"
           ? step("fail", "alert", t("派付", "Payout"), t(`派付失敗 · 待入帳 ${money(pi.owed)} U，待補派`, `Failed · ${money(pi.owed)} U pending retry`))
           : showRetry
-            ? step("warn", "alert", t("派付", "Payout"), t(`狀態未知 · 待入帳 ${money(pi.owed)} U，待查單`, `Unknown · ${money(pi.owed)} U pending check`))
+            ? step("warn", "alert", t("派付", "Payout"), t(`入帳待查 · 待入帳 ${money(pi.owed)} U`, `Unknown · ${money(pi.owed)} U pending check`))
             : step("done", "check", t("派付", "Payout"), pi.due === 0 && pi.paid === 0 ? t("已結算（無應得）", "Settled (no payout due)") : t(`已入帳 ${money(pi.paid)} U${creditAt ? " · " + fmtMs(creditAt) : ""}`, `${money(pi.paid)} U credited${creditAt ? " · " + fmtMs(creditAt) : ""}`));
       const totalPnl = b.realized + b.settle;
       return `<article class="pcard"><header><div><small${pLang()}>${topic(m.id)}${!g.listed && g.code !== "transfer" ? ` · ${t("已隱藏，保留紀錄", "Hidden, history kept")}` : ""}</small><button class="q-title"${pLang()} data-a="open:${m.id}:0">${title(m.id)}</button></div>${stChip(m)}</header>
-    <ol class="tl">${step("done", "check", t("交易截止", "Trading closed"), fmtMs(g.close))}${step(paid ? "done" : "wait", paid ? "check" : "clock", t("官方結果", "Official result"), paid ? (currentResult(m) === -1 ? t("正式作廢", "Voided") : side(currentResult(m))) : t("等候官方結果核對", "Waiting for official result"))}${payStep}${step(fixing(m) || pi.claim ? "warn" : paid && !showRetry ? "done" : "wait", fixing(m) || pi.claim ? "alert" : paid && !showRetry ? "check" : "clock", t("更正紀錄", "Corrections"), fixText(m))}</ol>
+    <ol class="tl">${step("done", "check", t("交易截止", "Trading closed"), fmtMs(g.close))}${step(paid ? "done" : "wait", paid ? "check" : "clock", t("官方結果", "Official result"), paid ? (currentResult(m) === -1 ? t("正式作廢", "Voided") : side(currentResult(m))) : t("待官方結果", "Waiting for official result"))}${payStep}${step(fixing(m) || pi.claim ? "warn" : paid && !showRetry ? "done" : "wait", fixing(m) || pi.claim ? "alert" : paid && !showRetry ? "check" : "clock", t("更正紀錄", "Corrections"), fixText(m))}</ol>
     ${showRetry ? row(t("應得派付", "Total due"), money(pi.due) + " U") + row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U", "warn") + row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "") : ""}
     ${paid && !showRetry ? row(t("累計實際派付", "Actually credited"), money(pi.paid) + " U") : pi.paid > 0 ? row(t("已入帳部分", "Credited so far"), money(pi.paid) + " U") : ""}
     ${m.d2 && (m.d2.credits[u] || m.d2.recovered[u]) ? row(t("截止提前調整", "Earlier-close adjustment"), signed(m.d2.credits[u] - m.d2.recovered[u]) + " U") : ""}
@@ -1674,7 +1635,7 @@ function my() {
 
 // ---------- wallet ----------
 const why = (code) => (WHY[code] ? t(...WHY[code]) : esc(code || ""));
-const entryName = (type) => t(type, { 下單: "Order charge", 退款: "Refund", 賣出: "Sold", 合併: "Merged", 派付: "Payout", 補派: "Correction credit", 追回: "Authorized return" }[type] || type);
+const entryName = (type) => t(type, { 下單: "Order charge", 退款: "Refund", 賣出: "Sold", 派付: "Payout", 補派: "Correction credit", 追回: "Returned overpayment" }[type] || type);
 function wallet() {
   if (guest) return loginBox();
   const S = summary(),
@@ -1691,14 +1652,14 @@ function wallet() {
   <div class="ph"><h2 class="sec">${t("預測市場帳變", "Prediction Market ledger")}</h2>${walletMarket != null ? `<div class="wallet-filter"><span${pLang()}>${title(walletMarket)}</span><button type="button" data-a="clearWalletM">${t("顯示全部", "Show all")}</button></div>` : ""}</div>
   ${
     rows.length
-      ? `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">${t("預測市場帳變明細", "Prediction Market ledger entries")}</caption><thead><tr><th scope="col">${t("時間", "Time")}</th><th scope="col">${t("項目", "Item")}</th><th scope="col">${t("市場", "Market")}</th><th scope="col">${t("金額", "Amount")}</th><th scope="col">${t("變動後餘額", "Balance after")}</th></tr></thead><tbody>${rows.map((r) => `<tr><td data-l="${t("時間", "Time")}">${fmtMs(r.time)}</td><td data-l="${t("項目", "Item")}"><span>${entryName(r.type)}${r.order ? ` #${oid(r.order)}` : ""}${r.why ? `<small class="muted"> ${why(r.why)}</small>` : ""}</span></td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.market)}</td><td data-l="${t("金額", "Amount")}" class="${pnlCls(r.delta)}">${signed(r.delta)} U</td><td data-l="${t("變動後餘額", "Balance after")}">${money(r.after)} U</td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">${t("預測市場帳變明細", "Prediction Market ledger entries")}</caption><thead><tr><th scope="col">${t("時間", "Time")}</th><th scope="col">${t("項目", "Item")}</th><th scope="col">${t("市場", "Market")}</th><th scope="col">${t("金額", "Amount")}</th><th scope="col">${t("變動後餘額", "Balance after")}</th></tr></thead><tbody>${rows.map((r) => `<tr><td data-l="${t("時間", "Time")}">${fmtMs(r.time)}</td><td data-l="${t("項目", "Item")}"><span>${entryName(r.type)}${r.order ? ` #${oid(r.order)}` : ""}${r.why ? `<small class="muted"> ${why(r.why)}${r.caseId ? ` · ${esc(r.caseId)}` : ""}</small>` : ""}</span></td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.market)}</td><td data-l="${t("金額", "Amount")}" class="${pnlCls(r.delta)}">${signed(r.delta)} U</td><td data-l="${t("變動後餘額", "Balance after")}">${money(r.after)} U</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="muted">${t("還沒有帳變。", "No ledger entries yet.")}</p>`
   }</section>`;
 }
 
 // ---------- account -> 投注紀錄 -> 預測市場 (read-only) ----------
 function accountBetsRows() {
-  return fillRows().filter(row => !row.merge);
+  return fillRows();
 }
 function accountBetsHTML() {
   if (betCat === "games") {
@@ -1784,8 +1745,8 @@ const steps = [
     spot: ".ticket",
   },
   {
-    h: ["轉售與合併", "Sell or merge"],
-    b: ["截止前可把份額賣給本站其他會員。沒有買方就無法立即賣出，可以掛單等候。同一題同時持有 YES 和 NO，可在我的交易合併，每對取回 1 U。", "Before close you can sell shares to other members. With no buyer you cannot sell right away, but you can list a limit order. Holding both YES and NO, merge pairs in My trades for 1 U each."],
+    h: ["提早賣出", "Sell before close"],
+    b: ["截止前可把份額賣給本站其他會員。沒有買方就無法立即賣出，可以掛單等候。同一題同時持有 YES 和 NO 不會互相抵銷，每對開獎時固定派付 1 U。", "Before close you can sell shares to other members. With no buyer you cannot sell right away, but you can list a limit order. Holding both YES and NO does not cancel out; each pair pays 1 U at settlement."],
     go: () => {
       if (page === "trade") {
         pick(i, d, true);
@@ -2414,33 +2375,6 @@ function act(a) {
       }
     }
     return;
-  } else if (k === "pairsAll") {
-    const el = $("#pairs-" + j);
-    if (el) {
-      el.value = el.max;
-      pairDraft.delete(pairKey(j));
-      syncMergeInput(j);
-    }
-    return;
-  } else if (k === "mergeDlg") {
-    if (isSuspended(s, u)) return show(t("交易權已停用，不能合併。原持倉保留到結算。", "Trading is disabled, so merging is unavailable. Positions stay until settlement."));
-    if (!gateOf(m).canMerge)
-      return show(t("目前市場狀態不可合併持倉。", "Merging is disabled in the current market state."));
-    const pr = Math.min(free(m, u, 0), free(m, u, 1)),
-      rawVal = $("#pairs-" + j)?.value,
-      mv = validateMergeVal(rawVal, pr);
-    if (!mv.ok) {
-      syncMergeInput(j);
-      return;
-    }
-    const n = Math.min(mv.n, pr);
-    return modal(
-      dlg(
-        t("合併持倉", "Merge pairs"),
-        `<p class="dlg-sub"${pLang()}>${title(j)}</p>${row(t("合併", "Merge"), t(`${n} 對（YES + NO 各 ${n} 份）`, `${n} pairs (${n} YES + ${n} NO)`))}${row(t("取回", "You get back"), money(n * U) + " U", "strong")}${row(t("合併後剩餘", "Left after merge"), `YES ${m.pos[u][0] - n} · NO ${m.pos[u][1] - n}`)}${row(t("手續費", "Fee"), "0 U")}<p class="fine">${t("合併後這些份額不再參與結算。", "Merged shares no longer take part in settlement.")}</p>`,
-        closeBtn() + `<button type="button" class="primary" data-a="doMerge:${j}:${n}" ${offline ? "disabled" : ""}>${t("確認合併", "Merge")}</button>`,
-      ),
-    );
   } else if (k === "cancel") {
     // P0-05: confirmation dialog before single-order cancel
     const o = m.orders.find((o) => o.n === +y && o.u === u);
@@ -2534,7 +2468,6 @@ function act(a) {
     pending = null;
     pendingHold = null;
     pendingCancel = null;
-    pairDraft.clear();
     budgetEdited = false;
     budget = defaultBudget();
     if (page !== "lobby") page = "home";
@@ -2636,13 +2569,6 @@ function act(a) {
         );
         return t(`已撤銷 ${os.length} 筆委託`, `${os.length} orders canceled`);
       }
-      if (k === "doMerge") {
-        if (!gateOf(cm).canMerge) throw Error("gate");
-        const n = +y;
-        merge(s, cm, u, n);
-        pairDraft.delete(pairKey(j));
-        return t(`已合併 ${n} 對，取回 ${money(n * U)} U`, `Merged ${n} pairs; ${money(n * U)} U returned`);
-      }
       throw Error("unknown");
     });
     if (editRaceModal) {
@@ -2699,7 +2625,7 @@ function safe(a) {
         : e.message === "rule"
           ? e.text
         : e.message === "suspended"
-          ? t("交易權已停用，不能下單或合併。", "Trading is disabled; you cannot place orders or merge.")
+          ? t("交易權已停用，不能下單。", "Trading is disabled; you cannot place orders.")
         : e.message === "quote"
           ? t("試算已過期，請重新預覽後再送出。", "The estimate expired. Review the order again before submitting.")
         : e.message === "hold"
@@ -2952,12 +2878,6 @@ document.oninput = (e) => {
     acctQuery = e.target.value;
     const ab = $("#acct-bets");
     if (ab) ab.innerHTML = accountBetsHTML();
-  } else if (id.startsWith("pairs-")) {
-    const mid = Number(id.slice(6));
-    if (Number.isInteger(mid)) {
-      pairDraft.set(pairKey(mid), e.target.value);
-      syncMergeInput(mid);
-    }
   }
 };
 document.onchange = (e) => {

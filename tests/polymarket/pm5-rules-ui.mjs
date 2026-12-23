@@ -25,7 +25,7 @@ async function scene(name, fn) {
   await member();
   await o.goto(`${url}/backoffice/polymarket/self.html`);
   const on = (a) => (v) => v.startsWith("mode:") ? a.selectOption("#ordtype", v.slice(5)) : a.locator(`[data-a="${v}"]`).first().click();
-  const state = () => o.evaluate(() => JSON.parse(localStorage.getItem("pm5.5-A")));
+  const state = () => o.evaluate(() => JSON.parse(localStorage.getItem("pm5.6-A")));
   const buy = async (m = 0) => { for (const a of [`open:${m}:0`, "amt:100", "review", "send"]) await on(p)(a); };
   await fn({ p, o, act: on(p), op: on(o), state, buy, member, text: (sel) => p.locator(sel).innerText() });
   assert.deepEqual(errors, [], name);
@@ -51,10 +51,21 @@ try {
       await member("&m=0");
       assert.match(await text(".d-ticket"), /官方結果為 NO/);
       // The other side of the trade was underpaid and sees the credit in the wallet ledger.
-      await op("rev-tab:tickets"); await op("recover-case:0:1");
+      await op("rev-tab:tickets"); await op("claim-dlg:back:adj:0:1");
+      await o.locator("#claimAmount").fill("30"); await op("claim-save:back:adj:0:1");
+      assert.equal((await state()).cash[1], z.cash[1], "consent evidence is required");
+      await o.locator("#caseReason").fill("Synthetic consent"); await o.locator("#claimAck").check(); await op("claim-save:back:adj:0:1");
       await member("&view=wallet");
       assert.match(await text(".wallet"), /追回/);
+      assert.match(await text(".wallet"), /會員同意返還/);
       assert.equal((await state()).cash[1], z.cash[1] - 30 * U);
+      assert.equal((await state()).ops.auditLog[0].reason, "Synthetic consent");
+      await op("claim-dlg:plan:adj:0:1"); await o.locator("#caseReason").fill("Synthetic plan"); await o.locator("#claimAck").check(); await op("claim-save:plan:adj:0:1");
+      const pl = await state();
+      assert.equal(pl.ms[0].adjust.cases[1].manual, true); assert.equal(pl.cash[1], z.cash[1] - 30 * U, "a plan never touches the wallet");
+      await op("claim-dlg:off:adj:0:1"); await o.locator("#caseReason").fill("Synthetic write-off"); await o.locator("#claimAck").check(); await op("claim-save:off:adj:0:1");
+      const w = await state();
+      assert.equal(w.ms[0].adjust.cases[1].writtenOff, 70 * U); assert.equal(w.cash[1], z.cash[1] - 30 * U, "a write-off never touches the wallet");
       await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my&lang=en`); await act("mytab:settle");
       assert.match(await text(".mybody"), /result is now NO/);
     }),
@@ -116,11 +127,11 @@ try {
       await buy();
       await p.evaluate(async () => {
         const { order, cancelOrders } = await import("/client/polymarket/pm5-book.js");
-        const z = JSON.parse(localStorage.getItem("pm5.5-A")), m = z.ms[0];
+        const z = JSON.parse(localStorage.getItem("pm5.6-A")), m = z.ms[0];
         m.terms = { model: "curve", k: 0.001, r: 0 };
         cancelOrders(z, m, () => true, "user");
         order(z, 0, 0, 1, false, 86, 250);
-        localStorage.setItem("pm5.5-A", JSON.stringify(z));
+        localStorage.setItem("pm5.6-A", JSON.stringify(z));
       });
       await member("&m=0");
       const before = (await state()).cash[1];
@@ -156,7 +167,8 @@ try {
       assert.equal(z.cash[1] - before.cash[1], 2.5 * U);
       assert.equal(z.cash[2], before.cash[2], "a claim is never debited");
       assert.equal(z.ops.auditLog[0].reason, "Synthetic settlement");
-      await op("rev-tab:tickets"); await op("recover-d2:0:2");
+      await op("rev-tab:tickets"); await op("claim-dlg:back:d2:0:2");
+      await o.locator("#claimAmount").fill("1.25"); await o.locator("#caseReason").fill("Synthetic consent"); await o.locator("#claimAck").check(); await op("claim-save:back:d2:0:2");
       assert.equal((await state()).ms[0].d2.cases[2].recovered, 1.25 * U);
       await op("nav:events"); await op("retry-res:0");
       const y = await state();
@@ -225,8 +237,8 @@ try {
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1 && x.sell).length, 1);
       // Hiding a question with holders leaves it transfer-only.
       await p.evaluate(async () => {
-        const B = await import("/client/polymarket/pm5-book.js"), z = JSON.parse(localStorage.getItem("pm5.5-A"));
-        B.setDisplay(z, z.ms[0], false); localStorage.setItem("pm5.5-A", JSON.stringify(z));
+        const B = await import("/client/polymarket/pm5-book.js"), z = JSON.parse(localStorage.getItem("pm5.6-A"));
+        B.setDisplay(z, z.ms[0], false); localStorage.setItem("pm5.6-A", JSON.stringify(z));
       });
       await member(); await act("fav");
       assert.match(await text("#list"), /只轉讓/);

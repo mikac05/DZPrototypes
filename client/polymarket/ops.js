@@ -1,4 +1,4 @@
-import { report, bindReport, clearReport } from "./reports.js";
+import { report, bindReport, clearReport, refText } from "./reports.js";
 import { toZhCN, applyZhCN } from "./zh-cn.js";
 import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout, setSuspended, isSuspended, quarantined, ruleBlocked, addRevision, syncCatalog, cancelOrders, orderCharge, marketFlows, WHY, TERMS } from "./pm5-book.js";
 import {
@@ -14,11 +14,11 @@ import {
   settle,
   audit,
 } from "./pm5-book.js";
-import { voidPlan, applyVoid, correctionPlan, applyCorrection, currentResult, recover, enforceLimits, retroTrace, newDay, applyD2, recoverD2, d2Members, DEFAULT_LIMITS } from "./pm5-rules.js";
+import { voidPlan, applyVoid, correctionPlan, applyCorrection, currentResult, recover, writeOff, claimLeft, claimId, enforceLimits, retroTrace, newDay, applyD2, d2Members, DEFAULT_LIMITS } from "./pm5-rules.js";
 
 /* =========================================================================
  * PM-V5 Tenant Backoffice (ADMIN ONLY)
- * Shared state key: pm5.5-{site} (A / B), synced via localStorage storage event.
+ * Shared state key: pm5.6-{site} (A / B), synced via localStorage storage event.
  * Uses the shared PM-V5 trading gate. No tenant inventory / market-making supply UI.
  * Synthetic prototype — no external provider, wallet, or network calls.
  * ========================================================================= */
@@ -83,7 +83,7 @@ const sideLabel = (d) => (d === 0 ? "YES" : d === 1 ? "NO" : "作廢");
 const cash = (micro) => +(micro / U).toFixed(6);
 const cashFixed = (micro) => cash(micro).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});
 const px = (cents) => (cents / 100).toFixed(2);
-const key = (st = site) => "pm5.5-" + st;
+const key = (st = site) => "pm5.6-" + st;
 
 function fmt(ts, tz = s.zone) {
   if (!ts) return "—";
@@ -192,7 +192,7 @@ function hydrate(raw) {
       const info = base.ops.markets[m.id].retroCloseInfo;
       if (info && !info.suspectFills) {
         const trace = retroTrace(m, info.newClose);
-        Object.assign(info, { suspectFills: trace.fills, suspectMerges: trace.merges, links: trace.links });
+        Object.assign(info, { suspectFills: trace.fills, links: trace.links });
       }
     }
     base.ops.schedules = Array.isArray(base.ops.schedules) ? base.ops.schedules : [];
@@ -269,7 +269,7 @@ const ui = {
 };
 
 // Apply saved theme
-if (localStorage.getItem("pm5.5-theme") === "light") {
+if (localStorage.getItem("pm5.6-theme") === "light") {
   document.documentElement.classList.add("light");
 }
 
@@ -519,7 +519,7 @@ function buildFillRows() {
 function buildLedgerRows(){
   // The same entries as 財務管理 → 帳變紀錄 and the member wallet.
   return s.ledger.map(e=>({time:e.time,u:e.u,marketId:e.market,marketTitle:C[e.market].title,
-    type:e.type,why:WHY[e.why]?.[0]||"",amount:e.delta,after:e.after,ref:e.ref}));
+    type:e.type,why:WHY[e.why]?.[0]||"",amount:e.delta,after:e.after,ref:refText(e)}));
 }
 
 // ---- Dialog Helpers ----
@@ -1037,6 +1037,7 @@ function renderReviewsPage() {
   const voidable = s.ms.filter((m) => canVoid(s, m));
   const correctable = s.ms.filter(canCorrect);
   const cases = s.ms.map((m) => [m, openCase(m)]).filter(([, kind]) => kind);
+  const openClaims = s.ms.flatMap((m) => [...(m.adjust?.cases || []), ...(m.d2?.cases || [])]).filter((c) => claimLeft(c)).length;
 
   return `
     <div class="page-head">
@@ -1055,7 +1056,7 @@ function renderReviewsPage() {
         <button class="tab-btn ${ui.reviewTab === "void" ? "active" : ""}" data-a="rev-tab:void">正式作廢 <span class="tab-count">${voidable.length}</span></button>
         <button class="tab-btn ${ui.reviewTab === "correct" ? "active" : ""}" data-a="rev-tab:correct">派付後改判 <span class="tab-count">${correctable.length}</span></button>
         <button class="tab-btn ${ui.reviewTab === "done" ? "active" : ""}" data-a="rev-tab:done">執行紀錄 <span class="tab-count">${s.ops.reviews.length}</span></button>
-        <button class="tab-btn ${ui.reviewTab === "tickets" ? "active" : ""}" data-a="rev-tab:tickets">客服申訴與追款案件 <span class="tab-count">${s.ops.tickets.length}</span></button>
+        <button class="tab-btn ${ui.reviewTab === "tickets" ? "active" : ""}" data-a="rev-tab:tickets">客服申訴與追款案件 <span class="tab-count">${s.ops.tickets.length + openClaims}</span></button>
       </div>
       <div class="panel-body">
         ${
@@ -1113,7 +1114,7 @@ const d2Open = (meta, status) => { if (meta.retroCloseInfo?.status !== status) t
 const ruleOpen = (meta) => { if (!meta.ruleChange || meta.ruleChange.status === "confirmed") throw Error("案件狀態已變更，請重新核對"); };
 function d2Facts(m) {
   const x = getMeta(m).retroCloseInfo;
-  return [["原截止", fmt(x.oldClose)], ["新截止", fmt(x.newClose)], ["隔離成交", x.suspectFills.length + " 筆"], ["隔離合併", x.suspectMerges.length + " 筆"], ["後續轉售或合併", x.links.length + " 筆"]];
+  return [["原截止", fmt(x.oldClose)], ["新截止", fmt(x.newClose)], ["隔離成交", x.suspectFills.length + " 筆"], ["後續轉售", x.links.length + " 筆"]];
 }
 const factList = (rows) => `<div class="kv-list">${rows.map(([a, b]) => `<div class="kv-row"><span>${a}</span><strong>${esc(b)}</strong></div>`).join("")}</div>`;
 function caseRow(m, kind) {
@@ -1123,7 +1124,7 @@ function caseRow(m, kind) {
     ? ["結果衝突", "官方結果與選項對不上，已停止派付。", b("conflict", "確認官方唯一結果", "primary")]
     : kind === "d2"
       ? ["截止提前", d2.status === "pending"
-          ? `截止由 ${fmtShort(d2.oldClose)} 提前到 ${fmtShort(d2.newClose)}，隔離 ${d2.suspectFills.length} 筆成交、${d2.suspectMerges.length} 筆合併。`
+          ? `截止由 ${fmtShort(d2.oldClose)} 提前到 ${fmtShort(d2.newClose)}，隔離 ${d2.suspectFills.length} 筆成交。`
           : `已認定無效，${d2Members(m, d2).length} 位會員待人工處理。結案前不派付。`,
         d2.status === "pending" ? b("d2-valid", "認定有效") + b("d2-invalid", "認定無效，轉人工", "warn") : b("d2-close", "填寫處理結果並結案", "primary")]
       : ["題意變更", [
@@ -1162,6 +1163,24 @@ function openCaseDialog(kind, id) {
   openDialog(c.title, `${factList([["場次", C[id].title + "（" + marketBiz(s, id) + "）"], ...c.facts(m)])}
     <div class="callout ${c.danger ? "danger" : "info"}">${c.text}</div>${caseReasonField(c.hint)}`,
     `<button class="btn" data-a="dlg-close">取消</button><button class="btn ${c.danger ? "danger-solid" : "primary"}" data-a="case-confirm:${kind}:${id}">${c.ok}</button>`);
+}
+function openClaimDialog(kind, d2, mId, u) {
+  const m = s.ms[mId], c = (d2 ? m.d2 : m.adjust)?.cases[u], back = kind === "back", plan = kind === "plan", src = d2 ? "d2" : "adj";
+  if (!claimLeft(c)) return show("這個案件已沒有待追回金額。");
+  const facts = factList([["案件", claimId(s, m, u, d2)], ["場次", C[mId].title], ["會員", `${MEMBERS[u].name}（${MEMBERS[u].code}）`],
+    ["待追回", cashFixed(claimLeft(c)) + " U"], ["會員可用餘額", cashFixed(available(s, u)) + " U"], ["更正預備款", s.ops.cfg.reserveBalance.toFixed(2) + " U"]]);
+  openDialog(back ? "登錄追回" : plan ? "標記協商／分期" : "核銷待追回", back ? `${facts}
+      <div class="callout info">會員同意後才登錄。確認後扣會員錢包，記一筆「追回」，同額回補更正預備款。可以分次登錄，每次各記一筆。</div>
+      <div class="field"><label>追回金額（U） <span class="text-danger">*</span></label><input id="claimAmount" type="number" min="0.01" step="0.01"></div>
+      <div class="field"><label>會員同意依據 <span class="text-danger">*</span></label><input id="caseReason" type="text" placeholder="例：客服案件 CS-1023，會員書面同意"></div>
+      <label class="case-ack"><input id="claimAck" type="checkbox"> 已核對金額與會員同意紀錄，確認後立即扣款且不能撤回</label>` : plan ? `${facts}
+      <div class="callout info">只標記狀態，不動錢包和預備款。之後照協議分次登錄追回。這場若再改判，轉人工處理。</div>
+      ${caseReasonField("例：會員同意分 3 期，每月 10 日")}
+      <label class="case-ack"><input id="claimAck" type="checkbox"> 已核對協議內容</label>` : `${facts}
+      <div class="callout warn">核銷剩餘的待追回金額，由租戶承擔。會員錢包和更正預備款都不變。核銷後這個案件不能再登錄追回，該場之後若再改判，轉人工處理。</div>
+      ${caseReasonField("例：會員已停用且無餘額，經主管核准")}
+      <label class="case-ack"><input id="claimAck" type="checkbox"> 已核對，確認後不能撤回</label>`,
+    `<button class="btn" data-a="dlg-close">取消</button><button class="btn ${back || plan ? "primary" : "danger-solid"}" data-a="claim-save:${kind}:${src}:${mId}:${u}">${back ? "確認追回" : plan ? "確認標記" : "確認核銷"}</button>`);
 }
 function runCase(kind, id) {
   const reason = caseReason();
@@ -1243,7 +1262,7 @@ function renderVoidForm(list) {
   const pv = planFor(s, target.id, "void");
   return `
     <div style="display:grid;gap:14px">
-      <div class="callout warn">限尚未派付、原約允許且官方已正式作廢的場次。現持 YES、NO 每份各付 0.50 U，另退全場原手續費。已合併份額不重建。</div>
+      <div class="callout warn">限尚未派付、原約允許且官方已正式作廢的場次。現持 YES、NO 每份各付 0.50 U，另退全場原手續費。</div>
       <div class="form-grid">${marketField(list, target)}${reasonField("例：官方公告賽事取消，依原約作廢")}</div>
       <div class="table-wrap">
         <table class="el-table">
@@ -1299,8 +1318,8 @@ function renderCorrectionForm(list) {
 function renderTicketsTab() {
   const corrCases = [];
   for (const m of s.ms) {
-    for (const c of m.adjust?.cases || []) if (c) corrCases.push({ marketId: m.id, ref: "ADJ" + c.round, act: "recover-case", ...c });
-    for (const c of m.d2?.cases || []) if (c) corrCases.push({ marketId: m.id, ref: "D2", act: "recover-d2", ...c });
+    for (const c of m.adjust?.cases || []) if (c) corrCases.push({ marketId: m.id, src: "adj", ...c });
+    for (const c of m.d2?.cases || []) if (c) corrCases.push({ marketId: m.id, src: "d2", ...c });
   }
   return `
     <div style="display:grid;gap:14px">
@@ -1310,24 +1329,26 @@ function renderTicketsTab() {
       ${
         corrCases.length
           ? `<div class="panel">
-              <div class="panel-head"><h3>待追回差額案件（不自動扣款）</h3></div>
+              <div class="panel-head"><h3>待追回案件</h3><span class="text-muted">全部人工處理，系統不自動扣款、抵扣或核銷</span></div>
               <div class="table-wrap">
                 <table class="el-table">
-                  <thead><tr><th>案件／場次</th><th>會員</th><th>待追回</th><th>已實際追回</th><th>狀態（D5）</th><th>操作</th></tr></thead>
+                  <thead><tr><th>案件／場次</th><th>會員</th><th>待追回</th><th>已追回</th><th>已核銷</th><th>狀態</th><th>操作</th></tr></thead>
                   <tbody>
                     ${corrCases
                       .map(
                         (c) => `
                           <tr>
-                            <td><code>${c.ref}</code> · ${esc(C[c.marketId].title)}</td>
+                            <td><code>${claimId(s, s.ms[c.marketId], c.u, c.src === "d2")}</code> · ${esc(C[c.marketId].title)}</td>
                             <td>${MEMBERS[c.u].name}（${MEMBERS[c.u].code}）</td>
-                            <td class="text-danger">${cashFixed(c.amount - c.recovered)} U</td>
+                            <td class="text-danger">${cashFixed(claimLeft(c))} U</td>
                             <td class="text-good">${cashFixed(c.recovered)} U</td>
-                            <td><span class="tag ${c.manual ? "purple" : "warn"}">${c.manual ? "協商／分期中（轉人工處理）" : c.recovered >= c.amount ? "已全額回補" : "待處理"}</span></td>
+                            <td>${cashFixed(c.writtenOff || 0)} U</td>
+                            <td><span class="tag ${!claimLeft(c) ? "" : c.manual ? "purple" : "warn"}">${c.writtenOff ? "已核銷" : !claimLeft(c) ? "已全額追回" : c.manual ? "協商／分期中" : "待人工處理"}</span></td>
                             <td>
                               <div class="action-cell">
-                                <button class="btn sm" data-a="${c.act}:${c.marketId}:${c.u}" ${c.recovered >= c.amount ? "disabled" : ""}>登錄已授權返還（回補預備款）</button>
-                                <button class="btn sm" data-a="flag-negotiate:${c.marketId}:${c.u}" ${c.manual || c.ref === "D2" ? "disabled" : ""}>標記協商／分期（D5）</button>
+                                <button class="btn sm primary" data-a="claim-dlg:back:${c.src}:${c.marketId}:${c.u}" ${claimLeft(c) ? "" : "disabled"}>登錄追回</button>
+                                <button class="btn sm" data-a="claim-dlg:off:${c.src}:${c.marketId}:${c.u}" ${claimLeft(c) ? "" : "disabled"}>核銷</button>
+                                <button class="btn sm" data-a="claim-dlg:plan:${c.src}:${c.marketId}:${c.u}" ${c.manual || !claimLeft(c) ? "disabled" : ""}>標記協商／分期</button>
                               </div>
                             </td>
                           </tr>
@@ -1529,7 +1550,7 @@ function renderSettingsPage() {
         </div>
         <div class="panel-body" style="display:grid;gap:12px">
           ${MEMBERS.map((mb) => { const off = isSuspended(s, mb.id); return `<div class="switch-row">
-            <div><strong>${mb.name}（${mb.code}）</strong><small>${off ? "已停用：不能買賣或合併，持倉保留到結算。" : "可交易。停用後立即撤銷全部掛單，不能買賣或合併。"}</small></div>
+            <div><strong>${mb.name}（${mb.code}）</strong><small>${off ? "已停用：不能買賣，持倉保留到結算。" : "可交易。停用後立即撤銷全部掛單，不能買賣。"}</small></div>
             <button class="btn sm ${off ? "success" : "warn"}" data-a="suspend:${mb.id}">${off ? "恢復交易權" : "停用交易權"}</button></div>`; }).join("")}
           <hr style="border:0;border-top:1px solid var(--border);margin:2px 0">
           <div class="field">
@@ -1828,7 +1849,7 @@ function renderHelpPage() {
     </div>
 
     <div class="callout warn">
-      <strong>合成模擬邊界：</strong>本原型以瀏覽器 <code>localStorage</code>（鍵名 <code>pm5.5-${site}</code>）與合成時鐘運作，未串接真實供應商與主錢包。開新分頁開啟玩家端下單後，本頁會自動透過 <code>storage</code> 事件同步更新注單與財務報表。
+      <strong>合成模擬邊界：</strong>本原型以瀏覽器 <code>localStorage</code>（鍵名 <code>pm5.6-${site}</code>）與合成時鐘運作，未串接真實供應商與主錢包。開新分頁開啟玩家端下單後，本頁會自動透過 <code>storage</code> 事件同步更新注單與財務報表。
     </div>
 
     <div class="help-grid">
@@ -1863,6 +1884,7 @@ function renderHelpPage() {
           <li>先從右下角「演示」模擬官方通知。後台不能自行選擇勝方。</li>
           <li>到「異常與更正」查看逐人試算，填原因並二次確認。一人即可完成。</li>
           <li>作廢按每份 50% 結算並退還原手續費；改判少給的立即補派；多給的立待追回案，不自動扣款。</li>
+          <li>追回一律人工處理：會員同意後登錄金額與依據，錢包才扣款並記一筆「追回」。收不回來就核銷，會員錢包不動。</li>
         </ul>
       </article>
     </div>
@@ -2046,18 +2068,18 @@ function financeTable(){
   if(ui.finTab==="pnl"){
     const rows=[];
     // A day is the difference between the position replayed to its end and to its start.
-    const upTo=(m,u,keep)=>positionSummary({fills:m.fills.filter(f=>keep(f.time)),mergeLog:(m.mergeLog||[]).filter(g=>keep(g.time))},u);
+    const upTo=(m,u,keep)=>positionSummary({fills:m.fills.filter(f=>keep(f.time))},u);
     for(const m of markets) for(const {id:u,name,masked} of MEMBERS) {
       if(ui.finMember!=="all" && Number(ui.finMember)!==u || !m.fills.some(f=>f.taker===u||f.maker===u))continue;
       const full=positionSummary(m,u), end=upTo(m,u,t=>inDay(t)||before(t)), start=upTo(m,u,before), diff=k=>end[k]-start[k];
       const paidHere=full.settlement!=null&&inDay(m.paid.creditedAt?.[u]??m.paid.at);
       const own=test=>add(s.ledger.filter(e=>e.u===u&&e.market===m.id&&inDay(e.time)&&test(e)),e=>e.delta);
       const adjusted=own(e=>["補派","追回"].includes(e.type)), refund=own(isFeeBack), settled=paidHere?full.settlement:null;
-      if(day&&![diff("purchases"),diff("netSales"),diff("merged"),adjusted,refund].some(Boolean)&&!paidHere)continue;
-      rows.push([name+" · "+masked,title(m),money(diff("purchases")),money(diff("netSales")),money(diff("resale")),money(diff("merged")),
-        full.pending?"待入帳 "+money(full.receivable):money(settled),money(adjusted),money(refund),money(diff("resale")+diff("merged")+(settled||0)+adjusted+refund)]);
+      if(day&&![diff("purchases"),diff("netSales"),adjusted,refund].some(Boolean)&&!paidHere)continue;
+      rows.push([name+" · "+masked,title(m),money(diff("purchases")),money(diff("netSales")),money(diff("resale")),
+        full.pending?"待入帳 "+money(full.receivable):money(settled),money(adjusted),money(refund),money(diff("resale")+(settled||0)+adjusted+refund)]);
     }
-    return {headers:["會員","場次","買入本金","轉售淨收","轉售損益","合併損益","結算損益","更正淨額","退費","已實現合計"],rows,
+    return {headers:["會員","場次","買入本金","轉售淨收","轉售損益","結算損益","更正淨額","退費","已實現合計"],rows,
       note:"買入費計入移動平均成本。更正淨額為補派減追回。未確認的派付不計損益，也不會計成虧損。選單日時，只算當天發生的部分。"};
   }
   if(ui.finTab==="fees") return {
@@ -2077,14 +2099,14 @@ function financeTable(){
       return [title(m),fs.length,add(fs,f=>f.q),fs.length*2,money(entries(m,e=>e.type==="派付")),money(entries(m,e=>e.type==="補派")),money(reserve),
         money(-entries(m,e=>e.type==="追回")),money(add(m.orders,orderCharge)),money(x.difference)]}),
     note:"派付、補派和追回與「報表統計」同口徑。補派先用履約款，不足由預備款支付，所以會大於履約收支的更正補派。掛單已扣款是目前金額。"};
-  return {headers:["場次","期初履約款","開倉收款","合併兌付","派付","更正補派","期末履約款","其中待派付","差額","狀態"],
+  return {headers:["場次","期初履約款","開倉收款","派付","更正補派","期末履約款","其中待派付","差額","狀態"],
     rows:markets.map(m=>{
       const x=marketAccounting(m), flows=marketFlows(m), of=k=>add(flows.filter(f=>f.kind===k&&inDay(f.time)),f=>f.amount);
       const opening=add(flows.filter(f=>before(f.time)),f=>f.amount), closing=opening+add(flows.filter(f=>inDay(f.time)),f=>f.amount);
       const now=!day||day===siteDay(s.now);
-      return [title(m),money(opening),money(of("opening")),money(-of("merges")),money(-of("payouts")),money(-of("adjusted")),money(closing),
+      return [title(m),money(opening),money(of("opening")),money(-of("payouts")),money(-of("adjusted")),money(closing),
         now?money(x.awaiting):"—",now?money(closing-m.pot):money(x.difference),marketStatus(m).label];
-    }),note:"期初＋開倉收款－合併－派付－更正補派＝期末。選全部時期初為零，期末應等於目前履約款。轉售不改變履約款。預備款支付的補派不在這張表。"};
+    }),note:"期初＋開倉收款－派付－更正補派＝期末。選全部時期初為零，期末應等於目前履約款。轉售不改變履約款。預備款支付的補派不在這張表。"};
 }
 function renderFinancePage(){
   const {headers,rows,note}=financeTable();
@@ -2131,7 +2153,7 @@ function openPublishPreviewDialog() {
       <div class="kv-list">
         <div class="kv-row"><span>執行時區</span><strong>${s.zone}</strong></div>
         <div class="kv-row"><span>展示開始</span><strong>${isSched ? esc(ui.scheduleAt.replace("T"," ")) : "立即展示"}</strong></div>
-        <div class="kv-row"><span>演示交易規則</span><strong>面值 1 U · ${feeLabel(cfgTerms())}（展示後鎖定）</strong></div>
+        <div class="kv-row"><span>演示交易規則</span><strong>面值 1 U · ${feeLabel(cfgTerms())}（發布時鎖定）</strong></div>
       </div>
       <div>
         <strong>合格待展示場次（${validIds.length} 場）：</strong>
@@ -2359,7 +2381,7 @@ function openMarketInspectDialog(id) {
         <div class="kv-row"><span>選項映射 ID</span><strong><code>${c.options.map((o) => `${o.outcome}#${o.id}`).join(" / ")}</code></strong></div>
         <div class="kv-row"><span>鎖定履約款 ／ 持倉</span><strong>${cashFixed(m.pot)} U（YES ${pos[0]} ／ NO ${pos[1]}）</strong></div>
         <div class="kv-row"><span>累計成交 ／ 掛單</span><strong>${marketVolumeShares(m)} 份（${m.fills.length} 筆） ／ 掛單 ${m.orders.length} 筆</strong></div>
-        <div class="kv-row"><span>發布鎖定費率</span><strong>面值 1 U · ${m.on || m.fills.length || m.terms ? feeLabel(m.terms || TERMS) : "上架時鎖定，目前設定 " + feeLabel(cfgTerms())}</strong></div>
+        <div class="kv-row"><span>發布鎖定費率</span><strong>面值 1 U · ${m.on || m.fills.length || m.terms ? feeLabel(m.terms || TERMS) : pendingSchedule(m.id)?.terms ? feeLabel(pendingSchedule(m.id).terms) : "發布時鎖定，目前設定 " + feeLabel(cfgTerms())}</strong></div>
       </div>
       </details>
       <details class="source-info">
@@ -2540,7 +2562,7 @@ function handleAction(actionStr) {
 
   if (cmd === "theme-toggle") {
     const isLight = document.documentElement.classList.toggle("light");
-    localStorage.setItem("pm5.5-theme", isLight ? "light" : "dark");
+    localStorage.setItem("pm5.6-theme", isLight ? "light" : "dark");
     render();
     return;
   }
@@ -3068,7 +3090,7 @@ function handleAction(actionStr) {
                     <td>${mb.name}（${mb.code}）</td>
                     <td><code>${esc(m.paid.refs[mb.id])}</code></td>
                     <td>${cashFixed(m.paid.due[mb.id])} U</td>
-                    <td><span class="tag ${st === "paid" ? "good" : st === "failed" ? "danger" : "warn"}">${st === "paid" ? "已入帳（跳過）" : st === "failed" ? "確認失敗（可補派）" : "狀態未知（先查原單）"}</span></td>
+                    <td><span class="tag ${st === "paid" ? "good" : st === "failed" ? "danger" : "warn"}">${st === "paid" ? "已入帳（跳過）" : st === "failed" ? "確認失敗（可補派）" : "入帳待查（先查原單）"}</span></td>
                   </tr>
                 `;
               }).join("")}
@@ -3406,7 +3428,6 @@ function handleAction(actionStr) {
           oldClose,
           newClose,
           suspectFills: trace.fills,
-          suspectMerges: trace.merges,
           links: trace.links,
           status: "pending",
         };
@@ -3511,47 +3532,27 @@ function handleAction(actionStr) {
   }
 
   // D5 Recovery & Negotiation
-  if (cmd === "recover-case") {
-    const mId = Number(parts[1]), u = Number(parts[2]);
-    let step = 0;
-    commit((z) => {
-      const m = z.ms[mId], c = m.adjust?.cases[u];
-      if (!c) throw new Error("案件已由新的改判取代");
-      step = recover(z, m, u, Math.min(c.amount - c.recovered, 30 * U), available(z, u));
-      z.ops.cfg.reserveBalance = +(z.ops.cfg.reserveBalance + step / U).toFixed(6);
-      return `已登錄 ${MEMBERS[u].name} 授權返還 ${cashFixed(step)} U，並回補更正預備款。`;
-    }, "", (z) => ({
-      op: "登錄08B返還", biz: marketBiz(z, mId), caseId: "ADJ" + z.ms[mId].adjust.cases[u].round,
-      after: { addedU: cash(step), recoveredU: cash(z.ms[mId].adjust.cases[u].recovered) },
-      detail: `會員授權返還，回補預備款（${MEMBERS[u].code}）`,
-    }));
-    return;
-  }
-
-  if (cmd === "recover-d2") {
-    const mId = Number(parts[1]), u = Number(parts[2]);
-    let step = 0;
-    commit((z) => {
-      const m = z.ms[mId], c = m.d2?.cases[u];
-      if (!c) throw new Error("找不到這筆待追回");
-      step = recoverD2(z, m, u, Math.min(c.amount - c.recovered, 30 * U), available(z, u));
-      z.ops.cfg.reserveBalance = +(z.ops.cfg.reserveBalance + step / U).toFixed(6);
-      return `已登錄 ${MEMBERS[u].name} 授權返還 ${cashFixed(step)} U，並回補更正預備款。`;
-    }, "", (z) => ({ op: "登錄D2返還", biz: marketBiz(z, mId), after: { addedU: cash(step), recoveredU: cash(z.ms[mId].d2.cases[u].recovered) },
-      detail: `會員授權返還，回補預備款（${MEMBERS[u].code}）` }));
-    return;
-  }
-
-  if (cmd === "flag-negotiate") {
-    const mId = Number(parts[1]), u = Number(parts[2]);
-    commit((z) => {
-      const c = z.ms[mId].adjust?.cases[u];
-      if (!c) throw new Error("案件已由新的改判取代");
-      c.manual = true;
-    }, `已標記 ${MEMBERS[u].name} 為協商或分期，之後改判轉人工處理。`, (z) => ({
-      op: "標記D5協商分期", biz: marketBiz(z, mId), caseId: "ADJ" + z.ms[mId].adjust.cases[u].round,
-      before: { negotiated: false }, after: { negotiated: true }, detail: `標記 D5 人工處理（${MEMBERS[u].code}）`,
-    }));
+  if (cmd === "claim-dlg") return openClaimDialog(parts[1], parts[2] === "d2", Number(parts[3]), Number(parts[4]));
+  if (cmd === "claim-save") {
+    const back = parts[1] === "back", plan = parts[1] === "plan", d2 = parts[2] === "d2", mId = Number(parts[3]), u = Number(parts[4]);
+    const reason = caseReason();
+    if (!reason) return;
+    if (!$("#claimAck").checked) return show("請先勾選已核對。");
+    const id = claimId(s, s.ms[mId], u, d2), amount = back ? Math.round(Number($("#claimAmount").value) * U) : 0;
+    let done = 0;
+    const ok = commit((z) => {
+      const m = z.ms[mId];
+      if (plan) { (d2 ? m.d2 : m.adjust).cases[u].manual = true; return `已標記 ${MEMBERS[u].name} 為協商或分期。`; }
+      if (!back) { done = writeOff(z, m, u, reason, d2); return `已核銷 ${MEMBERS[u].name} ${cashFixed(done)} U，會員錢包不動。`; }
+      done = recover(z, m, u, amount, available(z, u), { basis: reason, by: currentActor().name }, d2);
+      z.ops.cfg.reserveBalance = +(z.ops.cfg.reserveBalance + done / U).toFixed(6);
+      return `已追回 ${MEMBERS[u].name} ${cashFixed(done)} U，並回補更正預備款。`;
+    }, "", (z) => {
+      const c = (d2 ? z.ms[mId].d2 : z.ms[mId].adjust).cases[u];
+      return { op: back ? "登錄追回" : plan ? "標記協商分期" : "核銷待追回", biz: marketBiz(z, mId), caseId: id, reason,
+        after: { amountU: cash(done), recoveredU: cash(c.recovered), writtenOffU: cash(c.writtenOff || 0), leftU: cash(claimLeft(c)) }, detail: MEMBERS[u].code };
+    });
+    if (ok) closeDialog();
     return;
   }
 
@@ -3930,7 +3931,7 @@ function handleAction(actionStr) {
   if (cmd === "reset") {
     openDialog(
       `重設本站合成示範資料？`,
-      `<p>將把 <code>pm5.5-${site}</code> 恢復為初始狀態（與玩家端同步重置），所有操作日誌、時間軸、模擬交易與設定將清除。</p>`,
+      `<p>將把 <code>pm5.6-${site}</code> 恢復為初始狀態（與玩家端同步重置），所有操作日誌、時間軸、模擬交易與設定將清除。</p>`,
       `
         <button class="btn" data-a="dlg-close">取消</button>
         <button class="btn danger-solid" data-a="reset-confirm">確認重設本站</button>

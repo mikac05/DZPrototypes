@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CASES } from "../../client/polymarket/pm5-lab-cases.js";
 import { play, verify, checks, actual } from "../../client/polymarket/pm5-lab.js";
 import { U, fee, initial, order, settle, setDisplay, retryPayout, audit } from "../../client/polymarket/pm5-book.js";
-import { orderCheck, feeSeries, freezeJournal, correctionPlan, applyCorrection, voidPlan, applyVoid, recover, retroTrace } from "../../client/polymarket/pm5-rules.js";
+import { orderCheck, feeSeries, freezeJournal, correctionPlan, applyCorrection, voidPlan, applyVoid, recover, writeOff, claimLeft, retroTrace } from "../../client/polymarket/pm5-rules.js";
 
 for (const c of CASES) test(`${c.id} ${c.title}`, () => {
   const r = verify(c);
@@ -37,10 +37,27 @@ test("a stale plan is rejected and a superseded batch cannot pay again", () => {
 });
 test("recovery is capped and negotiated cases go to manual", () => {
   const L = last([...opened, ["close"], ["settle", "YES"], ["correct", "NO"]]), { s } = L, m = s.ms[2];
-  assert.throws(() => recover(s, m, 0, 11 * U, 1000 * U));
-  assert.throws(() => recover(s, m, 0, 5 * U, 1 * U));
+  const ok = { basis: "case note", by: "ops" };
+  assert.throws(() => recover(s, m, 0, 11 * U, 1000 * U, ok), /超過/);
+  assert.throws(() => recover(s, m, 0, 5 * U, 1 * U, ok), /餘額不足/);
+  assert.throws(() => recover(s, m, 0, 5 * U, 1000 * U), /依據/);
   m.adjust.cases[0].manual = true;
   assert.throws(() => correctionPlan(s, m, 0, L.reserve), /人工/);
+});
+test("claims: every return is its own entry, a write-off moves no money", () => {
+  const L = last([...opened, ["close"], ["settle", "YES"], ["correct", "NO"]]), { s } = L, m = s.ms[2], cash = s.cash[0], ok = { basis: "case 1", by: "ops" };
+  recover(s, m, 0, 3 * U, 1000 * U, ok); recover(s, m, 0, 2 * U, 1000 * U, ok);
+  const back = s.ledger.filter((e) => e.type === "追回");
+  assert.deepEqual(back.map((e) => [e.delta, e.why, e.caseId, e.basis, e.by]), [[-2 * U, "consent", "A-2-ADJ1-0", "case 1", "ops"], [-3 * U, "consent", "A-2-ADJ1-0", "case 1", "ops"]]);
+  assert.equal(new Set(back.map((e) => e.ref)).size, 2);
+  assert.ok(back[0].origin.some((r) => s.ledger.some((e) => e.ref === r && e.type === "派付")));
+  assert.throws(() => writeOff(s, m, 0, " "), /原因/);
+  const n = s.ledger.length;
+  assert.equal(writeOff(s, m, 0, "cannot collect"), 5 * U);
+  assert.deepEqual([claimLeft(m.adjust.cases[0]), s.cash[0], s.ledger.length], [0, cash - 5 * U, n]);
+  assert.throws(() => recover(s, m, 0, U, 1000 * U, ok), /找不到/);
+  assert.throws(() => correctionPlan(s, m, 0, L.reserve), /核銷/);
+  assert.ok(audit(s));
 });
 test("freeze journal V10 and cumulative fee rounding", () => {
   const j = freezeJournal(60, 10, [{ ref: "x", p: 55, q: 4, f: 39600 }], 6);
@@ -88,7 +105,7 @@ test("a newer notice makes the preview stale; settled commission goes to manual"
 test("recheck: superseded recovery, transfer-only freeze, commission refunds", () => {
   const { s } = last([...opened, ["close"], ["settle", "YES"], ["correct", "NO"]]), m = s.ms[2];
   m.notice = { d: 0, revision: 9 };
-  assert.throws(() => recover(s, m, 0, U, 1000 * U), /重算/);
+  assert.throws(() => recover(s, m, 0, U, 1000 * U, { basis: "x" }), /重算/);
   refused([...opened, ["hide"], ["sell", 0, "YES", 60, 1], ["buy", 2, "YES", 60, 2000]]);
   const L = last([...opened, ["close"], ["settle", "YES"]]), k = L.s.ms[2], plan = correctionPlan(L.s, k, 1, L.reserve);
   k.commissionSettled = { 1: true };
@@ -130,12 +147,11 @@ test("limits: IOC peak freeze, holding cap, resting sells, no negative quota, ex
   assert.equal(actual(frames.at(-1).state, frames).dailyLeft[0], 0);
   refused([["buy", 0, "YES", 60.4, 10]]);
 });
-test("retro trace follows resale and merge", () => {
-  const L = last([...opened, ["sell", 1, "NO", 40, 10], ["buy", 0, "NO", 40, 10], ["merge", 0, 3]]), m = L.s.ms[2];
+test("retro trace follows resale", () => {
+  const L = last([...opened, ["sell", 1, "NO", 40, 10], ["buy", 0, "NO", 40, 10]]), m = L.s.ms[2];
   const t = retroTrace(m, m.fills.at(-1).time);
   assert.equal(t.fills.length, 2);
-  assert.equal(t.merges.length, 1);
-  assert.ok(t.links.some((x) => x.kind === "resale") && t.links.some((x) => x.kind === "merge"));
+  assert.ok(t.links.length && t.links.every((x) => x.kind === "resale"));
 });
 test("random operations keep every equation true", () => {
   let x = 7;
@@ -144,10 +160,12 @@ test("random operations keep every equation true", () => {
   for (let i = 0; i < 250; i++) {
     const ops = [];
     for (let j = 0; j < 25; j++) ops.push([["buy", r(3), ["YES", "NO"][r(2)], 1 + r(99), 1 + r(60), r(4) === 0], ["sell", r(3), ["YES", "NO"][r(2)], 1 + r(99), 1 + r(20), r(4) === 0],
-      ["buy", r(3), ["YES", "NO"][r(2)], 45 + r(20), 1 + r(60)], ["merge", r(3), 1 + r(5)], ["cancelAll", r(3)], ["hide"], ["show"]][[0, 2, 2, 1, 1, 3, 4, 0, 2, 5 + r(2)][r(10)]]);
+      ["buy", r(3), ["YES", "NO"][r(2)], 45 + r(20), 1 + r(60)], ["sell", r(3), ["YES", "NO"][r(2)], 40 + r(20), 1 + r(5)], ["cancelAll", r(3)], ["hide"], ["show"]][[0, 2, 2, 1, 1, 3, 4, 0, 2, 5 + r(2)][r(10)]]);
     ops.push(["close"], r(4) ? ["settle", ["YES", "NO"][r(2)], [{}, { 0: "failed" }, { 1: "unknown" }][r(3)]] : ["void"], ["query", 1, r(2) ? "credited" : "not_credited"]);
     for (let j = 0; j < 5; j++) ops.push(r(3) ? ["correct", ["YES", "NO", "VOID"][r(3)]] : ["recover", r(3), 1 + r(5)]);
-    for (const f of play(ops)) { f.error ? refused++ : done++; assert.ok(checks(f.state).every((c) => c[0]), JSON.stringify([f.op, ops])); }
+    for (const f of play(ops)) { f.error ? refused++ : done++;
+      // What the reserve advanced and has not got back is exactly what members still owe.
+      const a = f.state.s.ms[2].adjust; if (a) assert.equal(a.fromReserve - a.recovered.reduce((x, v) => x + v, 0), a.cases.reduce((x, c) => x + claimLeft(c), 0), JSON.stringify(ops)); assert.ok(checks(f.state).every((c) => c[0]), JSON.stringify([f.op, ops])); }
   }
   assert.ok(done > 3000 && refused > 100, `${done}/${refused}`);
 });

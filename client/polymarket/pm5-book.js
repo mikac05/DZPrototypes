@@ -191,8 +191,7 @@ export function marketGate(s,m) {
   const code=m.paid ? "settled" : !m.on && !m.fills.length ? "off" : closed(s,m) ? "pending" : !m.on ? "off"
     : hold ? "paused" : issue ? "unverified" : s.now<start ? "preopen"
     : m.transferOnly && m.pot>0 ? "transfer" : listed ? "open" : "off";
-  return {code,listed,start,close,officialEnd,issue,
-    canMerge:code==="open" || code==="transfer"};
+  return {code,listed,start,close,officialEnd,issue};
 }
 
 export function setHold(s,m,value) {
@@ -285,7 +284,7 @@ export function scheduleDisplay(s,ids,at) {
     if(s.ops.schedules.some(sc=>sc.status==="pending" && sc.marketIds.includes(m.id))) throw Error("已有預約");
   }
   const sc={id:"S"+(++s.seq),runAt:at,createdAt:s.now,status:"pending",
-    marketIds:markets.map(m=>m.id),versions:Object.fromEntries(markets.map(m=>[m.id,m.source.revision]))};
+    marketIds:markets.map(m=>m.id),terms:s.ops.cfg&&{model:s.ops.cfg.feeModel,k:s.ops.cfg.feeK,r:s.ops.cfg.feeR},versions:Object.fromEntries(markets.map(m=>[m.id,m.source.revision]))};
   s.ops.schedules.unshift(sc);
   return sc;
 }
@@ -301,7 +300,12 @@ export function runSchedules(s) {
       else if(m.source.revision!==sc.versions[id]) reason="來源異動，請重選";
       else if(m.hold || m.paused) reason="暫停中";
       else if(sourceIssue(s,m)) reason=sourceIssue(s,m);
-      else try {publish(s,id,true)} catch {reason="來源待核對"}
+      else {
+        // Scheduling is publishing: fees come from that moment, not from the display time (13.11).
+        const old=m.terms;
+        if(sc.terms && !m.terms && !m.wasShown && !m.fills.length) m.terms={...sc.terms};
+        try {publish(s,id,true)} catch {m.terms=old;reason="來源待核對"}
+      }
       return {id,reason};
     });
     sc.status=sc.results.some(r=>r.reason)?"skipped":"executed";
@@ -344,6 +348,7 @@ export const WHY = {
   void: ["作廢結算", "Void settlement"],
   correct: ["官方更正", "Official correction"],
   d2: ["截止異動調整", "Earlier-close adjustment"],
+  consent: ["會員同意返還", "Returned with your consent"],
 };
 // Every cancellation goes through here: refund once, unlock, and keep a record with its reason.
 export function cancelOrders(s, m, test, why) {
@@ -375,7 +380,7 @@ export function depth(m, u, d, sell) {
     .map((o) => ({ o, p: o.d === d ? o.p : 100 - o.p }))
     .sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.o.n - b.o.n);
 }
-// Wallet entry types: 下單, 退款, 賣出 (net of fee), 合併, 派付, 補派, 追回.
+// Wallet entry types: 下單, 退款, 賣出 (net of fee), 派付, 補派, 追回. YES and NO never cancel out (R1223.21).
 export function post(s, m, u, type, delta, ref, extra = {}) {
   if (!delta) return;
   const before = s.cash[u];
@@ -460,23 +465,6 @@ export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
   if (unfilled) endOrder(s, m, a, "ioc", back);
   return r;
 }
-export function merge(s, m, u, q) {
-  if (isSuspended(s, u)) throw Error("suspended");
-  if (
-    !Number.isInteger(q) ||
-    q <= 0 ||
-    q > Math.min(...[0, 1].map((d) => free(m, u, d, q))) ||
-    !marketGate(s,m).canMerge
-  )
-    throw Error("balance");
-  m.merged ??= [0, 0, 0, 0];
-  m.merged[u] += q;
-  (m.mergeLog ??= []).push({u,q,time:s.now,seq:++s.seq});
-  m.pos[u] = m.pos[u].map((x) => x - q);
-  m.pot -= q * U;
-  post(s,m,u,"合併",q*U,"M"+m.id+"-G"+s.seq);
-  if(m.transferOnly && !m.pot) setDisplay(s,m,false);
-}
 export function publish(s,i,on,budget=0) {
   if(budget!==0) throw Error("首期未開放造市");
   setDisplay(s,s.ms[i],on);
@@ -491,7 +479,7 @@ export function expireOrders(s) {
     cancelOrders(s,m,o=>o.exp && o.exp<=s.now,"expired");
   }
 }
-// Trading rights off: no new trades or merges, open orders canceled, positions kept to settlement.
+// Trading rights off: no new trades, open orders canceled, positions kept to settlement.
 export function setSuspended(s,u,on) {
   s.suspended=(s.suspended||[]).filter(x=>x!==u);
   if(!on) return;
@@ -613,7 +601,7 @@ export function memberLeg(f,u) {
 
 export function positionSummary(m,u) {
   const S=[{q:0,c:0},{q:0,c:0}];
-  let resale=0, merged=0, grossSales=0, netSales=0, purchases=0;
+  let resale=0, grossSales=0, netSales=0, purchases=0;
   const out=(x,q)=>{
     const pos=S[x];
     if(q>pos.q) throw Error("持倉流水缺漏");
@@ -621,12 +609,7 @@ export function positionSummary(m,u) {
     pos.q-=q;pos.c-=cost;
     return cost;
   };
-  const events=[...m.fills].reverse().concat((m.mergeLog||[]).filter(g=>g.u===u));
-  for(const ev of events.sort((a,b)=>a.seq-b.seq)) {
-    if(ev.maker===undefined) {
-      merged+=ev.q*U-out(0,ev.q)-out(1,ev.q);
-      continue;
-    }
+  for(const ev of [...m.fills].reverse().sort((a,b)=>a.seq-b.seq)) {
     const l=memberLeg(ev,u);
     if(!l)continue;
     if(l.sell){
@@ -644,26 +627,24 @@ export function positionSummary(m,u) {
   const settlement=p&&!pending?p.amounts[u]-cost:null;
   const a=m.adjust, refund=(p?.feeRefunds?.[u]||0)+(a?.feeRefunds[u]||0);
   const adjusted=(a?a.credits[u]-a.recovered[u]:0)+(m.d2?m.d2.credits[u]-m.d2.recovered[u]:0);
-  return {S,resale,merged,purchases,grossSales,netSales,receivable,pending,cost,
-    settlement,refund,adjusted,realized:resale+merged,settle:(settlement??0)+refund+adjusted};
+  return {S,resale,purchases,grossSales,netSales,receivable,pending,cost,
+    settlement,refund,adjusted,realized:resale,settle:(settlement??0)+refund+adjusted};
 }
 export function marketAccounting(m) {
   const sum=(items,fn)=>items.reduce((a,x)=>a+fn(x),0);
   const opening=sum(m.fills,f=>f.d===f.makerSide?0:f.q*U);
-  const merges=sum(m.mergeLog||[],g=>g.q*U);
   const payouts=sum(m.paid?.amounts||[],v=>v);
   const refunds=sum(m.paid?.feeRefunds||[],v=>v)+sum(m.adjust?.feeRefunds||[],v=>v);
   const adjusted=m.adjust?sum(m.adjust.credits,v=>v)-m.adjust.fromReserve:0; // paid from collateral
   const buyFees=sum(m.fills,f=>f.sell?0:f.f), sellFees=sum(m.fills,f=>f.sell?f.f:0);
   const awaiting=m.paid?m.pot:0;
-  return {opening,merges,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
-    netFees:buyFees+sellFees-refunds,adjusted,difference:opening-merges-payouts-adjusted-m.pot};
+  return {opening,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
+    netFees:buyFees+sellFees-refunds,adjusted,difference:opening-payouts-adjusted-m.pot};
 }
 // Collateral in and out with its time, so any site day can show an opening and closing balance.
 export function marketFlows(m) {
   const p=m.paid, out=[];
   for(const f of m.fills) if(f.d!==f.makerSide) out.push({time:f.time,kind:"opening",amount:f.q*U});
-  for(const g of m.mergeLog||[]) out.push({time:g.time,kind:"merges",amount:-g.q*U});
   (p?.amounts||[]).forEach((v,u)=>{if(v)out.push({time:p.creditedAt?.[u]??p.at,kind:"payouts",amount:-v})});
   for(const r of m.adjust?.rounds||[]) if(r.fromPot) out.push({time:r.at,kind:"adjusted",amount:-r.fromPot});
   return out;

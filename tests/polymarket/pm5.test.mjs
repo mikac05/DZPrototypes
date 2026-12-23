@@ -10,16 +10,16 @@ import {
   available,
   publish,
   marketGate, setDisplay, setHold, updateSource, retryPayout, closeAt, runSchedules, localInstant, scheduleDisplay,
-  merge, memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, setSuspended, quarantined, addRevision, syncCatalog,
+  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, setSuspended, quarantined, addRevision, syncCatalog,
   U,
 } from "../../client/polymarket/pm5-book.js";
-import { applyVoid, voidPlan, applyD2, recoverD2, d2Members, retroTrace, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
+import { applyVoid, voidPlan, applyD2, recover, d2Members, retroTrace, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
 const withOps = (s) => {
   s.ops = { markets: Object.fromEntries(s.ms.map((m) => [m.id, { mode: "normal", version: 1 }])), cfg: { feeModel: "curve", feeK: 0.04, feeR: 0.02, limits: { ...DEFAULT_LIMITS }, marketLimits: {} } };
   return s;
 };
 const mine = (s, u) => s.ledger.filter((e) => e.u === u).reverse().map((e) => [e.type, e.why, e.delta, e.after]);
-test("partial fill, taker fee and retained maker, pair merge", () => {
+test("partial fill, taker fee and retained maker, both sides held", () => {
   const s = initial(),
     m = s.ms[2];
   order(s, 2, 0, 0, false, 60, 70);
@@ -29,9 +29,10 @@ test("partial fill, taker fee and retained maker, pair merge", () => {
   order(s, 2, 0, 0, false, 58, 30);
   order(s, 2, 1, 1, true, 45, 10);
   order(s, 2, 0, 1, false, 50, 10);
-  merge(s, m, 0, 10);
+  // YES and NO stay as two holdings; the pot only shrinks at payout (R1223.21).
+  assert.deepEqual(m.pos[0], [100, 10]);
   assert(audit(s));
-  assert.equal(m.pot, 90 * U);
+  assert.equal(m.pot, 100 * U);
 });
 test("no self fill, no synthetic liquidity, bad fields fail closed", () => {
   const s = initial();
@@ -154,11 +155,11 @@ test("T04 hold > visibility, resale cannot silently reopen or create pairs",()=>
   assert.deepEqual(m.paid.amounts,[6*U,4*U,0,0]);
   assert(audit(s));
 });
-test("hold blocks a merge even with an available pair",()=>{
+test("hold blocks selling even when both sides are held",()=>{
   const s=initial(),m=s.ms[2];
   for(const d of [0,1]){order(s,2,0,d,false,50,2);order(s,2,1,1-d,false,50,2)}
   setHold(s,m,true);
-  assert.throws(()=>merge(s,m,0,2));
+  assert.throws(()=>order(s,2,0,0,true,50,1));
   assert.equal(m.pot,4*U);
   assert(audit(s));
 });
@@ -338,7 +339,7 @@ test("V13 invalid fills: no payout until every member is decided, then holdings 
   order(s,0,0,0,true,59,4);order(s,0,1,0,false,59,4);
   const tr=retroTrace(m,from);
   x.mode="retro_close";
-  x.retroCloseInfo={newClose:from,suspectFills:tr.fills,suspectMerges:tr.merges,links:tr.links,status:"adjusted"};
+  x.retroCloseInfo={newClose:from,suspectFills:tr.fills,links:tr.links,status:"adjusted"};
   const info=x.retroCloseInfo;
   assert.deepEqual(d2Members(m,info),[0,1]);
   advance(s,m.source.officialEnd);
@@ -357,8 +358,8 @@ test("V13 invalid fills: no payout until every member is decided, then holdings 
   assert(settle(s,m,catalog[0].result));
   assert.deepEqual(m.paid.amounts,[6*U,4*U,0,0]);
   assert(audit(s));
-  recoverD2(s,m,0,U,s.cash[0]);
-  assert.throws(()=>recoverD2(s,m,0,2*U,s.cash[0]),/待追回/);
+  recover(s,m,0,U,s.cash[0],{basis:"case note"},true);
+  assert.throws(()=>recover(s,m,0,2*U,s.cash[0],{basis:"case note"},true),/待追回/);
   assert(audit(s));
 });
 test("2.3 a changed question: the original settles on confirmation, the new version trades apart",()=>{
@@ -393,4 +394,13 @@ test("L01 a schedule with no usable open time is skipped with the reason",()=>{
   assert.equal(sc.status,"skipped");
   assert.equal(sc.results[0].reason,"交易時間待確認");
   assert.equal(s.ms[3].on,false);
+});
+test("13.11 a scheduled market keeps the fee it was published with",()=>{
+  const s=initial("A"),m=s.ms[3];
+  s.ops={...s.ops,cfg:{feeModel:"fixed",feeK:.04,feeR:.03}};
+  scheduleDisplay(s,[3],s.now+60000);
+  s.ops.cfg.feeR=.05;
+  advance(s,s.now+60000);
+  assert.equal(m.on,true);
+  assert.deepEqual(m.terms,{model:"fixed",k:.04,r:.03});
 });

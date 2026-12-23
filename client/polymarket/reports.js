@@ -7,6 +7,8 @@ const heads={
   gamesSite:["分類","交易人數","會員側筆數","撮合次數","成交份數","手續費淨額","派付","補派","追回"],
   dailySite:["統計日期","撮合次數","成交份數","派付","補派","追回","手續費淨額","交易人數"]
 };
+// A return also names the payouts it came from.
+export const refText=e=>e.ref+(e.origin?.length?"（原單 "+e.origin.join("、")+"）":"");
 let filters={},offset=0,product="pm";
 export function clearReport(){filters={};offset=0;product="pm"}
 export function report(name,s,fills,users,fmt,esc){
@@ -21,7 +23,7 @@ export function report(name,s,fills,users,fmt,esc){
   const items=fills.filter(f=>inRange(f.time)&&member(f.u)&&amount(f.principal)&&
     matches("q",f.marketTitle,f.event,f.fillId,f.tradeId,f.orderId));
   const ledger=s.ledger.filter(e=>inRange(e.time)&&member(e.u)&&amount(e.delta)&&
-    (!filters.type||e.type===filters.type)&&matches("ref",e.ref));
+    (!filters.type||e.type===filters.type)&&matches("ref",refText(e)));
   const stats=(sides,entries)=>{
     const trades=new Map(sides.map(r=>[r.tradeId,r.q]));
     const sum=test=>entries.reduce((v,e)=>v+(test(e)?e.delta:0),0), of=type=>money(sum(e=>e.type===type));
@@ -38,7 +40,7 @@ export function report(name,s,fills,users,fmt,esc){
       r.marketTitle+" "+(r.side?"NO":"YES"),r.type,r.q+" × "+(r.p/100).toFixed(2),
       money(r.principal),money(r.fee),money(r.netCash)]),
     ledgerSite:ledger.map(e=>[fmt(e.time),users[e.u].name,users[e.u].masked,"主錢包",e.type,WHY[e.why]?.[0]||"—",
-      money(e.before),money(e.after),money(e.delta),e.ref]),
+      money(e.before),money(e.after),money(e.delta),refText(e)]),
     gamesSite:dates.length?[["預測市場",all.people,items.length,all.trades,all.shares,all.fees,all.paid,all.extra,all.back]]:[],
     dailySite:dates.map(d=>{
       const r=stats(items.filter(f=>day(f.time)===d),ledger.filter(e=>day(e.time)===d));
