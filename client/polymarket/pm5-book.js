@@ -87,6 +87,13 @@ export const catalog = [
   result: i + "-" + w,
   special: i === 6,
 }));
+// A tenant may list the revised question as a separate market (2.3). Its entry is saved with the site state.
+const BASE = catalog.length;
+export function syncCatalog(s) {
+  catalog.length = BASE;
+  catalog.push(...(s?.extraCatalog || []));
+  return s;
+}
 export function block(c) {
   if (!c.endDate) return "缺結束時間";
   if (
@@ -114,7 +121,7 @@ export function initial(site = "A") {
     ledger: [],
     fees: 0,
     log: [],
-    ms: catalog.map((c, i) => ({
+    ms: catalog.slice(0, BASE).map((c, i) => ({
       id: i,
       optionMap: structuredClone(c.options),
       question: c.title,
@@ -191,7 +198,7 @@ export function marketGate(s,m) {
 export function setHold(s,m,value) {
   if(m.paid || closed(s,m)) throw Error("已截止，不能切換停盤狀態");
   if(!value && sourceIssue(s,m)) throw Error(sourceIssue(s,m));
-  if(value) m.orders=[];
+  if(value) cancelOrders(s,m,()=>true,"halt");
   m.hold=!!value;
   m.paused=!!value;
 }
@@ -209,7 +216,7 @@ export function setDisplay(s,m,on) {
     m.transferOnly=false;
   } else {
     if(m.on)m.wasShown=true;
-    m.orders=[];
+    cancelOrders(s,m,()=>true,"hidden");
     m.visible=false;
     m.transferOnly=m.pot>0;
     m.on=m.transferOnly;
@@ -218,6 +225,21 @@ export function setDisplay(s,m,on) {
       if(!sc.marketIds.length) sc.status="cancelled";
     }
   }
+}
+
+// List the revised question as its own market: new book, no shared orders or holdings (2.3).
+export function addRevision(s,m,title) {
+  const id=s.ms.length, c=structuredClone(catalog[m.id]);
+  c.title=title.zh; c.en=title.en;
+  c.options=c.options.map((o,d)=>({...o,id:id+"-"+d}));
+  c.result=id+"-"+["YES","NO"].indexOf(catalog[m.id].options.find(o=>o.id===catalog[m.id].result)?.outcome);
+  (s.extraCatalog ??= []).push(c);
+  catalog.push(c);
+  s.ms.push({id,optionMap:structuredClone(c.options),question:c.title,on:false,visible:false,
+    pos:s.cash.map(()=>[0,0]),pot:0,orders:[],fills:[],transferOnly:false,paused:false,hold:false,
+    source:{...structuredClone(m.source),revision:1,receivedAt:s.now},
+    participantSource:"member",fundingAccount:null,poolId:null,poolVersion:null,paid:null,sync:s.now});
+  return id;
 }
 
 // Changes from older provider snapshots never undo a safety hold or reopen a market.
@@ -231,7 +253,7 @@ export function updateSource(s,m,patch,revision) {
   m.source=next;
   const delayedStart=s.now<next.start && (m.orders.length>0 || m.fills.length>0);
   if(extension || sourceIssue(s,m) || delayedStart || closed(s,m)){
-    m.orders=[];
+    cancelOrders(s,m,()=>true,closed(s,m)?"closed":"source");
     if(m.on && !closed(s,m)) m.paused=m.hold=true;
   }
   return true;
@@ -278,6 +300,7 @@ export function runSchedules(s) {
       else if(closed(s,m)) reason="已截止";
       else if(m.source.revision!==sc.versions[id]) reason="來源異動，請重選";
       else if(m.hold || m.paused) reason="暫停中";
+      else if(sourceIssue(s,m)) reason=sourceIssue(s,m);
       else try {publish(s,id,true)} catch {reason="來源待核對"}
       return {id,reason};
     });
@@ -297,11 +320,44 @@ export function runSchedules(s) {
   }
   return out;
 }
-export const available = (s, u) =>
-  s.cash[u] -
-  s.ms
-    .flatMap((m) => m.orders)
-    .reduce((v, o) => v + (o.u === u && !o.sell ? o.p * 10000 * o.q : 0), 0);
+// The wallet is charged on submit (R1222.9), so its balance is simply what can still be spent.
+export const available = (s, u) => s.cash[u];
+export const orderCharge = (o) => (o.sell ? 0 : o.p * 10000 * o.q);
+export const chargedOpen = (s, u) =>
+  s.ms.flatMap((m) => m.orders).reduce((v, o) => v + (o.u === u ? orderCharge(o) : 0), 0);
+export const orderNo = (s, n) => s.site + "-O" + n;
+// Why money moved or an order ended. The code is stored, both pages show the words.
+export const WHY = {
+  fill: ["多扣金額退回", "Overcharge refunded"],
+  ioc: ["未成交部分立即撤銷", "Unfilled part canceled"],
+  user: ["會員撤單", "Canceled by member"],
+  expired: ["掛單到期", "Order expired"],
+  closed: ["交易截止", "Trading closed"],
+  halt: ["停盤", "Trading halted"],
+  hidden: ["關閉展示", "Market no longer listed"],
+  source: ["來源異動停盤", "Halted by a source change"],
+  limit: ["限額調低", "Limit lowered"],
+  day: ["跨日後超過每日額度", "Over the new day's limit"],
+  suspended: ["交易權停用", "Trading disabled"],
+  fee: ["作廢退手續費", "Fee refund on void"],
+  win: ["正常結算", "Settlement"],
+  void: ["作廢結算", "Void settlement"],
+  correct: ["官方更正", "Official correction"],
+  d2: ["截止異動調整", "Earlier-close adjustment"],
+};
+// Every cancellation goes through here: refund once, unlock, and keep a record with its reason.
+export function cancelOrders(s, m, test, why) {
+  const gone = m.orders.filter(test);
+  if (!gone.length) return gone;
+  m.orders = m.orders.filter((o) => !gone.includes(o));
+  for (const o of gone) endOrder(s, m, o, why, orderCharge(o));
+  return gone;
+}
+function endOrder(s, m, o, why, refund) {
+  if (refund) post(s, m, o.u, "退款", refund, orderNo(s, o.n), { why, order: o.n });
+  (m.canceled ??= []).unshift({ n: o.n, u: o.u, d: o.d, sell: o.sell, p: o.p, q: o.q, qty0: o.qty0, refund, why,
+    time: why === "expired" ? o.exp : s.now });
+}
 export const free = (m, u, d) =>
   m.pos[u][d] -
   m.orders.reduce(
@@ -319,24 +375,25 @@ export function depth(m, u, d, sell) {
     .map((o) => ({ o, p: o.d === d ? o.p : 100 - o.p }))
     .sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.o.n - b.o.n);
 }
-export function post(s, m, u, type, delta, ref) {
+// Wallet entry types: 下單, 退款, 賣出 (net of fee), 合併, 派付, 補派, 追回.
+export function post(s, m, u, type, delta, ref, extra = {}) {
   if (!delta) return;
   const before = s.cash[u];
   s.cash[u] += delta;
-  s.ledger.unshift({ u, type, delta, before, after:s.cash[u], ref, time:s.now, market:m.id });
+  s.ledger.unshift({ u, type, delta, before, after:s.cash[u], ref, time:s.now, market:m.id, ...extra });
 }
 function validMap(m,c) {
   return m.question === c.title && m.optionMap?.length===2 && new Set(m.optionMap.map(x=>x.id)).size===2 && m.optionMap.every(x =>
     c.options.some(o => o.id === x.id && o.outcome === x.outcome));
 }
+// A buyer's money left the wallet on submit, so only a seller is credited at the fill.
 function transfer(s, m, o, q, p, cost, ref) {
-  const sign = o.sell ? -1 : 1;
-  m.pos[o.u][o.d] += q * sign;
-  post(s,m,o.u,o.sell ? "賣出" : "買入",-sign * p * q * 10000,ref);
-  post(s,m,o.u,"手續費",-cost,ref);
+  m.pos[o.u][o.d] += o.sell ? -q : q;
+  if (o.sell) post(s,m,o.u,"賣出",p * q * 10000 - cost,ref,{order:o.n});
   o.q -= q;
 }
-export function order(s, i, u, d, sell, p, q, ioc = false) {
+// cap: a quick buy is never charged more than its budget including the fee.
+export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
   const m = s.ms[i];
   if (isSuspended(s, u)) throw Error("suspended");
   expireOrders(s);
@@ -356,24 +413,12 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
   if (m.transferOnly && !sell) ioc=true;
   if (sell && free(m, u, d) < q)
     throw Error("balance");
-  if (!sell) {
-    let remain = q,
-      required = 0;
-    for (const { o, p: v } of depth(m, u, d, false)) {
-      if (!remain || v > p) break;
-      const n = Math.min(remain, o.q);
-      required += n * v * 10000 + Math.ceil(exactFee(v, n, m.terms));
-      remain -= n;
-    }
-    const needed = ioc
-      ? required
-      : Math.max(required + remain * p * 10000, peakBuyFreeze(p, q, m.terms));
-    if (needed > available(s, u))
-      throw Error("balance");
-  }
+  const charge = sell ? 0 : Math.min(peakBuyFreeze(p, q, m.terms), cap);
+  if (charge > available(s, u)) throw Error("balance");
   let exact = 0;
   const a = { n: ++s.seq, u, d, sell, p, q, qty0: q, time: s.now, exp: orderExpiry(s, m) },
-    r = { q: 0, cost: 0, fees: 0, left: 0 };
+    r = { q: 0, cost: 0, fees: 0, left: 0, charge, refund: 0 };
+  post(s, m, u, "下單", -charge, orderNo(s, a.n), { order: a.n });
   for (const { o, p: v } of depth(m, u, d, sell)) {
     if (!a.q || (sell ? v < p : v > p)) break;
     const n = Math.min(o.q, a.q),
@@ -407,6 +452,12 @@ export function order(s, i, u, d, sell, p, q, ioc = false) {
     m.orders.push(a);
     r.left = a.q;
   }
+  // Give back what neither the fills nor the resting order needs.
+  r.refund = sell ? 0 : charge - r.cost - r.fees - orderCharge({ ...a, q: r.left });
+  if (r.refund < 0) throw Error("balance");
+  const unfilled = a.q - r.left, back = !unfilled ? 0 : r.q ? Math.min(r.refund, unfilled * p * 10000) : r.refund;
+  if (r.refund > back) post(s, m, u, "退款", r.refund - back, orderNo(s, a.n), { why: "fill", order: a.n });
+  if (unfilled) endOrder(s, m, a, "ioc", back);
   return r;
 }
 export function merge(s, m, u, q) {
@@ -437,10 +488,7 @@ export function orderExpiry(s,m) {
 }
 export function expireOrders(s) {
   for(const m of s.ms) {
-    const due=m.orders.filter(o=>o.exp && o.exp<=s.now);
-    if(!due.length) continue;
-    m.orders=m.orders.filter(o=>!due.includes(o));
-    m.expired=[...due.map(({n,u,d,sell,p,q,exp})=>({n,u,d,sell,p,q,time:exp})),...(m.expired||[])].slice(0,50);
+    cancelOrders(s,m,o=>o.exp && o.exp<=s.now,"expired");
   }
 }
 // Trading rights off: no new trades or merges, open orders canceled, positions kept to settlement.
@@ -448,7 +496,7 @@ export function setSuspended(s,u,on) {
   s.suspended=(s.suspended||[]).filter(x=>x!==u);
   if(!on) return;
   s.suspended.push(u);
-  for(const m of s.ms) m.orders=m.orders.filter(o=>o.u!==u);
+  for(const m of s.ms) cancelOrders(s,m,o=>o.u===u,"suspended");
 }
 export const isSuspended=(s,u)=>!!s.suspended?.includes(u);
 export function advance(s,time) {
@@ -458,7 +506,7 @@ export function advance(s,time) {
   for(const m of s.ms) {
     if(m.source.eventStart && time>=m.source.eventStart && !m.source.closed)
       m.source.ongoing=time<m.source.eventEnd;
-    if(closed(s,m) || sourceIssue(s,m)) m.orders=[];
+    if(closed(s,m) || sourceIssue(s,m)) cancelOrders(s,m,()=>true,closed(s,m)?"closed":"source");
   }
   return runSchedules(s);
 }
@@ -466,7 +514,7 @@ function credit(s,m,u) {
   const p=m.paid, value=p.due[u];
   if(!value || p.amounts[u] || p.states[u]==="paid") return false;
   if(m.pot<value) throw Error("履約款不足");
-  post(s,m,u,"結算",value,p.refs[u]);
+  post(s,m,u,"派付",value,p.refs[u],{why:"win"});
   p.amounts[u]=value;
   p.states[u]="paid";
   p.creditedAt[u]=s.now;
@@ -486,7 +534,13 @@ export function retryPayout(s,m,u,action) {
 // Conflict or early-close quarantine. The case record decides, so pausing or resuming cannot lift it.
 export function quarantined(s,m) {
   const x=s.ops?.markets?.[m.id], info=x?.retroCloseInfo;
-  return ["conflict","retro_close"].includes(x?.mode) || !!(info && info.status!=="validated");
+  return ["conflict","retro_close"].includes(x?.mode) || !!(info && !["validated","completed"].includes(info.status));
+}
+// The question changed after trading (2.3). The original only settles once someone confirms that
+// the official result answers the original terms. The new draft never blocks it.
+export function ruleBlocked(s,m) {
+  const x=s.ops?.markets?.[m.id];
+  return x?.pendingSyncChange==="rule_change" || !!(x?.ruleChange && x.ruleChange.status!=="confirmed");
 }
 export function settle(s,m,id,faults={}) {
   // Display and provider availability never erase settlement rights.
@@ -499,7 +553,7 @@ export function settle(s,m,id,faults={}) {
   }
   if(!validMap(m,catalog[m.id]) || !m.source.fresh ||
     quarantined(s,m) ||
-    s.ops?.markets?.[m.id]?.draftV2 || s.ops?.markets?.[m.id]?.pendingSyncChange==="rule_change")
+    ruleBlocked(s,m))
     throw Error("conflict");
   // Positions are indexed by outcome. The order of the option list never decides who is paid.
   const d=["YES","NO"].indexOf(m.optionMap.find(o=>o.id===id)?.outcome);
@@ -514,6 +568,9 @@ export function settle(s,m,id,faults={}) {
   return true;
 }
 const sumOf = (items) => items.reduce((a, x) => a + x, 0);
+// Tenant reserve paid out for this market, less what was actually returned.
+export const reserveUsed = (m) =>
+  (m.adjust ? m.adjust.fromReserve - sumOf(m.adjust.recovered) : 0) + (m.d2 ? sumOf(m.d2.credits) - sumOf(m.d2.recovered) : 0);
 export function audit(s) {
   const balances=s.cash.map(()=>1000*U);
   for (let i=s.ledger.length-1;i>=0;i--) {
@@ -536,10 +593,10 @@ export function audit(s) {
           (d) => m.paid || m.pos.reduce((a, x) => a + x[d] * U, 0) === m.pot,
         ),
     ) &&
-    s.cash.reduce((a, v) => a + v, s.fees) +
+    s.cash.reduce((a, v, u) => a + v + chargedOpen(s, u), s.fees) +
       s.ms.reduce((a, m) => a + m.pot, 0) ===
       // Corrections move tenant reserve into wallets, authorised recoveries move it back.
-      4000 * U + s.ms.reduce((a, m) => a + (m.adjust ? m.adjust.fromReserve - sumOf(m.adjust.recovered) : 0), 0)
+      4000 * U + s.ms.reduce((a, m) => a + reserveUsed(m), 0)
   );
 }
 
@@ -586,7 +643,7 @@ export function positionSummary(m,u) {
   const cost=S[0].c+S[1].c;
   const settlement=p&&!pending?p.amounts[u]-cost:null;
   const a=m.adjust, refund=(p?.feeRefunds?.[u]||0)+(a?.feeRefunds[u]||0);
-  const adjusted=a?a.credits[u]-a.recovered[u]:0;
+  const adjusted=(a?a.credits[u]-a.recovered[u]:0)+(m.d2?m.d2.credits[u]-m.d2.recovered[u]:0);
   return {S,resale,merged,purchases,grossSales,netSales,receivable,pending,cost,
     settlement,refund,adjusted,realized:resale+merged,settle:(settlement??0)+refund+adjusted};
 }
@@ -601,4 +658,13 @@ export function marketAccounting(m) {
   const awaiting=m.paid?m.pot:0;
   return {opening,merges,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
     netFees:buyFees+sellFees-refunds,adjusted,difference:opening-merges-payouts-adjusted-m.pot};
+}
+// Collateral in and out with its time, so any site day can show an opening and closing balance.
+export function marketFlows(m) {
+  const p=m.paid, out=[];
+  for(const f of m.fills) if(f.d!==f.makerSide) out.push({time:f.time,kind:"opening",amount:f.q*U});
+  for(const g of m.mergeLog||[]) out.push({time:g.time,kind:"merges",amount:-g.q*U});
+  (p?.amounts||[]).forEach((v,u)=>{if(v)out.push({time:p.creditedAt?.[u]??p.at,kind:"payouts",amount:-v})});
+  for(const r of m.adjust?.rounds||[]) if(r.fromPot) out.push({time:r.at,kind:"adjusted",amount:-r.fromPot});
+  return out;
 }

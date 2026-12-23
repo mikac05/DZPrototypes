@@ -1,10 +1,11 @@
+import { WHY } from "./pm5-book.js";
 // Host navigation stays intact. This local preview only has a prediction-market data source.
 const labels={betsSite:"投注紀錄",ledgerSite:"帳變紀錄",gamesSite:"遊戲統計",dailySite:"營運統計"};
 const heads={
   betsSite:["成交時間","成交單號","原委託","會員","題目與選項","交易","份數 × 單價","成交本金","手續費","淨收支"],
-  ledgerSite:["變動時間","會員","會員 UID","錢包","帳變類型","變動前","變動後","變動金額","關聯單號"],
-  gamesSite:["分類","交易人數","會員側筆數","撮合次數","成交份數","手續費淨額","已派付"],
-  dailySite:["統計日期","撮合次數","成交份數","已派付","手續費淨額","交易人數"]
+  ledgerSite:["變動時間","會員","會員 UID","錢包","帳變類型","說明","變動前","變動後","變動金額","關聯單號"],
+  gamesSite:["分類","交易人數","會員側筆數","撮合次數","成交份數","手續費淨額","派付","補派","追回"],
+  dailySite:["統計日期","撮合次數","成交份數","派付","補派","追回","手續費淨額","交易人數"]
 };
 let filters={},offset=0,product="pm";
 export function clearReport(){filters={};offset=0;product="pm"}
@@ -15,17 +16,20 @@ export function report(name,s,fills,users,fmt,esc){
   const inRange=ts=>(!filters.start||day(ts)>=filters.start)&&(!filters.end||day(ts)<=filters.end);
   const matches=(key,...values)=>!filters[key]||values.join(" ").toLowerCase().includes(filters[key].trim().toLowerCase());
   const member=u=>matches("user",users[u].name,users[u].code,users[u].masked);
-  const amount=x=>(!filters.min||+money(x)>=+filters.min)&&(!filters.max||+money(x)<=+filters.max);
+  // Size only: a minimum of 1 must not hide every debit.
+  const amount=x=>(!filters.min||+money(Math.abs(x))>=+filters.min)&&(!filters.max||+money(Math.abs(x))<=+filters.max);
   const items=fills.filter(f=>inRange(f.time)&&member(f.u)&&amount(f.principal)&&
     matches("q",f.marketTitle,f.event,f.fillId,f.tradeId,f.orderId));
   const ledger=s.ledger.filter(e=>inRange(e.time)&&member(e.u)&&amount(e.delta)&&
     (!filters.type||e.type===filters.type)&&matches("ref",e.ref));
   const stats=(sides,entries)=>{
     const trades=new Map(sides.map(r=>[r.tradeId,r.q]));
-    const sum=test=>entries.reduce((v,e)=>v+(test(e.type)?e.delta:0),0);
+    const sum=test=>entries.reduce((v,e)=>v+(test(e)?e.delta:0),0), of=type=>money(sum(e=>e.type===type));
     return {people:new Set(sides.map(r=>r.u)).size,trades:trades.size,
-      shares:[...trades.values()].reduce((v,q)=>v+q,0),fees:money(-sum(t=>t==="手續費"||t==="退費")),
-      paid:money(sum(t=>["結算","作廢返還","改判補派","已授權返還"].includes(t)))};
+      shares:[...trades.values()].reduce((v,q)=>v+q,0),
+      // Fees come from the fills. A fee returned on a void lowers the day it is paid back.
+      fees:money(sides.reduce((v,r)=>v+r.fee,0)-sum(e=>e.type==="退款"&&e.why==="fee")),
+      paid:of("派付"),extra:of("補派"),back:money(-sum(e=>e.type==="追回"))};
   };
   const all=stats(items,ledger);
   const dates=[...new Set([...items,...ledger].map(x=>day(x.time)))].sort().reverse();
@@ -33,12 +37,12 @@ export function report(name,s,fills,users,fmt,esc){
     betsSite:items.map(r=>[fmt(r.time),r.fillId,r.orderId,users[r.u].name+" · "+users[r.u].masked,
       r.marketTitle+" "+(r.side?"NO":"YES"),r.type,r.q+" × "+(r.p/100).toFixed(2),
       money(r.principal),money(r.fee),money(r.netCash)]),
-    ledgerSite:ledger.map(e=>[fmt(e.time),users[e.u].name,users[e.u].masked,"主錢包",e.type,
+    ledgerSite:ledger.map(e=>[fmt(e.time),users[e.u].name,users[e.u].masked,"主錢包",e.type,WHY[e.why]?.[0]||"—",
       money(e.before),money(e.after),money(e.delta),e.ref]),
-    gamesSite:dates.length?[["預測市場",all.people,items.length,all.trades,all.shares,all.fees,all.paid]]:[],
+    gamesSite:dates.length?[["預測市場",all.people,items.length,all.trades,all.shares,all.fees,all.paid,all.extra,all.back]]:[],
     dailySite:dates.map(d=>{
       const r=stats(items.filter(f=>day(f.time)===d),ledger.filter(e=>day(e.time)===d));
-      return [d,r.trades,r.shares,r.paid,r.fees,r.people];
+      return [d,r.trades,r.shares,r.paid,r.extra,r.back,r.fees,r.people];
     })
   }[name];
   if(offset>=rows.length)offset=0;
@@ -56,7 +60,7 @@ export function report(name,s,fills,users,fmt,esc){
   };
   return `<section class="native">${title}<div class="panel">${tabs}<form id="site-filter">
     ${input("start","開始日期","date")}${input("end","結束日期","date")}
-    ${stat?"":input("user","會員帳號")+input("min","最小金額","number")+input("max","最大金額","number")}
+    ${stat?"":input("user","會員帳號")+input("min",name==="ledgerSite"?"最小金額（不分收支）":"最小金額","number")+input("max","最大金額","number")}
     ${name==="betsSite"?input("q","題目或單號"):""}
     ${name==="ledgerSite"?input("ref","關聯單號")+'<label>帳變類型 <select name="type"><option value="">全部</option>'+[...new Set(s.ledger.map(x=>x.type))].map(t=>'<option value="'+esc(t)+'" '+(filters.type===t?'selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>':""}
     <button class="btn primary">搜尋</button><button class="btn" type="reset">重置</button></form>

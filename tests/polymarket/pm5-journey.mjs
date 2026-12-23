@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)(
 );
 const url = (process.env.PM_URL || "http://127.0.0.1:58765").replace(/\/$/, "");
 const stateOf = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("pm5.4-A")));
+  page.evaluate(() => JSON.parse(localStorage.getItem("pm5.5-A")));
 const click = (page, a) =>
   a.startsWith("mode:") ? page.selectOption("#ordtype", a.slice(5)) :
   page.locator(`[data-a="${a}"]:visible`).first().click();
@@ -47,7 +47,7 @@ try {
 
       // Seed clean state via ops reset/load
       await ops.goto(`${url}/backoffice/polymarket/self.html?site=A`);
-      await ops.evaluate(() => localStorage.removeItem("pm5.4-A"));
+      await ops.evaluate(() => localStorage.removeItem("pm5.5-A"));
       await ops.reload();
       await ops.waitForSelector("main");
 
@@ -108,8 +108,8 @@ try {
       await click(ops, "nav:finance");
       const mktRow = ops.locator(".finance-table tbody tr").filter({ hasText: "藍隊會贏得冠軍嗎？" }).first();
       const mktCells = await mktRow.locator("td").allInnerTexts();
-      assert.equal(mktCells[3], "100.00", `expected payout 100.00, got ${mktCells.join(" | ")}`);
-      assert.equal(mktCells[6], "0.00", `expected diff 0.00, got ${mktCells.join(" | ")}`);
+      assert.equal(mktCells[4], "100.00", `expected payout 100.00, got ${mktCells.join(" | ")}`);
+      assert.equal(mktCells[8], "0.00", `expected diff 0.00, got ${mktCells.join(" | ")}`);
 
       await click(ops, "fin-tab:fees");
       const feeRow = ops.locator(".finance-table tbody tr").filter({ hasText: "藍隊會贏得冠軍嗎？" }).first();
@@ -167,7 +167,7 @@ try {
       const guestPage = attach(await ctx.newPage());
 
       await ops.goto(`${url}/backoffice/polymarket/self.html?site=A`);
-      await ops.evaluate(() => localStorage.removeItem("pm5.4-A"));
+      await ops.evaluate(() => localStorage.removeItem("pm5.5-A"));
       await ops.reload();
       await ops.waitForSelector("main");
 

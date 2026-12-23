@@ -234,16 +234,18 @@
 <h3>成交、轉售與對帳</h3>
 <ol>
 <li>乙在「藍隊會贏得冠軍嗎？」選 YES，快速買入預算 100 U。成交 100 份、每份 0.60、手續費 0.96、實付 60.96、剩 39.04 留在錢包。</li>
-<li>會員「帳戶 → 投注紀錄 → 預測市場」只看到自己的一筆。後台「遊戲管理 → 投注紀錄 → 預測市場」看到乙、丙兩筆。可按原委託號追查，或到「財務管理 → 帳變紀錄」核對兩筆本金和一筆手續費。</li>
+<li>會員「帳戶 → 投注紀錄 → 預測市場」只看到自己的一筆。後台「遊戲管理 → 投注紀錄 → 預測市場」看到乙、丙兩筆。可按原委託號追查，或到「財務管理 → 帳變紀錄」用乙的委託號查：下單扣 100.00，兩筆退款合計 39.04，淨支出 60.96（含手續費 0.96）。</li>
 <li>會員端切到甲，限價買 YES 40 份、每份 0.75，保留餘單。切回乙，從持倉賣 40 份，淨收 29.70，履約款仍是 100。</li>
 <li>後台「演示」選「截止並接收正式結果」。到「財務與對帳」看三張表：派出 100，甲領 40、乙領 60；會員損益甲 +10、乙 +28.74、丙 −40；手續費淨額 1.26。</li>
 </ol>
-<h3>三個例外情境</h3>
+<h3>五個例外情境</h3>
 <p>每次先做完上面第 1 步的買入，還沒派付時再操作。</p>
 <ul>
 <li><strong>關閉展示</strong>：掛單全部撤銷。合格買家在「只轉讓」看到暫無賣單。乙從持倉重新掛賣後，甲才買得到。若再停盤，就不能成交也不能合併。</li>
 <li><strong>漏接結果</strong>：模擬漏接後，「同步三方數據」只核對資料、不派錢。按「補開獎」後，乙餘額從 939.04 變成 1,039.04 U。再同步一次也不會多領。</li>
 <li><strong>派付異常</strong>：模擬派付失敗或入帳待查時，乙餘額維持 939.04 U，畫面顯示待收 100。失敗的用「補派」；待查的先查原單，查到已入帳就標成完成，查無入帳就轉成失敗、餘額不動，再另外補派。不論哪條路，最後只會入帳一次。切到 B 站看不到 A 站的資料。</li>
+<li><strong>截止提前</strong>：在「演示」選「模擬追溯提前截止」，到「異常與更正」認定無效，再填每位會員的差額結案。結案前按補開獎也不會派付；結案後照持倉派，補的錢從更正預備款出。</li>
+<li><strong>題意變更</strong>：選「模擬三方題意異動」，再到已選事件按同步。原場不能復盤，確認適用原規則後才會派付。按「發布新版」會多出一場，掛單和持倉都從零開始。</li>
 </ul>
 <h2>驗收重點</h2>
 <div class="scroll"><table>
@@ -290,7 +292,7 @@
 </table></div>
 <p>Demo 只用本機合成資料，沒有接真實供應商、錢包或權限。設定頁的費率、分潤與部分風控只供試算。</p></article>
 <article id="rules"><h1>交易規則</h1><blockquote>
-<p>版本：V5 / 1.2（2026-12-22 更新）· 彙整自 PM-V5 現行設計、決策索引、團隊規則、產品規格 與 後端規格。除特別標註 <code>Open</code>（待確認）、<code>Prototype-only</code>（試算／示範值）或 <code>Recommendation</code>（建議做法）外，均為已確認（<code>User-confirmed</code>）產品規則。</p>
+<p>版本：V5 / 1.3（2026-12-23 更新）· 彙整自 PM-V5 現行設計、決策索引、團隊規則、產品規格 與 後端規格。除特別標註 <code>Open</code>（待確認）、<code>Prototype-only</code>（試算／示範值）或 <code>Recommendation</code>（建議做法）外，均為已確認（<code>User-confirmed</code>）產品規則。</p>
 </blockquote>
 <h2>1. 市場模式、範圍與角色邊界</h2>
 <ul>
@@ -334,9 +336,12 @@
 <h3>2.3 來源異動與改題處置</h3>
 <ul>
 <li><strong>無涉判定的圖文</strong>：可自動更新。</li>
-<li><strong>官方提前截止（D2）</strong>：立即改採較早的截止界線，隔離自新截止時刻起的可疑成交及下游轉售、合併，依原約與官方規則判定效力；認定無效時由人工逐案處理並留下調整紀錄，系統不自動分攤差額，處理完成前該場不派付；<strong>不刪單、不直接回滾錢包</strong>（2026-12-22 定案）。</li>
+<li><strong>官方提前截止（D2）</strong>：立即改採較早的截止界線，隔離自新截止時刻起的可疑成交及下游轉售、合併，依原約與官方規則判定效力；認定無效時由人工逐案處理並留下調整紀錄，系統不自動分攤差額，結案前該場不派付；<strong>不刪單、不直接回滾錢包</strong>（2026-12-22 定案）。</li>
+<li><strong>結案（R1223.15，2026-12-23）</strong>：逐位填寫受影響會員的核定差額與說明，填原因並二次確認。應補的由更正預備款入帳，預備款不足不能結案；應追的只列待追回，不自動扣款。結案後該場照現有持倉正常派付。</li>
+<li>隔離中或認定無效的成交，不作為持倉估值的參考價（<code>Recommendation</code>）。</li>
 <li><strong>官方延後截止</strong>：僅在「從未成交且目前無掛單」時自動跟隨；已有成交或仍有掛單時停盤撤餘；人工確認原約未變、可安全復盤後，更新截止時間並通知持倉會員，再恢復交易，不復活舊單。</li>
 <li><strong>成交後題意／判定條件變更</strong>：即使來源 ID 相同，原市場立即停盤並保留原規則、成交與持倉；另建新版草稿由租戶決定是否發布，新舊市場不共用訂單簿或持倉。</li>
+<li><strong>原市場怎麼結束（2026-12-23 定案，R1223.19）</strong>：不再恢復交易。人員確認官方結果仍適用原規則（填原因並二次確認）後，到官方開獎時刻照原規則派付；取不到適用的結果就列為長期未決，保留持倉與履約款，等官方結果或正式作廢。新版發布與否不影響原市場。</li>
 </ul>
 <h2>3. 可成交條件與四個來源旗標</h2>
 <p>每次報價、送單與撮合前皆依序檢查以下五關，任何一關不通過即不得成交（列表、詳情、深連結、送單判定一致）：</p>
@@ -478,7 +483,7 @@
 </tbody>
 </table></div>
 <ul>
-<li><strong>送單前揭露</strong>：必列方向、限價／保護價、預計成交與餘量、送出時先扣的金額、本金、手續費、總支出／淨收；買入必列猜對、猜錯與作廢（含退費）三種情境損益，並提示試算非成交保證。</li>
+<li><strong>送單前揭露</strong>：必列方向、限價／保護價、預計成交與餘量、送出時先扣的金額與成交後立即退回的金額（所有買單都列，含快速買入與 IOC）、本金、手續費、總支出／淨收；買入必列猜對、猜錯與作廢（含退費）三種情境損益，並提示試算非成交保證。</li>
 <li><strong>截止裁決</strong>：以成交成立時間裁決。到達交易截止立即撤銷所有未成交掛單，退回未用款項並解鎖份額；截止前已受理但未撮合者不得成交，截止前已成立的成交不因錢包入帳延遲而失效。</li>
 </ul>
 <h2>5. 資金、委託扣款與退款、持倉合併與估值</h2>
@@ -525,9 +530,9 @@
 <li>撮合時<strong>跳過</strong>禁止互撮的掛單並保留原掛單，繼續依價時序比對合格對手；報價與試算同步排除，且不洩漏對手身分。</li>
 <li>僅相同 IP 或裝置只作風險觀察線索，不單因子封鎖。</li>
 <li><strong>限額、每日額度與盤中降限（D3）</strong>：</li>
-<li>控管維度：單筆金額與份數、每人每場持倉上限（單邊持有份數加未成交買單份數，2026-12-22 定案）、每人未成交買單總額、掛單數、跨市場每日累計買入金額（採站點預設，可按市場調低）。</li>
+<li>控管維度：單筆金額、單筆份數（<strong>買單、賣單都適用</strong>，R1223.16）、每人每場持倉上限（單邊持有份數加未成交買單份數，2026-12-22 定案）、每人未成交買單總額、掛單數、跨市場每日累計買入金額（採站點預設，可按市場調低）。</li>
 <li><strong>每日買入額度</strong> = 當日已成交買入本金 + 未成交買單預占本金（<strong>不含手續費</strong>）。撤單加回額度，<strong>賣出、合併、派付與退費均不回補</strong>。按站點時區每日零時換日重算（非固定 24 小時），跨日舊單優先占額，超額整單撤銷。</li>
-<li><strong>盤中調低限額（D3）</strong>：新限額立即生效，先扣已使用額，按原掛單順序保留合格者，<strong>超額整單撤餘退款並解鎖份額，不強平既有持倉</strong>。</li>
+<li><strong>盤中調低限額（D3）</strong>：新限額立即生效，先扣已使用額，按原掛單順序保留合格者，<strong>超額整單撤餘退款並解鎖份額（含超過單筆份數上限的掛賣單），不強平既有持倉</strong>。</li>
 <li><strong>異常處置與復盤</strong>：</li>
 <li>帳戶風險分級：低風險記錄觀察、中風險告警、高風險暫停交易並撤餘覆核（不自動更改既有成交或凍結會員資金）。</li>
 <li>按帳戶與市場分級限制試算及掛撤單頻率（保留正常撤單通道）；高風險賽中掛單採較短效期，長度依站點設定，開賽前掛的單從開賽起算（<code>Recommendation</code>），送單前顯示到期時間。</li>
@@ -587,7 +592,7 @@
 </tbody>
 </table></div>
 <ul>
-<li><strong>結果衝突</strong>：派付前官方結果互相矛盾、版本或選項不符時，只隔離該場，查明唯一正式結果後才結算，不影響同事件其他場次。</li>
+<li><strong>結果衝突</strong>：派付前官方結果互相矛盾、版本或選項不符時，只隔離該場，查明唯一正式結果、由有權人員填原因並二次確認後才解除隔離與結算，不影響同事件其他場次。</li>
 <li><strong>平局、退賽、中斷或取消</strong>：依各題上架規則與相符的官方正式結果逐題判定；NO 是正常結果，不等於作廢。</li>
 <li><strong>長期延期或無結果</strong>：保留持倉與履約款，按官方期限與站點時限升級人工處理；沒有依據不得自行判輸贏或作廢。</li>
 <li><strong>防重與隔離</strong>：每筆派付採唯一編號（站點 + 上架版本 + 結算義務 + 帳戶 + 幣別 + 款項類型），同一編號只能入帳一次；<strong>已成功入帳永不沖回</strong>（更正僅另立調整單）。個別失敗不影響他人，錢包整體故障則整批暫停。個人結算完成通知一次（含未獲勝者）。</li>
@@ -595,6 +600,7 @@
 <h3>9.2 正式作廢（08A）</h3>
 <ul>
 <li>僅限<strong>尚未派付</strong>、上架原約允許且下單前已明示之市場，由有權人員單人確認後執行。<strong>已開始派付才收到作廢</strong>，改依 9.3 計算差額，不重新派付整場。</li>
+<li>提前收到作廢通知時先停止交易，到<strong>官方開獎時刻</strong>才能執行作廢入帳（<code>Recommendation</code>）。</li>
 <li>現有 YES、NO 持有人每份各領 <strong>0.5 × F</strong>（保留已完成轉售與合併，已合併份額不重建、不再派付；須揭露可能產生損益，不稱為全額退還本金）。</li>
 <li>另按原收費流水將該市場<strong>全部實收手續費退還原付費人</strong>（含已退出或合併者），退費與履約款分帳，並連動沖正對應佣金／有效投注／洗碼紀錄。</li>
 </ul>
@@ -618,12 +624,13 @@
 </ul>
 <h3>10.2 紀錄分層與平台投注紀錄（D4）</h3>
 <ul>
-<li><strong>委託（未成交／掛餘／撤單）</strong>：僅留在預測市場「我的交易 → 委託」，不產生平台投注列。</li>
+<li><strong>委託（未成交／掛餘／撤單）</strong>：僅留在預測市場「我的交易 → 委託」，不產生平台投注列。撤銷的委託保留原因（會員撤單、到期、截止、停盤、下架、限額調低、跨日額度、停用交易權等）、時間、份數與退回金額（<code>Recommendation</code>）。</li>
+<li><strong>帳變</strong>：會員錢包與後台「帳變紀錄」同源，類型為下單、退款、賣出、合併、派付、補派、追回，每筆附原因、變動後餘額與關聯單號。同一委託號可查到扣款與全部退款（<code>Recommendation</code>）。</li>
 <li><strong>實際成交</strong>：併入租戶「遊戲管理 → 投注紀錄 → 預測市場」與會員「帳戶 → 投注紀錄 → 預測市場」同源分頁，<strong>一筆撮合對買賣雙方各列一筆會員側明細</strong>（會員只見本人，後台按角色遮罩）；市場成交量按成交號（<code>fillId</code>）去重只算一次。</li>
 <li><strong>合併、派付、退費、更正</strong>：各自獨立記帳並關聯市場持倉，不回填至每筆成交列；<strong>不混入既有遊戲投注額、殺率與派彩統計</strong>。</li>
 </ul>
 <h3>10.3 財務與對帳三張表</h3>
-<p>按站點時區每日零時日切，跨期退費與沖正在本期另列調整並追溯原期：</p>
+<p>按站點時區每日零時日切，跨期退費與沖正在本期另列調整並追溯原期。三表都可選單日；選單日時，履約收支列當日期初與期末：</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -634,7 +641,7 @@
 <tbody>
 <tr>
 <td>履約收支</td>
-<td>期初未清履約款 + 新開倉本金 − 已確認合併兌付 − 已確認正常或作廢派付 − 期末未清履約款（在倉、待付、在途互斥）= 0。轉售不改變履約款</td>
+<td>期初未清履約款 + 新開倉本金 − 已確認合併兌付 − 已確認正常或作廢派付 − 由履約款支付的更正補派 − 期末未清履約款（在倉、待付、在途互斥）= 0。轉售不改變履約款</td>
 </tr>
 <tr>
 <td>會員交易損益</td>
@@ -646,6 +653,7 @@
 </tr>
 </tbody>
 </table></div>
+<p>「報表統計」把派付、補派、追回分欄。補派可能由更正預備款支付，所以不會等於履約收支的派付（<code>Recommendation</code>）。</p>
 <ul>
 <li><strong>零值顯示規則</strong>：僅在功能已啟用、資料完整且結算確為零時顯示 <code>0</code>；未啟用（如造市池）顯示 <code>—</code>、缺資料標 <code>待核對</code>、在途款標 <code>處理中</code>。</li>
 </ul></article>
@@ -751,6 +759,7 @@
 <li>旗標互相矛盾（例如「已關閉」又「正在進行」）一律停止交易，記錄衝突等人工核對。</li>
 <li>旗標不能當成官方結果。關閉但沒結果，不能當作 NO、作廢或已派付。</li>
 <li>官方提前截止：立刻改用較早的截止時間，隔離之後的可疑成交待查。</li>
+<li>題意變了：原場停止交易、不再復盤。確認官方結果適用原規則後才派付；取不到結果就保留持倉等官方。新版是另一場。</li>
 <li>官方延後截止：只有從沒成交、也沒有掛單時才自動跟著延後，其他情況先停盤。人工確認題意沒變、可以安全復盤後，更新截止時間並通知持倉會員，再恢復交易。</li>
 </ul>
 <h2>撮合規則</h2>
@@ -815,6 +824,10 @@
 <td>移動平均，買入手續費算進成本。賣出時按賣前平均成本扣除。</td>
 </tr>
 <tr>
+<td>單筆份數上限</td>
+<td>買單和賣單都算。盤中調低時，超過的掛單整張撤銷。</td>
+</tr>
+<tr>
 <td>每日買入額度</td>
 <td>當天已成交的買入本金 + 還沒成交的買單本金，不含手續費。撤單後額度會加回；賣出、合併、派付和退費都不會加回。按站點時區零點換日。</td>
 </tr>
@@ -876,7 +889,7 @@
 <li>停盤中到了截止時間，直接進入等待開獎，不再復盤。停盤和關閉展示都不影響持有人領錢。</li>
 <li>長期延期或一直沒有結果：保留持倉和履約款，定期升級人工處理，不能自行判輸贏或作廢。</li>
 <li>作廢和改判<strong>不做雙人覆核</strong>：一名有權限的人看過試算、填原因、二次確認後執行。</li>
-<li><strong>正式作廢</strong>：限尚未派付、上架規則允許的題目。YES、NO 每份各領 0.5 U，另把全場手續費退給原付費人。已經開始派付才收到作廢，改用下面的差額算法，還沒退過的手續費照退，每筆最多退一次。</li>
+<li><strong>正式作廢</strong>：限尚未派付、上架規則允許的題目。YES、NO 每份各領 0.5 U，另把全場手續費退給原付費人。提前收到通知也要等到官方開獎時刻才執行。已經開始派付才收到作廢，改用下面的差額算法，還沒退過的手續費照退，每筆最多退一次。</li>
 <li><strong>派付後改判</strong>：先暫停後續派付、查清在途款，再逐人算「新的應得 − 已實際入帳」。少給的先用還沒分配的履約款，不足再由租戶更正預備款補；多給的建案處理，不自動扣會員的錢。再次改判時用最新差額更新同一案件，不疊加。</li>
 </ul>
 <h2>財務三表</h2>
@@ -891,7 +904,7 @@
 <tbody>
 <tr>
 <td>履約收支</td>
-<td>期初履約款 + 新開份額收款 − 合併兌付 − 已派付 − 期末未清履約款</td>
+<td>期初履約款 + 新開份額收款 − 合併兌付 − 已派付 − 由履約款支付的補派 − 期末未清履約款</td>
 <td>必須等於 0。轉售不影響履約款。</td>
 </tr>
 <tr>
@@ -907,6 +920,7 @@
 </tbody>
 </table></div>
 <ul>
+<li>三張表都可以選單日。履約收支會列當天的期初和期末。</li>
 <li>數字只有在功能已開放、資料齊全、真的是零時才顯示 0。未開放顯示「—」，缺資料顯示「待核對」，在途顯示「處理中」。</li>
 <li>造市池只預留資料欄位，沒有操作介面或 API。</li>
 </ul></article>
@@ -932,9 +946,9 @@
 <td>不合格的題目會顯示原因，不能勾選</td>
 </tr>
 <tr>
-<td>預測市場 → 覆核與異常</td>
-<td>作廢、改判、結果衝突、截止異動</td>
-<td>單人預覽並二次確認，不做雙人覆核</td>
+<td>預測市場 → 異常與更正</td>
+<td>作廢、改判、結果衝突、截止提前、題意變更</td>
+<td>單人填原因並二次確認，不做雙人覆核</td>
 </tr>
 <tr>
 <td>預測市場 → 營運與風控設定</td>
@@ -969,11 +983,11 @@
 <tr>
 <td>財務管理 → 帳變紀錄</td>
 <td>每筆錢的進出</td>
-<td>委託扣款、退款、賣出、派付分開列，可用委託號追查</td>
+<td>類型有下單、退款、賣出、合併、派付、補派、追回，每筆寫原因和變動後餘額，可用委託號追查</td>
 </tr>
 <tr>
 <td>報表統計 → 遊戲統計、營運統計</td>
-<td>人數、筆數、手續費、派付</td>
+<td>人數、筆數、手續費、派付、補派、追回</td>
 <td>預測市場與遊戲分開統計</td>
 </tr>
 </tbody>
@@ -1053,7 +1067,7 @@
 <tr>
 <td>題意異動</td>
 <td>供應商改了題意或規則</td>
-<td>核對新版本，原題保留</td>
+<td>分兩件事處理：確認官方結果適用原規則，原場到開獎時照常派付；另外決定新版要不要發布</td>
 </tr>
 <tr>
 <td>等待開獎</td>
@@ -1078,7 +1092,7 @@
 <tr>
 <td>截止異動</td>
 <td>官方追溯提前截止</td>
-<td>核對受影響的成交。有效就解除隔離；無效由人工逐案處理，完成前不派付</td>
+<td>核對受影響的成交。有效就解除隔離；無效就逐位填寫差額並結案，再照現有持倉派付。補的由預備款付，要追的只列待追回</td>
 </tr>
 <tr>
 <td>待重新核對</td>
@@ -1263,7 +1277,7 @@
 <h2>客服查單路線</h2>
 <p>會員成交列 → 原委託 → 帳變紀錄 → 持倉 → 結算與派付。客服可從任何一環往前或往後追，並建立既有客服案件。</p></article>
 <article id="member-ui"><h1>用戶前端</h1><h2>網站地圖</h2>
-<p>會員端共 92 個畫面狀態，每一個都有截圖和直達連結：<a href="#screens">看全部畫面</a>。</p>
+<p>會員端共 93 個畫面狀態，每一個都有截圖和直達連結：<a href="#screens">看全部畫面</a>。</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -1445,7 +1459,7 @@
 </tr>
 <tr>
 <td>委託</td>
-<td>進行中與歷史的委託。可單筆或批次撤銷，先確認要撤哪些、會退回多少錢</td>
+<td>進行中與歷史的委託。撤銷的委託寫明原因、份數和退回金額。可單筆或批次撤銷，先確認要撤哪些、會退回多少錢</td>
 </tr>
 <tr>
 <td>成交</td>
@@ -1512,7 +1526,7 @@
 <li>勾選只存在自己的瀏覽器，不會同步給別人。要分工請按「複製未完成清單」，貼到任務系統。</li>
 <li>截圖是手機 390px；有「桌面版」連結的另附 1280px 截圖。英文、簡中與其他寬度沒有逐張截圖。</li>
 </ul>
-<div class="map-bar"><b id="map-n"></b><select id="map-f" aria-label="篩選畫面"><option value="">全部畫面</option><option value="todo">還沒勾選</option><option value="back">需後台操作或特定時機</option></select><button id="map-copy">複製未完成清單</button></div><h3 id="g-site">站台首頁（3）</h3><div class="map"><section class="scr" id="s-site-home"><a href="screens/site-home-m.jpg" target="_blank"><img src="screens/site-home-m.jpg" width="390" height="844" loading="lazy" alt="站台首頁"></a><label><input type="checkbox" value="site-home"><b>站台首頁</b></label><p>站台原有的頂欄、底欄與左欄。預測市場是首頁的一個分類</p><div><a href="self.html?state=site-home&amp;site=A&amp;user=beta" target="_blank">開啟畫面 ↗</a><a href="screens/site-home-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-site-pm"><a href="screens/site-pm-m.jpg" target="_blank"><img src="screens/site-pm-m.jpg" width="390" height="844" loading="lazy" alt="首頁的預測市場區塊"></a><label><input type="checkbox" value="site-pm"><b>首頁的預測市場區塊</b></label><p>排在推薦之後、電子之前。點題目開題目，點價格直接開下單頁</p><div><a href="self.html?state=site-pm&amp;site=A&amp;user=beta" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-site-guest"><a href="screens/site-guest-m.jpg" target="_blank"><img src="screens/site-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客首頁"></a><label><input type="checkbox" value="site-guest"><b>訪客首頁</b></label><p>頂欄改為登入與註冊</p><div><a href="self.html?state=site-guest&amp;site=A&amp;user=guest" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-list">市場列表（22）</h3><div class="map"><section class="scr" id="s-list"><a href="screens/list-m.jpg" target="_blank"><img src="screens/list-m.jpg" width="390" height="844" loading="lazy" alt="市場列表（預設：交易中）"></a><label><input type="checkbox" value="list"><b>市場列表（預設：交易中）</b></label><p>議題標題有底色，題目縮排在下方；兩側各自報價，不合成勝率</p><div><a href="self.html?state=list&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a><a href="screens/list-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-list-hold"><a href="screens/list-hold-m.jpg" target="_blank"><img src="screens/list-hold-m.jpg" width="390" height="844" loading="lazy" alt="有持倉時的摘要列"></a><label><input type="checkbox" value="list-hold"><b>有持倉時的摘要列</b></label><p>列表上方多一行持倉估值與未實現損益，點了進我的交易</p><div><a href="self.html?state=list-hold&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a><a href="screens/list-hold-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-list-orders"><a href="screens/list-orders-m.jpg" target="_blank"><img src="screens/list-orders-m.jpg" width="390" height="844" loading="lazy" alt="有掛單時的筆數"></a><label><input type="checkbox" value="list-orders"><b>有掛單時的筆數</b></label><p>右上我的交易圖示顯示掛單筆數</p><div><a href="self.html?state=list-orders&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-guest"><a href="screens/list-guest-m.jpg" target="_blank"><img src="screens/list-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客列表"></a><label><input type="checkbox" value="list-guest"><b>訪客列表</b></label><p>可瀏覽；右上是登入，狀態選單沒有「只轉讓」</p><div><a href="self.html?state=list-guest&amp;site=A&amp;user=guest&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-b"><a href="screens/list-b-m.jpg" target="_blank"><img src="screens/list-b-m.jpg" width="390" height="844" loading="lazy" alt="B 站（主語系英文、紐約時間）"></a><label><input type="checkbox" value="list-b"><b>B 站（主語系英文、紐約時間）</b></label><p>題目用站點主語系，時間用站點時區</p><div><a href="self.html?state=list-b&amp;site=B&amp;user=beta&amp;lang=en&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-lang"><a href="screens/list-lang-m.jpg" target="_blank"><img src="screens/list-lang-m.jpg" width="390" height="844" loading="lazy" alt="介面語系與題目語系不同"></a><label><input type="checkbox" value="list-lang"><b>介面語系與題目語系不同</b></label><p>介面是英文，題目維持繁中並提示</p><div><a href="self.html?state=list-lang&amp;site=A&amp;user=beta&amp;view=market&amp;lang=en" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-filter"><a href="screens/list-filter-m.jpg" target="_blank"><img src="screens/list-filter-m.jpg" width="390" height="844" loading="lazy" alt="篩選展開"></a><label><input type="checkbox" value="list-filter"><b>篩選展開</b></label><p>子分類與排序，可清除</p><div><a href="self.html?state=list-filter&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-search"><a href="screens/list-search-m.jpg" target="_blank"><img src="screens/list-search-m.jpg" width="390" height="844" loading="lazy" alt="搜尋無結果"></a><label><input type="checkbox" value="list-search"><b>搜尋無結果</b></label><p>保留條件，可清除篩選；輸入法組字中不觸發搜尋</p><div><a href="self.html?state=list-search&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-fav"><a href="screens/list-fav-m.jpg" target="_blank"><img src="screens/list-fav-m.jpg" width="390" height="844" loading="lazy" alt="收藏為空"></a><label><input type="checkbox" value="list-fav"><b>收藏為空</b></label><p>文案與「篩選無結果」不同</p><div><a href="self.html?state=list-fav&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-preopen"><a href="screens/list-preopen-m.jpg" target="_blank"><img src="screens/list-preopen-m.jpg" width="390" height="844" loading="lazy" alt="即將開盤"></a><label><input type="checkbox" value="list-preopen"><b>即將開盤</b></label><p>唯讀，顯示開盤時間，不提供預掛</p><div><a href="self.html?state=list-preopen&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-paused"><a href="screens/list-paused-m.jpg" target="_blank"><img src="screens/list-paused-m.jpg" width="390" height="844" loading="lazy" alt="已暫停"></a><label><input type="checkbox" value="list-paused"><b>已暫停</b></label><p>說明掛單已撤銷</p><div><a href="self.html?state=list-paused&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-unverified"><a href="screens/list-unverified-m.jpg" target="_blank"><img src="screens/list-unverified-m.jpg" width="390" height="844" loading="lazy" alt="待核對"></a><label><input type="checkbox" value="list-unverified"><b>待核對</b></label><p>有待核對的題目時，狀態選單才出現這一項</p><div><a href="self.html?state=list-unverified&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-pending"><a href="screens/list-pending-m.jpg" target="_blank"><img src="screens/list-pending-m.jpg" width="390" height="844" loading="lazy" alt="待開獎"></a><label><input type="checkbox" value="list-pending"><b>待開獎</b></label><p>狀態文字取代兩側價格</p><div><a href="self.html?state=list-pending&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-settled"><a href="screens/list-settled-m.jpg" target="_blank"><img src="screens/list-settled-m.jpg" width="390" height="844" loading="lazy" alt="已結算"></a><label><input type="checkbox" value="list-settled"><b>已結算</b></label><p>顯示結果與每份派付</p><div><a href="self.html?state=list-settled&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-void"><a href="screens/list-void-m.jpg" target="_blank"><img src="screens/list-void-m.jpg" width="390" height="844" loading="lazy" alt="已作廢"></a><label><input type="checkbox" value="list-void"><b>已作廢</b></label><p>先判斷作廢再判斷結果，否則會誤寫成 NO 獲勝</p><div><a href="self.html?state=list-void&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-transfer"><a href="screens/list-transfer-m.jpg" target="_blank"><img src="screens/list-transfer-m.jpg" width="390" height="844" loading="lazy" alt="只轉讓"></a><label><input type="checkbox" value="list-transfer"><b>只轉讓</b></label><p>沒有賣單的一側停用</p><div><a href="self.html?state=list-transfer&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-transfer-none"><a href="screens/list-transfer-none-m.jpg" target="_blank"><img src="screens/list-transfer-none-m.jpg" width="390" height="844" loading="lazy" alt="只轉讓清單為空"></a><label><input type="checkbox" value="list-transfer-none"><b>只轉讓清單為空</b></label><p>文案與一般的「篩選無結果」不同</p><div><a href="self.html?state=list-transfer-none&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-hour"><a href="screens/list-hour-m.jpg" target="_blank"><img src="screens/list-hour-m.jpg" width="390" height="844" loading="lazy" alt="最後一小時倒數"></a><label><input type="checkbox" value="list-hour"><b>最後一小時倒數</b></label><p>倒數取代截止時間，不閃爍</p><div><a href="self.html?state=list-hour&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-resort"><a href="screens/list-resort-m.jpg" target="_blank"><img src="screens/list-resort-m.jpg" width="390" height="844" loading="lazy" alt="有更新，等待重排"></a><label><input type="checkbox" value="list-resort"><b>有更新，等待重排</b></label><p>價格原位更新，按「重排」後順序才變</p><div><a href="self.html?state=list-resort&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-loading"><a href="screens/list-loading-m.jpg" target="_blank"><img src="screens/list-loading-m.jpg" width="390" height="844" loading="lazy" alt="載入中"></a><label><input type="checkbox" value="list-loading"><b>載入中</b></label><p>骨架列</p><div><a href="self.html?state=list-loading&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-error"><a href="screens/list-error-m.jpg" target="_blank"><img src="screens/list-error-m.jpg" width="390" height="844" loading="lazy" alt="載入失敗"></a><label><input type="checkbox" value="list-error"><b>載入失敗</b></label><p>「重試」保留原篩選</p><div><a href="self.html?state=list-error&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-none"><a href="screens/list-none-m.jpg" target="_blank"><img src="screens/list-none-m.jpg" width="390" height="844" loading="lazy" alt="本站沒有已發布的市場"></a><label><input type="checkbox" value="list-none"><b>本站沒有已發布的市場</b></label><p>文案與「篩選無結果」不同</p><div><a href="self.html?state=list-none&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-detail">題目詳情（10）</h3><div class="map"><section class="scr" id="s-detail"><a href="screens/detail-m.jpg" target="_blank"><img src="screens/detail-m.jpg" width="390" height="844" loading="lazy" alt="題目詳情（交易中）"></a><label><input type="checkbox" value="detail"><b>題目詳情（交易中）</b></label><p>規則預設展開；手機底部固定 YES、NO 價格，桌面右側固定下單區</p><div><a href="self.html?state=detail&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a><a href="screens/detail-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-detail-hold"><a href="screens/detail-hold-m.jpg" target="_blank"><img src="screens/detail-hold-m.jpg" width="390" height="844" loading="lazy" alt="題目詳情，有持倉"></a><label><input type="checkbox" value="detail-hold"><b>題目詳情，有持倉</b></label><p>你的持倉每邊一行，各有賣出鈕</p><div><a href="self.html?state=detail-hold&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a><a href="screens/detail-hold-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-detail-history"><a href="screens/detail-history-m.jpg" target="_blank"><img src="screens/detail-history-m.jpg" width="390" height="844" loading="lazy" alt="成交紀錄"></a><label><input type="checkbox" value="detail-history"><b>成交紀錄</b></label><p>每次 20 筆，異常價有標記</p><div><a href="self.html?state=detail-history&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-preopen"><a href="screens/detail-preopen-m.jpg" target="_blank"><img src="screens/detail-preopen-m.jpg" width="390" height="844" loading="lazy" alt="即將開盤"></a><label><input type="checkbox" value="detail-preopen"><b>即將開盤</b></label><p>只顯示開盤與截止時間，沒有底部價格列</p><div><a href="self.html?state=detail-preopen&amp;site=A&amp;user=beta&amp;m=3&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-paused"><a href="screens/detail-paused-m.jpg" target="_blank"><img src="screens/detail-paused-m.jpg" width="390" height="844" loading="lazy" alt="已暫停"></a><label><input type="checkbox" value="detail-paused"><b>已暫停</b></label><p>停用買賣與合併，持倉保留</p><div><a href="self.html?state=detail-paused&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-unverified"><a href="screens/detail-unverified-m.jpg" target="_blank"><img src="screens/detail-unverified-m.jpg" width="390" height="844" loading="lazy" alt="待核對"></a><label><input type="checkbox" value="detail-unverified"><b>待核對</b></label><p>顯示原因</p><div><a href="self.html?state=detail-unverified&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-pending"><a href="screens/detail-pending-m.jpg" target="_blank"><img src="screens/detail-pending-m.jpg" width="390" height="844" loading="lazy" alt="待開獎"></a><label><input type="checkbox" value="detail-pending"><b>待開獎</b></label><p>顯示持倉與結算進度入口</p><div><a href="self.html?state=detail-pending&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-settled"><a href="screens/detail-settled-m.jpg" target="_blank"><img src="screens/detail-settled-m.jpg" width="390" height="844" loading="lazy" alt="已結算"></a><label><input type="checkbox" value="detail-settled"><b>已結算</b></label><p>官方結果、實際入帳、本題損益</p><div><a href="self.html?state=detail-settled&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-void"><a href="screens/detail-void-m.jpg" target="_blank"><img src="screens/detail-void-m.jpg" width="390" height="844" loading="lazy" alt="作廢結算"></a><label><input type="checkbox" value="detail-void"><b>作廢結算</b></label><p>每份 0.50 U，手續費另退</p><div><a href="self.html?state=detail-void&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-detail-off"><a href="screens/detail-off-m.jpg" target="_blank"><img src="screens/detail-off-m.jpg" width="390" height="844" loading="lazy" alt="題目未發布或已下架"></a><label><input type="checkbox" value="detail-off"><b>題目未發布或已下架</b></label><p>只顯示返回本站市場的提示</p><div><a href="self.html?state=detail-off&amp;site=A&amp;user=beta&amp;m=5&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-ticket">下單頁（9）</h3><div class="map"><section class="scr" id="s-ticket"><a href="screens/ticket-m.jpg" target="_blank"><img src="screens/ticket-m.jpg" width="390" height="844" loading="lazy" alt="快速買入"></a><label><input type="checkbox" value="ticket"><b>快速買入</b></label><p>金額置中，含手續費；快捷金額超過餘額或限額時停用</p><div><a href="self.html?state=ticket&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-limit"><a href="screens/ticket-limit-m.jpg" target="_blank"><img src="screens/ticket-limit-m.jpg" width="390" height="844" loading="lazy" alt="限價買入"></a><label><input type="checkbox" value="ticket-limit"><b>限價買入</b></label><p>右上選單切換；價格 0.01–0.99、整份，可選沒成交就取消</p><div><a href="self.html?state=ticket-limit&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-more"><a href="screens/ticket-more-m.jpg" target="_blank"><img src="screens/ticket-more-m.jpg" width="390" height="844" loading="lazy" alt="明細與情境展開"></a><label><input type="checkbox" value="ticket-more"><b>明細與情境展開</b></label><p>保護價、費用，以及猜對、猜錯、作廢三種損益</p><div><a href="self.html?state=ticket-more&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-sell"><a href="screens/ticket-sell-m.jpg" target="_blank"><img src="screens/ticket-sell-m.jpg" width="390" height="844" loading="lazy" alt="快速賣出"></a><label><input type="checkbox" value="ticket-sell"><b>快速賣出</b></label><p>賣出用藍色；比例向下取整</p><div><a href="self.html?state=ticket-sell&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-sell-none"><a href="screens/ticket-sell-none-m.jpg" target="_blank"><img src="screens/ticket-sell-none-m.jpg" width="390" height="844" loading="lazy" alt="沒有可賣的份數"></a><label><input type="checkbox" value="ticket-sell-none"><b>沒有可賣的份數</b></label><p>數量與比例全部停用並說明原因</p><div><a href="self.html?state=ticket-sell-none&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-noask"><a href="screens/ticket-noask-m.jpg" target="_blank"><img src="screens/ticket-noask-m.jpg" width="390" height="844" loading="lazy" alt="沒有賣方報價"></a><label><input type="checkbox" value="ticket-noask"><b>沒有賣方報價</b></label><p>自動改用限價，價格留空，不顯示假價格</p><div><a href="self.html?state=ticket-noask&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-over"><a href="screens/ticket-over-m.jpg" target="_blank"><img src="screens/ticket-over-m.jpg" width="390" height="844" loading="lazy" alt="超過站點限額"></a><label><input type="checkbox" value="ticket-over"><b>超過站點限額</b></label><p>單筆、未成交買單、掛單數、每日、持倉五種上限，各有文字</p><div><a href="self.html?state=ticket-over&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-ticket-transfer"><a href="screens/ticket-transfer-m.jpg" target="_blank"><img src="screens/ticket-transfer-m.jpg" width="390" height="844" loading="lazy" alt="只轉讓，沒有賣單"></a><label><input type="checkbox" value="ticket-transfer"><b>只轉讓，沒有賣單</b></label><p>買入停用；有賣單時只能立即成交，剩下的取消</p><div><a href="self.html?state=ticket-transfer&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-guest"><a href="screens/ticket-guest-m.jpg" target="_blank"><img src="screens/ticket-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客"></a><label><input type="checkbox" value="ticket-guest"><b>訪客</b></label><p>不顯示餘額，按鈕是「登入後交易」</p><div><a href="self.html?state=ticket-guest&amp;site=A&amp;user=guest&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-order">確認與送單（14）</h3><div class="map"><section class="scr" id="s-order-login"><a href="screens/order-login-m.jpg" target="_blank"><img src="screens/order-login-m.jpg" width="390" height="844" loading="lazy" alt="需要登入"></a><label><input type="checkbox" value="order-login"><b>需要登入</b></label><p>登入後回到原題並保留輸入，絕不自動送單</p><div><a href="self.html?state=order-login&amp;site=A&amp;user=guest&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-confirm"><a href="screens/order-confirm-m.jpg" target="_blank"><img src="screens/order-confirm-m.jpg" width="390" height="844" loading="lazy" alt="確認買入"></a><label><input type="checkbox" value="order-confirm"><b>確認買入</b></label><p>方向、保護價、預計成交、先扣金額、三種損益全部列出</p><div><a href="self.html?state=order-confirm&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a><a href="screens/order-confirm-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-order-confirm-sell"><a href="screens/order-confirm-sell-m.jpg" target="_blank"><img src="screens/order-confirm-sell-m.jpg" width="390" height="844" loading="lazy" alt="確認賣出"></a><label><input type="checkbox" value="order-confirm-sell"><b>確認賣出</b></label><p>預計已實現損益與剩餘份數</p><div><a href="self.html?state=order-confirm-sell&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-updated"><a href="screens/order-updated-m.jpg" target="_blank"><img src="screens/order-updated-m.jpg" width="390" height="844" loading="lazy" alt="確認中報價變動，仍有效"></a><label><input type="checkbox" value="order-updated"><b>確認中報價變動，仍有效</b></label><p>原地更新試算，保護價不變，可以送出</p><div><a href="self.html?state=order-updated&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-expired"><a href="screens/order-expired-m.jpg" target="_blank"><img src="screens/order-expired-m.jpg" width="390" height="844" loading="lazy" alt="試算過期"></a><label><input type="checkbox" value="order-expired"><b>試算過期</b></label><p>要按「重新試算」才能送出</p><div><a href="self.html?state=order-expired&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-closed"><a href="screens/order-closed-m.jpg" target="_blank"><img src="screens/order-closed-m.jpg" width="390" height="844" loading="lazy" alt="確認中市場停止"></a><label><input type="checkbox" value="order-closed"><b>確認中市場停止</b></label><p>只剩「返回」</p><div><a href="self.html?state=order-closed&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-full"><a href="screens/order-full-m.jpg" target="_blank"><img src="screens/order-full-m.jpg" width="390" height="844" loading="lazy" alt="全部成交"></a><label><input type="checkbox" value="order-full"><b>全部成交</b></label><p>成交份數、均價、手續費、實付</p><div><a href="self.html?state=order-full&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-rest"><a href="screens/order-rest-m.jpg" target="_blank"><img src="screens/order-rest-m.jpg" width="390" height="844" loading="lazy" alt="部分成交，其餘掛單"></a><label><input type="checkbox" value="order-rest"><b>部分成交，其餘掛單</b></label><p>列出掛單已扣款</p><div><a href="self.html?state=order-rest&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-part"><a href="screens/order-part-m.jpg" target="_blank"><img src="screens/order-part-m.jpg" width="390" height="844" loading="lazy" alt="部分成交，其餘取消"></a><label><input type="checkbox" value="order-part"><b>部分成交，其餘取消</b></label><p>寫清楚取消幾份</p><div><a href="self.html?state=order-part&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-open"><a href="screens/order-open-m.jpg" target="_blank"><img src="screens/order-open-m.jpg" width="390" height="844" loading="lazy" alt="未成交，已掛單"></a><label><input type="checkbox" value="order-open"><b>未成交，已掛單</b></label><p>金額已扣，尚未成交</p><div><a href="self.html?state=order-open&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-nofill"><a href="screens/order-nofill-m.jpg" target="_blank"><img src="screens/order-nofill-m.jpg" width="390" height="844" loading="lazy" alt="未成交，已取消"></a><label><input type="checkbox" value="order-nofill"><b>未成交，已取消</b></label><p>沒有保留任何款項</p><div><a href="self.html?state=order-nofill&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-checking"><a href="screens/order-checking-m.jpg" target="_blank"><img src="screens/order-checking-m.jpg" width="390" height="844" loading="lazy" alt="扣款確認中"></a><label><input type="checkbox" value="order-checking"><b>扣款確認中</b></label><p>鎖住重送，只能查單；正式版重新整理後仍要保留</p><div><a href="self.html?state=order-checking&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-timeout"><a href="screens/order-timeout-m.jpg" target="_blank"><img src="screens/order-timeout-m.jpg" width="390" height="844" loading="lazy" alt="送單逾時待查"></a><label><input type="checkbox" value="order-timeout"><b>送單逾時待查</b></label><p>查無回應不等於沒有受理</p><div><a href="self.html?state=order-timeout&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-offline"><a href="screens/order-offline-m.jpg" target="_blank"><img src="screens/order-offline-m.jpg" width="390" height="844" loading="lazy" alt="斷線"></a><label><input type="checkbox" value="order-offline"><b>斷線</b></label><p>保留輸入、停止送單，恢復後重新試算</p><div><a href="self.html?state=order-offline&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-my">我的交易（18）</h3><div class="map"><section class="scr" id="s-my"><a href="screens/my-m.jpg" target="_blank"><img src="screens/my-m.jpg" width="390" height="844" loading="lazy" alt="持倉"></a><label><input type="checkbox" value="my"><b>持倉</b></label><p>先看估值與未實現損益；每邊一行，兩邊都有時可以合併</p><div><a href="self.html?state=my&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/my-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-my-open"><a href="screens/my-open-m.jpg" target="_blank"><img src="screens/my-open-m.jpg" width="390" height="844" loading="lazy" alt="持倉展開"></a><label><input type="checkbox" value="my-open"><b>持倉展開</b></label><p>鎖定、可售、含費成本、均價與賣出</p><div><a href="self.html?state=my-open&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-balance"><a href="screens/my-balance-m.jpg" target="_blank"><img src="screens/my-balance-m.jpg" width="390" height="844" loading="lazy" alt="餘額與估值方式"></a><label><input type="checkbox" value="my-balance"><b>餘額與估值方式</b></label><p>可售試算只用最佳買價，沒有買單的份數不估</p><div><a href="self.html?state=my-balance&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-empty"><a href="screens/my-empty-m.jpg" target="_blank"><img src="screens/my-empty-m.jpg" width="390" height="844" loading="lazy" alt="沒有持倉"></a><label><input type="checkbox" value="my-empty"><b>沒有持倉</b></label><p>提供返回市場的入口</p><div><a href="self.html?state=my-empty&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-guest"><a href="screens/my-guest-m.jpg" target="_blank"><img src="screens/my-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客"></a><label><input type="checkbox" value="my-guest"><b>訪客</b></label><p>需要登入</p><div><a href="self.html?state=my-guest&amp;site=A&amp;user=guest&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-merge"><a href="screens/my-merge-m.jpg" target="_blank"><img src="screens/my-merge-m.jpg" width="390" height="844" loading="lazy" alt="合併確認"></a><label><input type="checkbox" value="my-merge"><b>合併確認</b></label><p>取回金額與剩餘持倉</p><div><a href="self.html?state=my-merge&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-merge-error"><a href="screens/my-merge-error-m.jpg" target="_blank"><img src="screens/my-merge-error-m.jpg" width="390" height="844" loading="lazy" alt="合併數量錯誤"></a><label><input type="checkbox" value="my-merge-error"><b>合併數量錯誤</b></label><p>欄位旁提示並停用按鈕</p><div><a href="self.html?state=my-merge-error&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-hidden"><a href="screens/my-hidden-m.jpg" target="_blank"><img src="screens/my-hidden-m.jpg" width="390" height="844" loading="lazy" alt="題目下架後的持倉"></a><label><input type="checkbox" value="my-hidden"><b>題目下架後的持倉</b></label><p>仍可從這裡掛賣</p><div><a href="self.html?state=my-hidden&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-suspended"><a href="screens/my-suspended-m.jpg" target="_blank"><img src="screens/my-suspended-m.jpg" width="390" height="844" loading="lazy" alt="交易權停用"></a><label><input type="checkbox" value="my-suspended"><b>交易權停用</b></label><p>持倉保留到結算，不能買賣或合併</p><div><a href="self.html?state=my-suspended&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-orders"><a href="screens/my-orders-m.jpg" target="_blank"><img src="screens/my-orders-m.jpg" width="390" height="844" loading="lazy" alt="委託"></a><label><input type="checkbox" value="my-orders"><b>委託</b></label><p>成交進度、剩餘份數、已扣款</p><div><a href="self.html?state=my-orders&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/my-orders-d.jpg" target="_blank">桌面版</a></div></section><section class="scr back" id="s-my-expired"><a href="screens/my-expired-m.jpg" target="_blank"><img src="screens/my-expired-m.jpg" width="390" height="844" loading="lazy" alt="到期撤銷的委託"></a><label><input type="checkbox" value="my-expired"><b>到期撤銷的委託</b></label><p>獨立列出</p><div><a href="self.html?state=my-expired&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-cancel"><a href="screens/my-cancel-m.jpg" target="_blank"><img src="screens/my-cancel-m.jpg" width="390" height="844" loading="lazy" alt="撤單確認"></a><label><input type="checkbox" value="my-cancel"><b>撤單確認</b></label><p>列出退回金額；另一個按鈕是「保留原單」</p><div><a href="self.html?state=my-cancel&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-cancel-check"><a href="screens/my-cancel-check-m.jpg" target="_blank"><img src="screens/my-cancel-check-m.jpg" width="390" height="844" loading="lazy" alt="撤單結果待查"></a><label><input type="checkbox" value="my-cancel-check"><b>撤單結果待查</b></label><p>鎖住這一筆，不要重複送出</p><div><a href="self.html?state=my-cancel-check&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-cancel-all"><a href="screens/my-cancel-all-m.jpg" target="_blank"><img src="screens/my-cancel-all-m.jpg" width="390" height="844" loading="lazy" alt="批次撤單結果"></a><label><input type="checkbox" value="my-cancel-all"><b>批次撤單結果</b></label><p>逐筆回報</p><div><a href="self.html?state=my-cancel-all&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-edit"><a href="screens/my-edit-m.jpg" target="_blank"><img src="screens/my-edit-m.jpg" width="390" height="844" loading="lazy" alt="修改委託確認"></a><label><input type="checkbox" value="my-edit"><b>修改委託確認</b></label><p>先撤單，再重新排隊</p><div><a href="self.html?state=my-edit&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-edit-filled"><a href="screens/my-edit-filled-m.jpg" target="_blank"><img src="screens/my-edit-filled-m.jpg" width="390" height="844" loading="lazy" alt="修改時原單已成交"></a><label><input type="checkbox" value="my-edit-filled"><b>修改時原單已成交</b></label><p>不開修改表單，改看成交</p><div><a href="self.html?state=my-edit-filled&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-fills"><a href="screens/my-fills-m.jpg" target="_blank"><img src="screens/my-fills-m.jpg" width="390" height="844" loading="lazy" alt="成交"></a><label><input type="checkbox" value="my-fills"><b>成交</b></label><p>每筆獨立一列；合併標為持倉操作</p><div><a href="self.html?state=my-fills&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/my-fills-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-my-fills-none"><a href="screens/my-fills-none-m.jpg" target="_blank"><img src="screens/my-fills-none-m.jpg" width="390" height="844" loading="lazy" alt="成交查無結果"></a><label><input type="checkbox" value="my-fills-none"><b>成交查無結果</b></label><p>可清除查詢</p><div><a href="self.html?state=my-fills-none&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-settle">結算（7）</h3><div class="map"><section class="scr back" id="s-settle-wait"><a href="screens/settle-wait-m.jpg" target="_blank"><img src="screens/settle-wait-m.jpg" width="390" height="844" loading="lazy" alt="等待官方結果"></a><label><input type="checkbox" value="settle-wait"><b>等待官方結果</b></label><p>正常等待，不要寫成錯誤</p><div><a href="self.html?state=settle-wait&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-paid"><a href="screens/settle-paid-m.jpg" target="_blank"><img src="screens/settle-paid-m.jpg" width="390" height="844" loading="lazy" alt="派付完成"></a><label><input type="checkbox" value="settle-paid"><b>派付完成</b></label><p>時間軸與淨入帳</p><div><a href="self.html?state=settle-paid&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/settle-paid-d.jpg" target="_blank">桌面版</a></div></section><section class="scr back" id="s-settle-failed"><a href="screens/settle-failed-m.jpg" target="_blank"><img src="screens/settle-failed-m.jpg" width="390" height="844" loading="lazy" alt="派付失敗"></a><label><input type="checkbox" value="settle-failed"><b>派付失敗</b></label><p>沒入帳的不計入餘額與損益</p><div><a href="self.html?state=settle-failed&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-check"><a href="screens/settle-check-m.jpg" target="_blank"><img src="screens/settle-check-m.jpg" width="390" height="844" loading="lazy" alt="入帳待查"></a><label><input type="checkbox" value="settle-check"><b>入帳待查</b></label><p>不可寫成失敗</p><div><a href="self.html?state=settle-check&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-void"><a href="screens/settle-void-m.jpg" target="_blank"><img src="screens/settle-void-m.jpg" width="390" height="844" loading="lazy" alt="作廢與退費"></a><label><input type="checkbox" value="settle-void"><b>作廢與退費</b></label><p>退費獨立一行</p><div><a href="self.html?state=settle-void&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-fixing"><a href="screens/settle-fixing-m.jpg" target="_blank"><img src="screens/settle-fixing-m.jpg" width="390" height="844" loading="lazy" alt="官方更正，處理中"></a><label><input type="checkbox" value="settle-fixing"><b>官方更正，處理中</b></label><p>不預先說會扣款</p><div><a href="self.html?state=settle-fixing&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-overpaid"><a href="screens/settle-overpaid-m.jpg" target="_blank"><img src="screens/settle-overpaid-m.jpg" width="390" height="844" loading="lazy" alt="更正後多領"></a><label><input type="checkbox" value="settle-overpaid"><b>更正後多領</b></label><p>由客服聯繫，不自動扣款</p><div><a href="self.html?state=settle-overpaid&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-wallet">錢包與帳戶（6）</h3><div class="map"><section class="scr" id="s-wallet"><a href="screens/wallet-m.jpg" target="_blank"><img src="screens/wallet-m.jpg" width="390" height="844" loading="lazy" alt="錢包帳變"></a><label><input type="checkbox" value="wallet"><b>錢包帳變</b></label><p>餘額與掛單已扣款分開列；沒有「凍結」</p><div><a href="self.html?state=wallet&amp;site=A&amp;user=beta&amp;view=wallet" target="_blank">開啟畫面 ↗</a><a href="screens/wallet-d.jpg" target="_blank">桌面版</a></div></section><section class="scr back" id="s-wallet-one"><a href="screens/wallet-one-m.jpg" target="_blank"><img src="screens/wallet-one-m.jpg" width="390" height="844" loading="lazy" alt="只看一題的帳變"></a><label><input type="checkbox" value="wallet-one"><b>只看一題的帳變</b></label><p>從結算進入，可切回全部</p><div><a href="self.html?state=wallet-one&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-wallet-owed"><a href="screens/wallet-owed-m.jpg" target="_blank"><img src="screens/wallet-owed-m.jpg" width="390" height="844" loading="lazy" alt="派付未入帳"></a><label><input type="checkbox" value="wallet-owed"><b>派付未入帳</b></label><p>待入帳另列，不加進餘額</p><div><a href="self.html?state=wallet-owed&amp;site=A&amp;user=beta&amp;view=wallet" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-account"><a href="screens/account-m.jpg" target="_blank"><img src="screens/account-m.jpg" width="390" height="844" loading="lazy" alt="帳戶 → 投注紀錄 → 預測市場"></a><label><input type="checkbox" value="account"><b>帳戶 → 投注紀錄 → 預測市場</b></label><p>唯讀，只看本人，每筆成交一列</p><div><a href="self.html?state=account&amp;site=A&amp;user=beta&amp;view=account" target="_blank">開啟畫面 ↗</a><a href="screens/account-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-account-empty"><a href="screens/account-empty-m.jpg" target="_blank"><img src="screens/account-empty-m.jpg" width="390" height="844" loading="lazy" alt="投注紀錄為空"></a><label><input type="checkbox" value="account-empty"><b>投注紀錄為空</b></label><p>與站台遊戲分頁分開</p><div><a href="self.html?state=account-empty&amp;site=A&amp;user=beta&amp;view=account" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-account-games"><a href="screens/account-games-m.jpg" target="_blank"><img src="screens/account-games-m.jpg" width="390" height="844" loading="lazy" alt="站台遊戲分頁"></a><label><input type="checkbox" value="account-games"><b>站台遊戲分頁</b></label><p>佔位畫面，正式版接站台原頁</p><div><a href="self.html?state=account-games&amp;site=A&amp;user=beta&amp;view=account" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-shared">共用（3）</h3><div class="map"><section class="scr" id="s-guide"><a href="screens/guide-m.jpg" target="_blank"><img src="screens/guide-m.jpg" width="390" height="844" loading="lazy" alt="操作說明（5 步）"></a><label><input type="checkbox" value="guide"><b>操作說明（5 步）</b></label><p>可略過、可重看，入口在列表最下方</p><div><a href="self.html?state=guide&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-light"><a href="screens/light-m.jpg" target="_blank"><img src="screens/light-m.jpg" width="390" height="844" loading="lazy" alt="淺色主題"></a><label><input type="checkbox" value="light"><b>淺色主題</b></label><p>正式版跟隨站點主題</p><div><a href="self.html?state=light&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-demo"><a href="screens/demo-m.jpg" target="_blank"><img src="screens/demo-m.jpg" width="390" height="844" loading="lazy" alt="示範面板"></a><label><input type="checkbox" value="demo"><b>示範面板</b></label><p>只給 Demo 用，正式版不做</p><div><a href="self.html?state=demo&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section></div></article>
+<div class="map-bar"><b id="map-n"></b><select id="map-f" aria-label="篩選畫面"><option value="">全部畫面</option><option value="todo">還沒勾選</option><option value="back">需後台操作或特定時機</option></select><button id="map-copy">複製未完成清單</button></div><h3 id="g-site">站台首頁（3）</h3><div class="map"><section class="scr" id="s-site-home"><a href="screens/site-home-m.jpg" target="_blank"><img src="screens/site-home-m.jpg" width="390" height="844" loading="lazy" alt="站台首頁"></a><label><input type="checkbox" value="site-home"><b>站台首頁</b></label><p>站台原有的頂欄、底欄與左欄。預測市場是首頁的一個分類</p><div><a href="self.html?state=site-home&amp;site=A&amp;user=beta" target="_blank">開啟畫面 ↗</a><a href="screens/site-home-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-site-pm"><a href="screens/site-pm-m.jpg" target="_blank"><img src="screens/site-pm-m.jpg" width="390" height="844" loading="lazy" alt="首頁的預測市場區塊"></a><label><input type="checkbox" value="site-pm"><b>首頁的預測市場區塊</b></label><p>排在推薦之後、電子之前。點題目開題目，點價格直接開下單頁</p><div><a href="self.html?state=site-pm&amp;site=A&amp;user=beta" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-site-guest"><a href="screens/site-guest-m.jpg" target="_blank"><img src="screens/site-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客首頁"></a><label><input type="checkbox" value="site-guest"><b>訪客首頁</b></label><p>頂欄改為登入與註冊</p><div><a href="self.html?state=site-guest&amp;site=A&amp;user=guest" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-list">市場列表（22）</h3><div class="map"><section class="scr" id="s-list"><a href="screens/list-m.jpg" target="_blank"><img src="screens/list-m.jpg" width="390" height="844" loading="lazy" alt="市場列表（預設：交易中）"></a><label><input type="checkbox" value="list"><b>市場列表（預設：交易中）</b></label><p>議題標題有底色，題目縮排在下方；兩側各自報價，不合成勝率</p><div><a href="self.html?state=list&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a><a href="screens/list-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-list-hold"><a href="screens/list-hold-m.jpg" target="_blank"><img src="screens/list-hold-m.jpg" width="390" height="844" loading="lazy" alt="有持倉時的摘要列"></a><label><input type="checkbox" value="list-hold"><b>有持倉時的摘要列</b></label><p>列表上方多一行持倉估值與未實現損益，點了進我的交易</p><div><a href="self.html?state=list-hold&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a><a href="screens/list-hold-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-list-orders"><a href="screens/list-orders-m.jpg" target="_blank"><img src="screens/list-orders-m.jpg" width="390" height="844" loading="lazy" alt="有掛單時的筆數"></a><label><input type="checkbox" value="list-orders"><b>有掛單時的筆數</b></label><p>右上我的交易圖示顯示掛單筆數</p><div><a href="self.html?state=list-orders&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-guest"><a href="screens/list-guest-m.jpg" target="_blank"><img src="screens/list-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客列表"></a><label><input type="checkbox" value="list-guest"><b>訪客列表</b></label><p>可瀏覽；右上是登入，狀態選單沒有「只轉讓」</p><div><a href="self.html?state=list-guest&amp;site=A&amp;user=guest&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-b"><a href="screens/list-b-m.jpg" target="_blank"><img src="screens/list-b-m.jpg" width="390" height="844" loading="lazy" alt="B 站（主語系英文、紐約時間）"></a><label><input type="checkbox" value="list-b"><b>B 站（主語系英文、紐約時間）</b></label><p>題目用站點主語系，時間用站點時區</p><div><a href="self.html?state=list-b&amp;site=B&amp;user=beta&amp;lang=en&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-lang"><a href="screens/list-lang-m.jpg" target="_blank"><img src="screens/list-lang-m.jpg" width="390" height="844" loading="lazy" alt="介面語系與題目語系不同"></a><label><input type="checkbox" value="list-lang"><b>介面語系與題目語系不同</b></label><p>介面是英文，題目維持繁中並提示</p><div><a href="self.html?state=list-lang&amp;site=A&amp;user=beta&amp;view=market&amp;lang=en" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-filter"><a href="screens/list-filter-m.jpg" target="_blank"><img src="screens/list-filter-m.jpg" width="390" height="844" loading="lazy" alt="篩選展開"></a><label><input type="checkbox" value="list-filter"><b>篩選展開</b></label><p>子分類與排序，可清除</p><div><a href="self.html?state=list-filter&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-search"><a href="screens/list-search-m.jpg" target="_blank"><img src="screens/list-search-m.jpg" width="390" height="844" loading="lazy" alt="搜尋無結果"></a><label><input type="checkbox" value="list-search"><b>搜尋無結果</b></label><p>保留條件，可清除篩選；輸入法組字中不觸發搜尋</p><div><a href="self.html?state=list-search&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-fav"><a href="screens/list-fav-m.jpg" target="_blank"><img src="screens/list-fav-m.jpg" width="390" height="844" loading="lazy" alt="收藏為空"></a><label><input type="checkbox" value="list-fav"><b>收藏為空</b></label><p>文案與「篩選無結果」不同</p><div><a href="self.html?state=list-fav&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-preopen"><a href="screens/list-preopen-m.jpg" target="_blank"><img src="screens/list-preopen-m.jpg" width="390" height="844" loading="lazy" alt="即將開盤"></a><label><input type="checkbox" value="list-preopen"><b>即將開盤</b></label><p>唯讀，顯示開盤時間，不提供預掛</p><div><a href="self.html?state=list-preopen&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-paused"><a href="screens/list-paused-m.jpg" target="_blank"><img src="screens/list-paused-m.jpg" width="390" height="844" loading="lazy" alt="已暫停"></a><label><input type="checkbox" value="list-paused"><b>已暫停</b></label><p>說明掛單已撤銷</p><div><a href="self.html?state=list-paused&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-unverified"><a href="screens/list-unverified-m.jpg" target="_blank"><img src="screens/list-unverified-m.jpg" width="390" height="844" loading="lazy" alt="待核對"></a><label><input type="checkbox" value="list-unverified"><b>待核對</b></label><p>有待核對的題目時，狀態選單才出現這一項</p><div><a href="self.html?state=list-unverified&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-pending"><a href="screens/list-pending-m.jpg" target="_blank"><img src="screens/list-pending-m.jpg" width="390" height="844" loading="lazy" alt="待開獎"></a><label><input type="checkbox" value="list-pending"><b>待開獎</b></label><p>狀態文字取代兩側價格</p><div><a href="self.html?state=list-pending&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-settled"><a href="screens/list-settled-m.jpg" target="_blank"><img src="screens/list-settled-m.jpg" width="390" height="844" loading="lazy" alt="已結算"></a><label><input type="checkbox" value="list-settled"><b>已結算</b></label><p>顯示結果與每份派付</p><div><a href="self.html?state=list-settled&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-void"><a href="screens/list-void-m.jpg" target="_blank"><img src="screens/list-void-m.jpg" width="390" height="844" loading="lazy" alt="已作廢"></a><label><input type="checkbox" value="list-void"><b>已作廢</b></label><p>先判斷作廢再判斷結果，否則會誤寫成 NO 獲勝</p><div><a href="self.html?state=list-void&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-transfer"><a href="screens/list-transfer-m.jpg" target="_blank"><img src="screens/list-transfer-m.jpg" width="390" height="844" loading="lazy" alt="只轉讓"></a><label><input type="checkbox" value="list-transfer"><b>只轉讓</b></label><p>沒有賣單的一側停用</p><div><a href="self.html?state=list-transfer&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-list-transfer-none"><a href="screens/list-transfer-none-m.jpg" target="_blank"><img src="screens/list-transfer-none-m.jpg" width="390" height="844" loading="lazy" alt="只轉讓清單為空"></a><label><input type="checkbox" value="list-transfer-none"><b>只轉讓清單為空</b></label><p>文案與一般的「篩選無結果」不同</p><div><a href="self.html?state=list-transfer-none&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-hour"><a href="screens/list-hour-m.jpg" target="_blank"><img src="screens/list-hour-m.jpg" width="390" height="844" loading="lazy" alt="最後一小時倒數"></a><label><input type="checkbox" value="list-hour"><b>最後一小時倒數</b></label><p>倒數取代截止時間，不閃爍</p><div><a href="self.html?state=list-hour&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-resort"><a href="screens/list-resort-m.jpg" target="_blank"><img src="screens/list-resort-m.jpg" width="390" height="844" loading="lazy" alt="有更新，等待重排"></a><label><input type="checkbox" value="list-resort"><b>有更新，等待重排</b></label><p>價格原位更新，按「重排」後順序才變</p><div><a href="self.html?state=list-resort&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-loading"><a href="screens/list-loading-m.jpg" target="_blank"><img src="screens/list-loading-m.jpg" width="390" height="844" loading="lazy" alt="載入中"></a><label><input type="checkbox" value="list-loading"><b>載入中</b></label><p>骨架列</p><div><a href="self.html?state=list-loading&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-error"><a href="screens/list-error-m.jpg" target="_blank"><img src="screens/list-error-m.jpg" width="390" height="844" loading="lazy" alt="載入失敗"></a><label><input type="checkbox" value="list-error"><b>載入失敗</b></label><p>「重試」保留原篩選</p><div><a href="self.html?state=list-error&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-list-none"><a href="screens/list-none-m.jpg" target="_blank"><img src="screens/list-none-m.jpg" width="390" height="844" loading="lazy" alt="本站沒有已發布的市場"></a><label><input type="checkbox" value="list-none"><b>本站沒有已發布的市場</b></label><p>文案與「篩選無結果」不同</p><div><a href="self.html?state=list-none&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-detail">題目詳情（10）</h3><div class="map"><section class="scr" id="s-detail"><a href="screens/detail-m.jpg" target="_blank"><img src="screens/detail-m.jpg" width="390" height="844" loading="lazy" alt="題目詳情（交易中）"></a><label><input type="checkbox" value="detail"><b>題目詳情（交易中）</b></label><p>規則預設展開；手機底部固定 YES、NO 價格，桌面右側固定下單區</p><div><a href="self.html?state=detail&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a><a href="screens/detail-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-detail-hold"><a href="screens/detail-hold-m.jpg" target="_blank"><img src="screens/detail-hold-m.jpg" width="390" height="844" loading="lazy" alt="題目詳情，有持倉"></a><label><input type="checkbox" value="detail-hold"><b>題目詳情，有持倉</b></label><p>你的持倉每邊一行，各有賣出鈕</p><div><a href="self.html?state=detail-hold&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a><a href="screens/detail-hold-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-detail-history"><a href="screens/detail-history-m.jpg" target="_blank"><img src="screens/detail-history-m.jpg" width="390" height="844" loading="lazy" alt="成交紀錄"></a><label><input type="checkbox" value="detail-history"><b>成交紀錄</b></label><p>每次 20 筆，異常價有標記</p><div><a href="self.html?state=detail-history&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-preopen"><a href="screens/detail-preopen-m.jpg" target="_blank"><img src="screens/detail-preopen-m.jpg" width="390" height="844" loading="lazy" alt="即將開盤"></a><label><input type="checkbox" value="detail-preopen"><b>即將開盤</b></label><p>只顯示開盤與截止時間，沒有底部價格列</p><div><a href="self.html?state=detail-preopen&amp;site=A&amp;user=beta&amp;m=3&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-paused"><a href="screens/detail-paused-m.jpg" target="_blank"><img src="screens/detail-paused-m.jpg" width="390" height="844" loading="lazy" alt="已暫停"></a><label><input type="checkbox" value="detail-paused"><b>已暫停</b></label><p>停用買賣與合併，持倉保留</p><div><a href="self.html?state=detail-paused&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-unverified"><a href="screens/detail-unverified-m.jpg" target="_blank"><img src="screens/detail-unverified-m.jpg" width="390" height="844" loading="lazy" alt="待核對"></a><label><input type="checkbox" value="detail-unverified"><b>待核對</b></label><p>顯示原因</p><div><a href="self.html?state=detail-unverified&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-pending"><a href="screens/detail-pending-m.jpg" target="_blank"><img src="screens/detail-pending-m.jpg" width="390" height="844" loading="lazy" alt="待開獎"></a><label><input type="checkbox" value="detail-pending"><b>待開獎</b></label><p>顯示持倉與結算進度入口</p><div><a href="self.html?state=detail-pending&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-settled"><a href="screens/detail-settled-m.jpg" target="_blank"><img src="screens/detail-settled-m.jpg" width="390" height="844" loading="lazy" alt="已結算"></a><label><input type="checkbox" value="detail-settled"><b>已結算</b></label><p>官方結果、實際入帳、本題損益</p><div><a href="self.html?state=detail-settled&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-detail-void"><a href="screens/detail-void-m.jpg" target="_blank"><img src="screens/detail-void-m.jpg" width="390" height="844" loading="lazy" alt="作廢結算"></a><label><input type="checkbox" value="detail-void"><b>作廢結算</b></label><p>每份 0.50 U，手續費另退</p><div><a href="self.html?state=detail-void&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-detail-off"><a href="screens/detail-off-m.jpg" target="_blank"><img src="screens/detail-off-m.jpg" width="390" height="844" loading="lazy" alt="題目未發布或已下架"></a><label><input type="checkbox" value="detail-off"><b>題目未發布或已下架</b></label><p>只顯示返回本站市場的提示</p><div><a href="self.html?state=detail-off&amp;site=A&amp;user=beta&amp;m=5&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-ticket">下單頁（9）</h3><div class="map"><section class="scr" id="s-ticket"><a href="screens/ticket-m.jpg" target="_blank"><img src="screens/ticket-m.jpg" width="390" height="844" loading="lazy" alt="快速買入"></a><label><input type="checkbox" value="ticket"><b>快速買入</b></label><p>金額置中，含手續費；快捷金額超過餘額或限額時停用</p><div><a href="self.html?state=ticket&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-limit"><a href="screens/ticket-limit-m.jpg" target="_blank"><img src="screens/ticket-limit-m.jpg" width="390" height="844" loading="lazy" alt="限價買入"></a><label><input type="checkbox" value="ticket-limit"><b>限價買入</b></label><p>右上選單切換；價格 0.01–0.99、整份，可選沒成交就取消</p><div><a href="self.html?state=ticket-limit&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-more"><a href="screens/ticket-more-m.jpg" target="_blank"><img src="screens/ticket-more-m.jpg" width="390" height="844" loading="lazy" alt="明細與情境展開"></a><label><input type="checkbox" value="ticket-more"><b>明細與情境展開</b></label><p>保護價、費用，以及猜對、猜錯、作廢三種損益</p><div><a href="self.html?state=ticket-more&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-sell"><a href="screens/ticket-sell-m.jpg" target="_blank"><img src="screens/ticket-sell-m.jpg" width="390" height="844" loading="lazy" alt="快速賣出"></a><label><input type="checkbox" value="ticket-sell"><b>快速賣出</b></label><p>賣出用藍色；比例向下取整</p><div><a href="self.html?state=ticket-sell&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-sell-none"><a href="screens/ticket-sell-none-m.jpg" target="_blank"><img src="screens/ticket-sell-none-m.jpg" width="390" height="844" loading="lazy" alt="沒有可賣的份數"></a><label><input type="checkbox" value="ticket-sell-none"><b>沒有可賣的份數</b></label><p>數量與比例全部停用並說明原因</p><div><a href="self.html?state=ticket-sell-none&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-noask"><a href="screens/ticket-noask-m.jpg" target="_blank"><img src="screens/ticket-noask-m.jpg" width="390" height="844" loading="lazy" alt="沒有賣方報價"></a><label><input type="checkbox" value="ticket-noask"><b>沒有賣方報價</b></label><p>自動改用限價，價格留空，不顯示假價格</p><div><a href="self.html?state=ticket-noask&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-over"><a href="screens/ticket-over-m.jpg" target="_blank"><img src="screens/ticket-over-m.jpg" width="390" height="844" loading="lazy" alt="超過站點限額"></a><label><input type="checkbox" value="ticket-over"><b>超過站點限額</b></label><p>單筆、未成交買單、掛單數、每日、持倉五種上限，各有文字</p><div><a href="self.html?state=ticket-over&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-ticket-transfer"><a href="screens/ticket-transfer-m.jpg" target="_blank"><img src="screens/ticket-transfer-m.jpg" width="390" height="844" loading="lazy" alt="只轉讓，沒有賣單"></a><label><input type="checkbox" value="ticket-transfer"><b>只轉讓，沒有賣單</b></label><p>買入停用；有賣單時只能立即成交，剩下的取消</p><div><a href="self.html?state=ticket-transfer&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-ticket-guest"><a href="screens/ticket-guest-m.jpg" target="_blank"><img src="screens/ticket-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客"></a><label><input type="checkbox" value="ticket-guest"><b>訪客</b></label><p>不顯示餘額，按鈕是「登入後交易」</p><div><a href="self.html?state=ticket-guest&amp;site=A&amp;user=guest&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-order">確認與送單（14）</h3><div class="map"><section class="scr" id="s-order-login"><a href="screens/order-login-m.jpg" target="_blank"><img src="screens/order-login-m.jpg" width="390" height="844" loading="lazy" alt="需要登入"></a><label><input type="checkbox" value="order-login"><b>需要登入</b></label><p>登入後回到原題並保留輸入，絕不自動送單</p><div><a href="self.html?state=order-login&amp;site=A&amp;user=guest&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-confirm"><a href="screens/order-confirm-m.jpg" target="_blank"><img src="screens/order-confirm-m.jpg" width="390" height="844" loading="lazy" alt="確認買入"></a><label><input type="checkbox" value="order-confirm"><b>確認買入</b></label><p>方向、保護價、預計成交、先扣金額、三種損益全部列出</p><div><a href="self.html?state=order-confirm&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a><a href="screens/order-confirm-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-order-confirm-sell"><a href="screens/order-confirm-sell-m.jpg" target="_blank"><img src="screens/order-confirm-sell-m.jpg" width="390" height="844" loading="lazy" alt="確認賣出"></a><label><input type="checkbox" value="order-confirm-sell"><b>確認賣出</b></label><p>預計已實現損益與剩餘份數</p><div><a href="self.html?state=order-confirm-sell&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-updated"><a href="screens/order-updated-m.jpg" target="_blank"><img src="screens/order-updated-m.jpg" width="390" height="844" loading="lazy" alt="確認中報價變動，仍有效"></a><label><input type="checkbox" value="order-updated"><b>確認中報價變動，仍有效</b></label><p>原地更新試算，保護價不變，可以送出</p><div><a href="self.html?state=order-updated&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-expired"><a href="screens/order-expired-m.jpg" target="_blank"><img src="screens/order-expired-m.jpg" width="390" height="844" loading="lazy" alt="試算過期"></a><label><input type="checkbox" value="order-expired"><b>試算過期</b></label><p>要按「重新試算」才能送出</p><div><a href="self.html?state=order-expired&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-closed"><a href="screens/order-closed-m.jpg" target="_blank"><img src="screens/order-closed-m.jpg" width="390" height="844" loading="lazy" alt="確認中市場停止"></a><label><input type="checkbox" value="order-closed"><b>確認中市場停止</b></label><p>只剩「返回」</p><div><a href="self.html?state=order-closed&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-full"><a href="screens/order-full-m.jpg" target="_blank"><img src="screens/order-full-m.jpg" width="390" height="844" loading="lazy" alt="全部成交"></a><label><input type="checkbox" value="order-full"><b>全部成交</b></label><p>成交份數、均價、手續費、實付</p><div><a href="self.html?state=order-full&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-rest"><a href="screens/order-rest-m.jpg" target="_blank"><img src="screens/order-rest-m.jpg" width="390" height="844" loading="lazy" alt="部分成交，其餘掛單"></a><label><input type="checkbox" value="order-rest"><b>部分成交，其餘掛單</b></label><p>列出掛單已扣款</p><div><a href="self.html?state=order-rest&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-part"><a href="screens/order-part-m.jpg" target="_blank"><img src="screens/order-part-m.jpg" width="390" height="844" loading="lazy" alt="部分成交，其餘取消"></a><label><input type="checkbox" value="order-part"><b>部分成交，其餘取消</b></label><p>寫清楚取消幾份</p><div><a href="self.html?state=order-part&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-order-open"><a href="screens/order-open-m.jpg" target="_blank"><img src="screens/order-open-m.jpg" width="390" height="844" loading="lazy" alt="未成交，已掛單"></a><label><input type="checkbox" value="order-open"><b>未成交，已掛單</b></label><p>金額已扣，尚未成交</p><div><a href="self.html?state=order-open&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-nofill"><a href="screens/order-nofill-m.jpg" target="_blank"><img src="screens/order-nofill-m.jpg" width="390" height="844" loading="lazy" alt="未成交，已取消"></a><label><input type="checkbox" value="order-nofill"><b>未成交，已取消</b></label><p>沒有保留任何款項</p><div><a href="self.html?state=order-nofill&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-checking"><a href="screens/order-checking-m.jpg" target="_blank"><img src="screens/order-checking-m.jpg" width="390" height="844" loading="lazy" alt="扣款確認中"></a><label><input type="checkbox" value="order-checking"><b>扣款確認中</b></label><p>鎖住重送，只能查單；正式版重新整理後仍要保留</p><div><a href="self.html?state=order-checking&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-timeout"><a href="screens/order-timeout-m.jpg" target="_blank"><img src="screens/order-timeout-m.jpg" width="390" height="844" loading="lazy" alt="送單逾時待查"></a><label><input type="checkbox" value="order-timeout"><b>送單逾時待查</b></label><p>查無回應不等於沒有受理</p><div><a href="self.html?state=order-timeout&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-order-offline"><a href="screens/order-offline-m.jpg" target="_blank"><img src="screens/order-offline-m.jpg" width="390" height="844" loading="lazy" alt="斷線"></a><label><input type="checkbox" value="order-offline"><b>斷線</b></label><p>保留輸入、停止送單，恢復後重新試算</p><div><a href="self.html?state=order-offline&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES&amp;ticket=1" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-my">我的交易（18）</h3><div class="map"><section class="scr" id="s-my"><a href="screens/my-m.jpg" target="_blank"><img src="screens/my-m.jpg" width="390" height="844" loading="lazy" alt="持倉"></a><label><input type="checkbox" value="my"><b>持倉</b></label><p>先看估值與未實現損益；每邊一行，兩邊都有時可以合併</p><div><a href="self.html?state=my&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/my-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-my-open"><a href="screens/my-open-m.jpg" target="_blank"><img src="screens/my-open-m.jpg" width="390" height="844" loading="lazy" alt="持倉展開"></a><label><input type="checkbox" value="my-open"><b>持倉展開</b></label><p>鎖定、可售、含費成本、均價與賣出</p><div><a href="self.html?state=my-open&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-balance"><a href="screens/my-balance-m.jpg" target="_blank"><img src="screens/my-balance-m.jpg" width="390" height="844" loading="lazy" alt="餘額與估值方式"></a><label><input type="checkbox" value="my-balance"><b>餘額與估值方式</b></label><p>可售試算只用最佳買價，沒有買單的份數不估</p><div><a href="self.html?state=my-balance&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-empty"><a href="screens/my-empty-m.jpg" target="_blank"><img src="screens/my-empty-m.jpg" width="390" height="844" loading="lazy" alt="沒有持倉"></a><label><input type="checkbox" value="my-empty"><b>沒有持倉</b></label><p>提供返回市場的入口</p><div><a href="self.html?state=my-empty&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-guest"><a href="screens/my-guest-m.jpg" target="_blank"><img src="screens/my-guest-m.jpg" width="390" height="844" loading="lazy" alt="訪客"></a><label><input type="checkbox" value="my-guest"><b>訪客</b></label><p>需要登入</p><div><a href="self.html?state=my-guest&amp;site=A&amp;user=guest&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-merge"><a href="screens/my-merge-m.jpg" target="_blank"><img src="screens/my-merge-m.jpg" width="390" height="844" loading="lazy" alt="合併確認"></a><label><input type="checkbox" value="my-merge"><b>合併確認</b></label><p>取回金額與剩餘持倉</p><div><a href="self.html?state=my-merge&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-merge-error"><a href="screens/my-merge-error-m.jpg" target="_blank"><img src="screens/my-merge-error-m.jpg" width="390" height="844" loading="lazy" alt="合併數量錯誤"></a><label><input type="checkbox" value="my-merge-error"><b>合併數量錯誤</b></label><p>欄位旁提示並停用按鈕</p><div><a href="self.html?state=my-merge-error&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-hidden"><a href="screens/my-hidden-m.jpg" target="_blank"><img src="screens/my-hidden-m.jpg" width="390" height="844" loading="lazy" alt="題目下架後的持倉"></a><label><input type="checkbox" value="my-hidden"><b>題目下架後的持倉</b></label><p>仍可從這裡掛賣</p><div><a href="self.html?state=my-hidden&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-suspended"><a href="screens/my-suspended-m.jpg" target="_blank"><img src="screens/my-suspended-m.jpg" width="390" height="844" loading="lazy" alt="交易權停用"></a><label><input type="checkbox" value="my-suspended"><b>交易權停用</b></label><p>持倉保留到結算，不能買賣或合併</p><div><a href="self.html?state=my-suspended&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-orders"><a href="screens/my-orders-m.jpg" target="_blank"><img src="screens/my-orders-m.jpg" width="390" height="844" loading="lazy" alt="委託"></a><label><input type="checkbox" value="my-orders"><b>委託</b></label><p>成交進度、剩餘份數、已扣款</p><div><a href="self.html?state=my-orders&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/my-orders-d.jpg" target="_blank">桌面版</a></div></section><section class="scr back" id="s-my-expired"><a href="screens/my-expired-m.jpg" target="_blank"><img src="screens/my-expired-m.jpg" width="390" height="844" loading="lazy" alt="已撤銷的委託"></a><label><input type="checkbox" value="my-expired"><b>已撤銷的委託</b></label><p>每筆列出原因、時間、撤銷份數和退回金額</p><div><a href="self.html?state=my-expired&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-cancel"><a href="screens/my-cancel-m.jpg" target="_blank"><img src="screens/my-cancel-m.jpg" width="390" height="844" loading="lazy" alt="撤單確認"></a><label><input type="checkbox" value="my-cancel"><b>撤單確認</b></label><p>列出退回金額；另一個按鈕是「保留原單」</p><div><a href="self.html?state=my-cancel&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-cancel-check"><a href="screens/my-cancel-check-m.jpg" target="_blank"><img src="screens/my-cancel-check-m.jpg" width="390" height="844" loading="lazy" alt="撤單結果待查"></a><label><input type="checkbox" value="my-cancel-check"><b>撤單結果待查</b></label><p>鎖住這一筆，不要重複送出</p><div><a href="self.html?state=my-cancel-check&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-cancel-all"><a href="screens/my-cancel-all-m.jpg" target="_blank"><img src="screens/my-cancel-all-m.jpg" width="390" height="844" loading="lazy" alt="批次撤單結果"></a><label><input type="checkbox" value="my-cancel-all"><b>批次撤單結果</b></label><p>逐筆回報</p><div><a href="self.html?state=my-cancel-all&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-edit"><a href="screens/my-edit-m.jpg" target="_blank"><img src="screens/my-edit-m.jpg" width="390" height="844" loading="lazy" alt="修改委託確認"></a><label><input type="checkbox" value="my-edit"><b>修改委託確認</b></label><p>先撤單，再重新排隊</p><div><a href="self.html?state=my-edit&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-my-edit-filled"><a href="screens/my-edit-filled-m.jpg" target="_blank"><img src="screens/my-edit-filled-m.jpg" width="390" height="844" loading="lazy" alt="修改時原單已成交"></a><label><input type="checkbox" value="my-edit-filled"><b>修改時原單已成交</b></label><p>不開修改表單，改看成交</p><div><a href="self.html?state=my-edit-filled&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-my-fills"><a href="screens/my-fills-m.jpg" target="_blank"><img src="screens/my-fills-m.jpg" width="390" height="844" loading="lazy" alt="成交"></a><label><input type="checkbox" value="my-fills"><b>成交</b></label><p>每筆獨立一列；合併標為持倉操作</p><div><a href="self.html?state=my-fills&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/my-fills-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-my-fills-none"><a href="screens/my-fills-none-m.jpg" target="_blank"><img src="screens/my-fills-none-m.jpg" width="390" height="844" loading="lazy" alt="成交查無結果"></a><label><input type="checkbox" value="my-fills-none"><b>成交查無結果</b></label><p>可清除查詢</p><div><a href="self.html?state=my-fills-none&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-settle">結算（8）</h3><div class="map"><section class="scr back" id="s-settle-wait"><a href="screens/settle-wait-m.jpg" target="_blank"><img src="screens/settle-wait-m.jpg" width="390" height="844" loading="lazy" alt="等待官方結果"></a><label><input type="checkbox" value="settle-wait"><b>等待官方結果</b></label><p>正常等待，不要寫成錯誤</p><div><a href="self.html?state=settle-wait&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-paid"><a href="screens/settle-paid-m.jpg" target="_blank"><img src="screens/settle-paid-m.jpg" width="390" height="844" loading="lazy" alt="派付完成"></a><label><input type="checkbox" value="settle-paid"><b>派付完成</b></label><p>時間軸與淨入帳</p><div><a href="self.html?state=settle-paid&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a><a href="screens/settle-paid-d.jpg" target="_blank">桌面版</a></div></section><section class="scr back" id="s-settle-failed"><a href="screens/settle-failed-m.jpg" target="_blank"><img src="screens/settle-failed-m.jpg" width="390" height="844" loading="lazy" alt="派付失敗"></a><label><input type="checkbox" value="settle-failed"><b>派付失敗</b></label><p>沒入帳的不計入餘額與損益</p><div><a href="self.html?state=settle-failed&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-check"><a href="screens/settle-check-m.jpg" target="_blank"><img src="screens/settle-check-m.jpg" width="390" height="844" loading="lazy" alt="入帳待查"></a><label><input type="checkbox" value="settle-check"><b>入帳待查</b></label><p>不可寫成失敗</p><div><a href="self.html?state=settle-check&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-void"><a href="screens/settle-void-m.jpg" target="_blank"><img src="screens/settle-void-m.jpg" width="390" height="844" loading="lazy" alt="作廢與退費"></a><label><input type="checkbox" value="settle-void"><b>作廢與退費</b></label><p>退費獨立一行</p><div><a href="self.html?state=settle-void&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-fixing"><a href="screens/settle-fixing-m.jpg" target="_blank"><img src="screens/settle-fixing-m.jpg" width="390" height="844" loading="lazy" alt="官方更正，處理中"></a><label><input type="checkbox" value="settle-fixing"><b>官方更正，處理中</b></label><p>不預先說會扣款</p><div><a href="self.html?state=settle-fixing&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-early"><a href="screens/settle-early-m.jpg" target="_blank"><img src="screens/settle-early-m.jpg" width="390" height="844" loading="lazy" alt="截止提前，已人工結案"></a><label><input type="checkbox" value="settle-early"><b>截止提前，已人工結案</b></label><p>補派與待追回分開寫，待追回不扣款</p><div><a href="self.html?state=settle-early&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-settle-overpaid"><a href="screens/settle-overpaid-m.jpg" target="_blank"><img src="screens/settle-overpaid-m.jpg" width="390" height="844" loading="lazy" alt="更正後多領"></a><label><input type="checkbox" value="settle-overpaid"><b>更正後多領</b></label><p>由客服聯繫，不自動扣款</p><div><a href="self.html?state=settle-overpaid&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-wallet">錢包與帳戶（6）</h3><div class="map"><section class="scr" id="s-wallet"><a href="screens/wallet-m.jpg" target="_blank"><img src="screens/wallet-m.jpg" width="390" height="844" loading="lazy" alt="錢包帳變"></a><label><input type="checkbox" value="wallet"><b>錢包帳變</b></label><p>下單扣款、退款逐筆列出原因和委託號，每筆都有變動後餘額</p><div><a href="self.html?state=wallet&amp;site=A&amp;user=beta&amp;view=wallet" target="_blank">開啟畫面 ↗</a><a href="screens/wallet-d.jpg" target="_blank">桌面版</a></div></section><section class="scr back" id="s-wallet-one"><a href="screens/wallet-one-m.jpg" target="_blank"><img src="screens/wallet-one-m.jpg" width="390" height="844" loading="lazy" alt="只看一題的帳變"></a><label><input type="checkbox" value="wallet-one"><b>只看一題的帳變</b></label><p>從結算進入，可切回全部</p><div><a href="self.html?state=wallet-one&amp;site=A&amp;user=beta&amp;view=my" target="_blank">開啟畫面 ↗</a></div></section><section class="scr back" id="s-wallet-owed"><a href="screens/wallet-owed-m.jpg" target="_blank"><img src="screens/wallet-owed-m.jpg" width="390" height="844" loading="lazy" alt="派付未入帳"></a><label><input type="checkbox" value="wallet-owed"><b>派付未入帳</b></label><p>待入帳另列，不加進餘額</p><div><a href="self.html?state=wallet-owed&amp;site=A&amp;user=beta&amp;view=wallet" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-account"><a href="screens/account-m.jpg" target="_blank"><img src="screens/account-m.jpg" width="390" height="844" loading="lazy" alt="帳戶 → 投注紀錄 → 預測市場"></a><label><input type="checkbox" value="account"><b>帳戶 → 投注紀錄 → 預測市場</b></label><p>唯讀，只看本人，每筆成交一列</p><div><a href="self.html?state=account&amp;site=A&amp;user=beta&amp;view=account" target="_blank">開啟畫面 ↗</a><a href="screens/account-d.jpg" target="_blank">桌面版</a></div></section><section class="scr" id="s-account-empty"><a href="screens/account-empty-m.jpg" target="_blank"><img src="screens/account-empty-m.jpg" width="390" height="844" loading="lazy" alt="投注紀錄為空"></a><label><input type="checkbox" value="account-empty"><b>投注紀錄為空</b></label><p>與站台遊戲分頁分開</p><div><a href="self.html?state=account-empty&amp;site=A&amp;user=beta&amp;view=account" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-account-games"><a href="screens/account-games-m.jpg" target="_blank"><img src="screens/account-games-m.jpg" width="390" height="844" loading="lazy" alt="站台遊戲分頁"></a><label><input type="checkbox" value="account-games"><b>站台遊戲分頁</b></label><p>佔位畫面，正式版接站台原頁</p><div><a href="self.html?state=account-games&amp;site=A&amp;user=beta&amp;view=account" target="_blank">開啟畫面 ↗</a></div></section></div><h3 id="g-shared">共用（3）</h3><div class="map"><section class="scr" id="s-guide"><a href="screens/guide-m.jpg" target="_blank"><img src="screens/guide-m.jpg" width="390" height="844" loading="lazy" alt="操作說明（5 步）"></a><label><input type="checkbox" value="guide"><b>操作說明（5 步）</b></label><p>可略過、可重看，入口在列表最下方</p><div><a href="self.html?state=guide&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-light"><a href="screens/light-m.jpg" target="_blank"><img src="screens/light-m.jpg" width="390" height="844" loading="lazy" alt="淺色主題"></a><label><input type="checkbox" value="light"><b>淺色主題</b></label><p>正式版跟隨站點主題</p><div><a href="self.html?state=light&amp;site=A&amp;user=beta&amp;m=0&amp;side=YES" target="_blank">開啟畫面 ↗</a></div></section><section class="scr" id="s-demo"><a href="screens/demo-m.jpg" target="_blank"><img src="screens/demo-m.jpg" width="390" height="844" loading="lazy" alt="示範面板"></a><label><input type="checkbox" value="demo"><b>示範面板</b></label><p>只給 Demo 用，正式版不做</p><div><a href="self.html?state=demo&amp;site=A&amp;user=beta&amp;view=market" target="_blank">開啟畫面 ↗</a></div></section></div></article>
 <article id="member-api"><h1>用戶後端</h1><h2>會員可以呼叫的服務</h2>
 <p>以下是建議的服務介面，括號內是建議路徑。金額用十進位字串，時間帶時區。每次請求帶語系，回傳伺服器時間和資料版本。</p>
 <div class="scroll"><table>
@@ -1532,7 +1546,7 @@
 <tr>
 <td>收藏（PUT /favorites/{id}）</td>
 <td>收藏或取消</td>
-<td>截止後仍可查</td>
+<td>截止後、轉為只轉讓後仍可查，並標示狀態</td>
 </tr>
 <tr>
 <td>試算（POST /quotes）</td>
@@ -1756,6 +1770,13 @@ const catalog = [
   result: i + "-" + w,
   special: i === 6,
 }));
+// A tenant may list the revised question as a separate market (2.3). Its entry is saved with the site state.
+const BASE = catalog.length;
+function syncCatalog(s) {
+  catalog.length = BASE;
+  catalog.push(...(s?.extraCatalog || []));
+  return s;
+}
 function block(c) {
   if (!c.endDate) return "缺結束時間";
   if (
@@ -1783,7 +1804,7 @@ function initial(site = "A") {
     ledger: [],
     fees: 0,
     log: [],
-    ms: catalog.map((c, i) => ({
+    ms: catalog.slice(0, BASE).map((c, i) => ({
       id: i,
       optionMap: structuredClone(c.options),
       question: c.title,
@@ -1860,7 +1881,7 @@ function marketGate(s,m) {
 function setHold(s,m,value) {
   if(m.paid || closed(s,m)) throw Error("已截止，不能切換停盤狀態");
   if(!value && sourceIssue(s,m)) throw Error(sourceIssue(s,m));
-  if(value) m.orders=[];
+  if(value) cancelOrders(s,m,()=>true,"halt");
   m.hold=!!value;
   m.paused=!!value;
 }
@@ -1878,7 +1899,7 @@ function setDisplay(s,m,on) {
     m.transferOnly=false;
   } else {
     if(m.on)m.wasShown=true;
-    m.orders=[];
+    cancelOrders(s,m,()=>true,"hidden");
     m.visible=false;
     m.transferOnly=m.pot>0;
     m.on=m.transferOnly;
@@ -1887,6 +1908,21 @@ function setDisplay(s,m,on) {
       if(!sc.marketIds.length) sc.status="cancelled";
     }
   }
+}
+
+// List the revised question as its own market: new book, no shared orders or holdings (2.3).
+function addRevision(s,m,title) {
+  const id=s.ms.length, c=structuredClone(catalog[m.id]);
+  c.title=title.zh; c.en=title.en;
+  c.options=c.options.map((o,d)=>({...o,id:id+"-"+d}));
+  c.result=id+"-"+["YES","NO"].indexOf(catalog[m.id].options.find(o=>o.id===catalog[m.id].result)?.outcome);
+  (s.extraCatalog ??= []).push(c);
+  catalog.push(c);
+  s.ms.push({id,optionMap:structuredClone(c.options),question:c.title,on:false,visible:false,
+    pos:s.cash.map(()=>[0,0]),pot:0,orders:[],fills:[],transferOnly:false,paused:false,hold:false,
+    source:{...structuredClone(m.source),revision:1,receivedAt:s.now},
+    participantSource:"member",fundingAccount:null,poolId:null,poolVersion:null,paid:null,sync:s.now});
+  return id;
 }
 
 // Changes from older provider snapshots never undo a safety hold or reopen a market.
@@ -1900,7 +1936,7 @@ function updateSource(s,m,patch,revision) {
   m.source=next;
   const delayedStart=s.now<next.start && (m.orders.length>0 || m.fills.length>0);
   if(extension || sourceIssue(s,m) || delayedStart || closed(s,m)){
-    m.orders=[];
+    cancelOrders(s,m,()=>true,closed(s,m)?"closed":"source");
     if(m.on && !closed(s,m)) m.paused=m.hold=true;
   }
   return true;
@@ -1947,6 +1983,7 @@ function runSchedules(s) {
       else if(closed(s,m)) reason="已截止";
       else if(m.source.revision!==sc.versions[id]) reason="來源異動，請重選";
       else if(m.hold || m.paused) reason="暫停中";
+      else if(sourceIssue(s,m)) reason=sourceIssue(s,m);
       else try {publish(s,id,true)} catch {reason="來源待核對"}
       return {id,reason};
     });
@@ -1966,11 +2003,44 @@ function runSchedules(s) {
   }
   return out;
 }
-const available = (s, u) =>
-  s.cash[u] -
-  s.ms
-    .flatMap((m) => m.orders)
-    .reduce((v, o) => v + (o.u === u && !o.sell ? o.p * 10000 * o.q : 0), 0);
+// The wallet is charged on submit (R1222.9), so its balance is simply what can still be spent.
+const available = (s, u) => s.cash[u];
+const orderCharge = (o) => (o.sell ? 0 : o.p * 10000 * o.q);
+const chargedOpen = (s, u) =>
+  s.ms.flatMap((m) => m.orders).reduce((v, o) => v + (o.u === u ? orderCharge(o) : 0), 0);
+const orderNo = (s, n) => s.site + "-O" + n;
+// Why money moved or an order ended. The code is stored, both pages show the words.
+const WHY = {
+  fill: ["多扣金額退回", "Overcharge refunded"],
+  ioc: ["未成交部分立即撤銷", "Unfilled part canceled"],
+  user: ["會員撤單", "Canceled by member"],
+  expired: ["掛單到期", "Order expired"],
+  closed: ["交易截止", "Trading closed"],
+  halt: ["停盤", "Trading halted"],
+  hidden: ["關閉展示", "Market no longer listed"],
+  source: ["來源異動停盤", "Halted by a source change"],
+  limit: ["限額調低", "Limit lowered"],
+  day: ["跨日後超過每日額度", "Over the new day's limit"],
+  suspended: ["交易權停用", "Trading disabled"],
+  fee: ["作廢退手續費", "Fee refund on void"],
+  win: ["正常結算", "Settlement"],
+  void: ["作廢結算", "Void settlement"],
+  correct: ["官方更正", "Official correction"],
+  d2: ["截止異動調整", "Earlier-close adjustment"],
+};
+// Every cancellation goes through here: refund once, unlock, and keep a record with its reason.
+function cancelOrders(s, m, test, why) {
+  const gone = m.orders.filter(test);
+  if (!gone.length) return gone;
+  m.orders = m.orders.filter((o) => !gone.includes(o));
+  for (const o of gone) endOrder(s, m, o, why, orderCharge(o));
+  return gone;
+}
+function endOrder(s, m, o, why, refund) {
+  if (refund) post(s, m, o.u, "退款", refund, orderNo(s, o.n), { why, order: o.n });
+  (m.canceled ??= []).unshift({ n: o.n, u: o.u, d: o.d, sell: o.sell, p: o.p, q: o.q, qty0: o.qty0, refund, why,
+    time: why === "expired" ? o.exp : s.now });
+}
 const free = (m, u, d) =>
   m.pos[u][d] -
   m.orders.reduce(
@@ -1988,24 +2058,25 @@ function depth(m, u, d, sell) {
     .map((o) => ({ o, p: o.d === d ? o.p : 100 - o.p }))
     .sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.o.n - b.o.n);
 }
-function post(s, m, u, type, delta, ref) {
+// Wallet entry types: 下單, 退款, 賣出 (net of fee), 合併, 派付, 補派, 追回.
+function post(s, m, u, type, delta, ref, extra = {}) {
   if (!delta) return;
   const before = s.cash[u];
   s.cash[u] += delta;
-  s.ledger.unshift({ u, type, delta, before, after:s.cash[u], ref, time:s.now, market:m.id });
+  s.ledger.unshift({ u, type, delta, before, after:s.cash[u], ref, time:s.now, market:m.id, ...extra });
 }
 function validMap(m,c) {
   return m.question === c.title && m.optionMap?.length===2 && new Set(m.optionMap.map(x=>x.id)).size===2 && m.optionMap.every(x =>
     c.options.some(o => o.id === x.id && o.outcome === x.outcome));
 }
+// A buyer's money left the wallet on submit, so only a seller is credited at the fill.
 function transfer(s, m, o, q, p, cost, ref) {
-  const sign = o.sell ? -1 : 1;
-  m.pos[o.u][o.d] += q * sign;
-  post(s,m,o.u,o.sell ? "賣出" : "買入",-sign * p * q * 10000,ref);
-  post(s,m,o.u,"手續費",-cost,ref);
+  m.pos[o.u][o.d] += o.sell ? -q : q;
+  if (o.sell) post(s,m,o.u,"賣出",p * q * 10000 - cost,ref,{order:o.n});
   o.q -= q;
 }
-function order(s, i, u, d, sell, p, q, ioc = false) {
+// cap: a quick buy is never charged more than its budget including the fee.
+function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
   const m = s.ms[i];
   if (isSuspended(s, u)) throw Error("suspended");
   expireOrders(s);
@@ -2025,24 +2096,12 @@ function order(s, i, u, d, sell, p, q, ioc = false) {
   if (m.transferOnly && !sell) ioc=true;
   if (sell && free(m, u, d) < q)
     throw Error("balance");
-  if (!sell) {
-    let remain = q,
-      required = 0;
-    for (const { o, p: v } of depth(m, u, d, false)) {
-      if (!remain || v > p) break;
-      const n = Math.min(remain, o.q);
-      required += n * v * 10000 + Math.ceil(exactFee(v, n, m.terms));
-      remain -= n;
-    }
-    const needed = ioc
-      ? required
-      : Math.max(required + remain * p * 10000, peakBuyFreeze(p, q, m.terms));
-    if (needed > available(s, u))
-      throw Error("balance");
-  }
+  const charge = sell ? 0 : Math.min(peakBuyFreeze(p, q, m.terms), cap);
+  if (charge > available(s, u)) throw Error("balance");
   let exact = 0;
   const a = { n: ++s.seq, u, d, sell, p, q, qty0: q, time: s.now, exp: orderExpiry(s, m) },
-    r = { q: 0, cost: 0, fees: 0, left: 0 };
+    r = { q: 0, cost: 0, fees: 0, left: 0, charge, refund: 0 };
+  post(s, m, u, "下單", -charge, orderNo(s, a.n), { order: a.n });
   for (const { o, p: v } of depth(m, u, d, sell)) {
     if (!a.q || (sell ? v < p : v > p)) break;
     const n = Math.min(o.q, a.q),
@@ -2076,6 +2135,12 @@ function order(s, i, u, d, sell, p, q, ioc = false) {
     m.orders.push(a);
     r.left = a.q;
   }
+  // Give back what neither the fills nor the resting order needs.
+  r.refund = sell ? 0 : charge - r.cost - r.fees - orderCharge({ ...a, q: r.left });
+  if (r.refund < 0) throw Error("balance");
+  const unfilled = a.q - r.left, back = !unfilled ? 0 : r.q ? Math.min(r.refund, unfilled * p * 10000) : r.refund;
+  if (r.refund > back) post(s, m, u, "退款", r.refund - back, orderNo(s, a.n), { why: "fill", order: a.n });
+  if (unfilled) endOrder(s, m, a, "ioc", back);
   return r;
 }
 function merge(s, m, u, q) {
@@ -2106,10 +2171,7 @@ function orderExpiry(s,m) {
 }
 function expireOrders(s) {
   for(const m of s.ms) {
-    const due=m.orders.filter(o=>o.exp && o.exp<=s.now);
-    if(!due.length) continue;
-    m.orders=m.orders.filter(o=>!due.includes(o));
-    m.expired=[...due.map(({n,u,d,sell,p,q,exp})=>({n,u,d,sell,p,q,time:exp})),...(m.expired||[])].slice(0,50);
+    cancelOrders(s,m,o=>o.exp && o.exp<=s.now,"expired");
   }
 }
 // Trading rights off: no new trades or merges, open orders canceled, positions kept to settlement.
@@ -2117,7 +2179,7 @@ function setSuspended(s,u,on) {
   s.suspended=(s.suspended||[]).filter(x=>x!==u);
   if(!on) return;
   s.suspended.push(u);
-  for(const m of s.ms) m.orders=m.orders.filter(o=>o.u!==u);
+  for(const m of s.ms) cancelOrders(s,m,o=>o.u===u,"suspended");
 }
 const isSuspended=(s,u)=>!!s.suspended?.includes(u);
 function advance(s,time) {
@@ -2127,7 +2189,7 @@ function advance(s,time) {
   for(const m of s.ms) {
     if(m.source.eventStart && time>=m.source.eventStart && !m.source.closed)
       m.source.ongoing=time<m.source.eventEnd;
-    if(closed(s,m) || sourceIssue(s,m)) m.orders=[];
+    if(closed(s,m) || sourceIssue(s,m)) cancelOrders(s,m,()=>true,closed(s,m)?"closed":"source");
   }
   return runSchedules(s);
 }
@@ -2135,7 +2197,7 @@ function credit(s,m,u) {
   const p=m.paid, value=p.due[u];
   if(!value || p.amounts[u] || p.states[u]==="paid") return false;
   if(m.pot<value) throw Error("履約款不足");
-  post(s,m,u,"結算",value,p.refs[u]);
+  post(s,m,u,"派付",value,p.refs[u],{why:"win"});
   p.amounts[u]=value;
   p.states[u]="paid";
   p.creditedAt[u]=s.now;
@@ -2155,7 +2217,13 @@ function retryPayout(s,m,u,action) {
 // Conflict or early-close quarantine. The case record decides, so pausing or resuming cannot lift it.
 function quarantined(s,m) {
   const x=s.ops?.markets?.[m.id], info=x?.retroCloseInfo;
-  return ["conflict","retro_close"].includes(x?.mode) || !!(info && info.status!=="validated");
+  return ["conflict","retro_close"].includes(x?.mode) || !!(info && !["validated","completed"].includes(info.status));
+}
+// The question changed after trading (2.3). The original only settles once someone confirms that
+// the official result answers the original terms. The new draft never blocks it.
+function ruleBlocked(s,m) {
+  const x=s.ops?.markets?.[m.id];
+  return x?.pendingSyncChange==="rule_change" || !!(x?.ruleChange && x.ruleChange.status!=="confirmed");
 }
 function settle(s,m,id,faults={}) {
   // Display and provider availability never erase settlement rights.
@@ -2168,7 +2236,7 @@ function settle(s,m,id,faults={}) {
   }
   if(!validMap(m,catalog[m.id]) || !m.source.fresh ||
     quarantined(s,m) ||
-    s.ops?.markets?.[m.id]?.draftV2 || s.ops?.markets?.[m.id]?.pendingSyncChange==="rule_change")
+    ruleBlocked(s,m))
     throw Error("conflict");
   // Positions are indexed by outcome. The order of the option list never decides who is paid.
   const d=["YES","NO"].indexOf(m.optionMap.find(o=>o.id===id)?.outcome);
@@ -2183,6 +2251,9 @@ function settle(s,m,id,faults={}) {
   return true;
 }
 const sumOf = (items) => items.reduce((a, x) => a + x, 0);
+// Tenant reserve paid out for this market, less what was actually returned.
+const reserveUsed = (m) =>
+  (m.adjust ? m.adjust.fromReserve - sumOf(m.adjust.recovered) : 0) + (m.d2 ? sumOf(m.d2.credits) - sumOf(m.d2.recovered) : 0);
 function audit(s) {
   const balances=s.cash.map(()=>1000*U);
   for (let i=s.ledger.length-1;i>=0;i--) {
@@ -2205,10 +2276,10 @@ function audit(s) {
           (d) => m.paid || m.pos.reduce((a, x) => a + x[d] * U, 0) === m.pot,
         ),
     ) &&
-    s.cash.reduce((a, v) => a + v, s.fees) +
+    s.cash.reduce((a, v, u) => a + v + chargedOpen(s, u), s.fees) +
       s.ms.reduce((a, m) => a + m.pot, 0) ===
       // Corrections move tenant reserve into wallets, authorised recoveries move it back.
-      4000 * U + s.ms.reduce((a, m) => a + (m.adjust ? m.adjust.fromReserve - sumOf(m.adjust.recovered) : 0), 0)
+      4000 * U + s.ms.reduce((a, m) => a + reserveUsed(m), 0)
   );
 }
 
@@ -2255,7 +2326,7 @@ function positionSummary(m,u) {
   const cost=S[0].c+S[1].c;
   const settlement=p&&!pending?p.amounts[u]-cost:null;
   const a=m.adjust, refund=(p?.feeRefunds?.[u]||0)+(a?.feeRefunds[u]||0);
-  const adjusted=a?a.credits[u]-a.recovered[u]:0;
+  const adjusted=(a?a.credits[u]-a.recovered[u]:0)+(m.d2?m.d2.credits[u]-m.d2.recovered[u]:0);
   return {S,resale,merged,purchases,grossSales,netSales,receivable,pending,cost,
     settlement,refund,adjusted,realized:resale+merged,settle:(settlement??0)+refund+adjusted};
 }
@@ -2270,6 +2341,15 @@ function marketAccounting(m) {
   const awaiting=m.paid?m.pot:0;
   return {opening,merges,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
     netFees:buyFees+sellFees-refunds,adjusted,difference:opening-merges-payouts-adjusted-m.pot};
+}
+// Collateral in and out with its time, so any site day can show an opening and closing balance.
+function marketFlows(m) {
+  const p=m.paid, out=[];
+  for(const f of m.fills) if(f.d!==f.makerSide) out.push({time:f.time,kind:"opening",amount:f.q*U});
+  for(const g of m.mergeLog||[]) out.push({time:g.time,kind:"merges",amount:-g.q*U});
+  (p?.amounts||[]).forEach((v,u)=>{if(v)out.push({time:p.creditedAt?.[u]??p.at,kind:"payouts",amount:-v})});
+  for(const r of m.adjust?.rounds||[]) if(r.fromPot) out.push({time:r.at,kind:"adjusted",amount:-r.fromPot});
+  return out;
 }
 
 // PM-V5 rules outside continuous matching: limits, order charge and refund, retro close, void, correction.
@@ -2326,7 +2406,8 @@ function countCheck(s, u, limits) {
 const siteLimits = (s) => ({ ...DEFAULT_LIMITS, ...(s.ops?.cfg?.limits || {}) });
 function orderCheck(s, m, u, d, sell, p, q, ioc) {
   const site = siteLimits(s);
-  if (sell) return ioc ? null : countCheck(s, u, site);
+  // The share cap covers sells as well, including ones that never rest.
+  if (sell) return site.maxOrderShares && q > site.maxOrderShares ? { code: "ORDER_LIMIT" } : ioc ? null : countCheck(s, u, site);
   const own = s.ops?.cfg?.marketLimits?.[m.id] || {};
   return limitCheck(s, m, u, d, p, q, site, ioc) ||
     limitCheck(s, m, u, d, p, q, { maxOrderAmount: own.maxOrderAmount }, ioc) ||
@@ -2350,7 +2431,7 @@ function limitCheck(s, m, u, d, p, q, limits, ioc = false) {
 }
 
 // Lowered limits or a new site day: keep the oldest orders that fit, cancel the others whole. Positions stay.
-function enforceLimits(s, limits, perMarket = {}) {
+function enforceLimits(s, limits, perMarket = {}, why = "limit") {
   const cancelled = [];
   for (const u of members) {
     let used = 0, count = 0;
@@ -2359,17 +2440,16 @@ function enforceLimits(s, limits, perMarket = {}) {
     for (const { m, o, amount } of orders.sort((a, b) => a.o.n - b.o.n)) {
       const own = perMarket[m.id] || {}, inMarket = marketUsed[m.id] || 0;
       const key = m.id + "-" + o.d, held = m.pos[u][o.d];
-      const over = o.sell ? limits.maxOpenOrders && count + 1 > limits.maxOpenOrders :
+      const over = (limits.maxOrderShares && o.q > limits.maxOrderShares) || (o.sell ? limits.maxOpenOrders && count + 1 > limits.maxOpenOrders :
         (limits.maxPosition && held + (waiting[key] || 0) + o.q > limits.maxPosition) ||
         (limits.maxOrderAmount && amount > limits.maxOrderAmount * U) ||
-        (limits.maxOrderShares && o.q > limits.maxOrderShares) ||
         (limits.maxOpenBuy && used + amount > limits.maxOpenBuy * U) ||
         (limits.maxOpenOrders && count + 1 > limits.maxOpenOrders) ||
         (limits.dailyBuyLimit && spent + used + amount > limits.dailyBuyLimit * U) ||
         (own.maxOrderAmount && amount > own.maxOrderAmount * U) ||
-        (own.maxOpenBuy && inMarket + amount > own.maxOpenBuy * U);
+        (own.maxOpenBuy && inMarket + amount > own.maxOpenBuy * U));
       if (over) {
-        m.orders = m.orders.filter((x) => x.n !== o.n);
+        cancelOrders(s, m, (x) => x.n === o.n, why);
         cancelled.push({ u, market: m.id, n: o.n, amount });
       } else {
         used += amount;
@@ -2419,18 +2499,19 @@ function voidPlan(s, m) {
 function applyVoid(s, m, plan) {
   if (m.paid) throw Error("已開始派付，請改用改判更正");
   if (!closed(s, m)) throw Error("尚未截止，不能作廢結算");
+  if (!Number.isFinite(m.source.officialEnd) || s.now < m.source.officialEnd) throw Error("還沒到官方開獎時刻，不能作廢入帳");
   if (m.source.voidAllowed !== true) throw Error("原約沒有允許作廢，不能執行");
   if (quarantined(s, m)) throw Error("成交還在隔離核對，不能作廢");
   if (plan.stamp !== stamp(s, m, -1)) throw Error("試算已過期，請重新預覽");
   if (plan.principal !== m.pot) throw Error("應派金額與履約款不符");
   const key = [s.site, m.id, "VOID"].join("-");
   for (const x of plan.items) {
-    post(s, m, x.u, "作廢返還", x.principal, key + "-P-" + x.u);
-    post(s, m, x.u, "退費", x.feeRefund, key + "-F-" + x.u);
+    post(s, m, x.u, "派付", x.principal, key + "-P-" + x.u, { why: "void" });
+    post(s, m, x.u, "退款", x.feeRefund, key + "-F-" + x.u, { why: "fee" });
   }
   s.fees -= plan.feeRefund;
   m.pot = 0;
-  m.orders = [];
+  cancelOrders(s, m, () => true, "closed");
   m.paid = { id: "VOID", d: -1, void: true, at: s.now,
     amounts: plan.items.map((x) => x.principal), feeRefunds: plan.items.map((x) => x.feeRefund) };
 }
@@ -2461,12 +2542,13 @@ function applyCorrection(s, m, plan, reserve) {
   if (plan.fromReserve > reserve) throw Error("更正預備款不足，整批暫停，請先補足");
   const zero = () => members.map(() => 0);
   const a = (m.adjust ??= { d: null, round: 0, credits: zero(), recovered: zero(), feeRefunds: zero(),
-    fromReserve: 0, cases: members.map(() => null), history: [] });
+    fromReserve: 0, cases: members.map(() => null), history: [], rounds: [] });
   a.round += 1;
+  a.rounds.push({ at: s.now, d: plan.d, credit: plan.credit, fromPot: plan.fromPot, fromReserve: plan.fromReserve });
   const key = [s.site, m.id, "ADJ" + a.round].join("-");
   for (const x of plan.items) {
-    post(s, m, x.u, "改判補派", x.credit, key + "-P-" + x.u);
-    post(s, m, x.u, "退費", x.feeRefund, key + "-F-" + x.u);
+    post(s, m, x.u, "補派", x.credit, key + "-P-" + x.u, { why: "correct" });
+    post(s, m, x.u, "退款", x.feeRefund, key + "-F-" + x.u, { why: "fee" });
     a.credits[x.u] += x.credit;
     a.feeRefunds[x.u] += x.feeRefund;
     // One live claim per account. The previous one becomes history, never an extra debt.
@@ -2487,9 +2569,45 @@ function recover(s, m, u, amount, spendable) {
   const c = m.adjust?.cases[u];
   if (!c || !Number.isSafeInteger(amount) || amount <= 0 || amount > c.amount - c.recovered) throw Error("超過待追回金額");
   if (amount > spendable) throw Error("會員可用餘額不足，不可產生負餘額");
-  post(s, m, u, "已授權返還", -amount, [s.site, m.id, "REC", c.round, u, c.recovered].join("-"));
+  post(s, m, u, "追回", -amount, [s.site, m.id, "REC", c.round, u, c.recovered].join("-"), { why: "correct" });
   c.recovered += amount;
   m.adjust.recovered[u] += amount;
+  return amount;
+}
+
+// ---- D2 invalid fills: people decide each amount, the market then pays by holdings as usual (R1223.15).
+// Credits come from the tenant reserve. A claim is only listed, never debited. Fills and holdings stay. ----
+function d2Members(m, info) {
+  const refs = new Set(info?.suspectFills || []), gs = new Set(info?.suspectMerges || []);
+  const ids = new Set(m.fills.filter((f) => refs.has(f.ref)).flatMap((f) => [f.maker, f.taker]));
+  for (const g of m.mergeLog || []) if (gs.has("G" + g.seq)) ids.add(g.u);
+  return [...ids].sort();
+}
+function applyD2(s, m, info, items, reserve) {
+  if (info?.status !== "adjusted" || m.d2) throw Error("這個案件目前不能結案");
+  if (m.paid) throw Error("這場已派付，請改用改判更正");
+  const want = d2Members(m, info);
+  if (items.length !== want.length || want.some((u) => items.filter((x) => x.u === u).length !== 1)) throw Error("每位受影響會員都要有處理結果");
+  if (items.some((x) => !Number.isSafeInteger(x.amount) || !x.note?.trim())) throw Error("請填每位會員的差額與處理說明，不需調整請填 0");
+  const need = sum(items, (x) => Math.max(x.amount, 0));
+  if (need > reserve) throw Error("更正預備款不足，請先補足再結案");
+  const zero = () => members.map(() => 0);
+  m.d2 = { at: s.now, credits: zero(), recovered: zero(), cases: members.map(() => null), items: structuredClone(items) };
+  for (const x of items) {
+    post(s, m, x.u, "補派", Math.max(x.amount, 0), [s.site, m.id, "D2", "P", x.u].join("-"), { why: "d2" });
+    m.d2.credits[x.u] = Math.max(x.amount, 0);
+    if (x.amount < 0) m.d2.cases[x.u] = { u: x.u, amount: -x.amount, recovered: 0 };
+  }
+  info.status = "completed";
+  return reserve - need;
+}
+function recoverD2(s, m, u, amount, spendable) {
+  const c = m.d2?.cases[u];
+  if (!c || !Number.isSafeInteger(amount) || amount <= 0 || amount > c.amount - c.recovered) throw Error("超過待追回金額");
+  if (amount > spendable) throw Error("會員可用餘額不足，不可產生負餘額");
+  post(s, m, u, "追回", -amount, [s.site, m.id, "D2", "REC", u, c.recovered].join("-"), { why: "d2" });
+  c.recovered += amount;
+  m.d2.recovered[u] += amount;
   return amount;
 }
 
@@ -2555,6 +2673,9 @@ const CASES = [
   {"id":"56","group":"資格、效期與費率","title":"報價過期，送出被拒","rule":"4.3","setup":[["quote",0,"YES",60,10],["wait",31],["submit"]],"checks":{"cash":[1000,1000,1000],"avail":[1000,1000,1000],"fills":0,"resting":0,"rejectedAt":2},"by":"hand"},
   {"id":"57","group":"資格、效期與費率","title":"報價有效期內送出","rule":"4.3","setup":[["buy",1,"NO",45,10],["quote",0,"YES",60,10],["wait",20],["submit"]],"checks":{"cash":[994.401,995.5,1000],"pot":10,"fees":0.099,"fills":1,"resting":0},"by":"hand"},
   {"id":"58","group":"資格、效期與費率","title":"固定費率 0.02，上架後不能改","rule":"6","setup":[["fee","fixed",0.02],["buy",0,"YES",60,10],["buy",1,"NO",45,10],["fee","curve",0.04]],"checks":{"cash":[994,995.92,1000],"pot":10,"fees":0.08,"fills":1,"freezeFirst":6.12,"rejectedAt":3},"by":"hand"},
+  {"id":"59","group":"資格、效期與費率","title":"有人下過單就鎖定費率，撤單也不解除","rule":"6","setup":[["buy",0,"YES",60,10],["cancelAll",0],["fee","fixed",0.02]],"checks":{"cash":[1000,1000,1000],"avail":[1000,1000,1000],"fills":0,"resting":0,"rejectedAt":2},"by":"hand"},
+  {"id":"60","group":"作廢與更正","title":"提前截止人工結案後，照現有持倉派付","rule":"2.3","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,4],["buy",2,"YES",70,4],["retro",2],["retroManual"],["retroDone",{"0":1.5,"2":-0.8}],["settle","YES"]],"checks":{"cash":[1004.3,995.904,1001.1664],"pot":0,"reserve":498.5,"openCases":[0,0,0.8],"fills":2,"resting":0},"by":"hand"},
+  {"id":"61","group":"限額與日界","title":"單筆份數上限也管賣單","rule":"7","setup":[["buy",0,"YES",60,10],["buy",1,"NO",45,10],["sell",0,"YES",70,8],["limits",{"maxOrderShares":5}],["sell",0,"YES",70,6]],"checks":{"cash":[994,995.904,1000],"pos":[[10,0],[0,10],[0,0]],"pot":10,"fills":1,"resting":0,"rejectedAt":4},"by":"hand"},
 ];
 
 // Interactive matching lab for the team page. Every number shown comes from pm5-book.js or pm5-rules.js.
@@ -2573,8 +2694,9 @@ const REASON = { invalid: "目前狀態、價格或數量不允許這個操作",
 
 function start() {
   const s = initial("A");
-  s.ms.forEach((m) => { m.orders = []; if (m.id !== MI) m.on = m.visible = false; });
+  s.ms.forEach((m) => { cancelOrders(s, m, () => true, "user"); m.canceled = []; if (m.id !== MI) m.on = m.visible = false; });
   s.seq = 0;
+  s.ledger = [];
   s.ops = { markets: { [MI]: { mode: "normal" } } };
   const end = s.now + 72 * HOUR;
   Object.assign(s.ms[MI].source, { start: s.now - HOUR, eventStart: end - HOUR, eventEnd: end, tradeClose: end - HOUR / 2, officialEnd: end });
@@ -2583,22 +2705,23 @@ function start() {
 const market = (L) => L.s.ms[MI];
 const need = (ok, message) => { if (!ok) throw Error(message); };
 
+const feeLocked = (L) => L.s.seq > 0 || !!L.quote || !!L.seen;
+const sellCheck = (L, u, q, ioc) => L.limits.maxOrderShares && q > L.limits.maxOrderShares ? { code: "ORDER_LIMIT" } : ioc ? null : countCheck(L.s, u, L.limits);
 const ACT = {
   buy(L, u, side, p, q, ioc) {
     const hit = limitCheck(L.s, market(L), u, sideOf(side), p, q, L.limits, !!ioc || market(L).transferOnly);
     if (hit) throw Error(hit.code);
-    if (ioc || market(L).transferOnly) need(peakBuyFreeze(p, q, market(L).terms) <= available(L.s, u), "錢包餘額不足以支付限價本金與最高手續費");
     order(L.s, MI, u, sideOf(side), false, p, q, !!ioc);
   },
   sell(L, u, side, p, q, ioc) {
-    const hit = ioc ? null : countCheck(L.s, u, L.limits);
+    const hit = sellCheck(L, u, q, ioc);
     if (hit) throw Error(hit.code);
     order(L.s, MI, u, sideOf(side), true, p, q, !!ioc);
   },
   cancelAll(L, u) {
     const m = market(L);
     need(m.orders.some((o) => o.u === u), "沒有可撤的掛單");
-    m.orders = m.orders.filter((o) => o.u !== u);
+    cancelOrders(L.s, m, (o) => o.u === u, "user");
   },
   merge(L, u, q) { merge(L.s, market(L), u, q); },
   link(L, a, b) { need(a !== b && WHO[a] && WHO[b], "請選兩個不同會員"); (market(L).links ??= []).push([a, b]); },
@@ -2619,7 +2742,12 @@ const ACT = {
     retryPayout(L.s, market(L), u, answer === "credited" ? "confirmed" : "not_credited");
   },
   retry(L, u) { need(retryPayout(L.s, market(L), u, "retry"), market(L).notice ? "官方結果已更正，舊批次不能再補派" : "沒有可補派的款項，重送不會重複入帳"); },
-  void(L) { applyVoid(L.s, market(L), voidPlan(L.s, market(L))); },
+  void(L) {
+    const m = market(L);
+    need(closed(L.s, m), "還沒截止，不能作廢結算");
+    if (L.s.now < m.source.officialEnd) advance(L.s, m.source.officialEnd); // an early notice waits for the official time
+    applyVoid(L.s, market(L), voidPlan(L.s, market(L)));
+  },
   correct(L, side) {
     need(market(L).paid, "還沒派付，不適用更正");
     market(L).notice = { d: resultOf(side), revision: (market(L).notice?.revision || 1) + 1 };
@@ -2636,7 +2764,7 @@ const ACT = {
     let t = L.s.now;
     while (day(t) === day(L.s.now)) t += 60000;
     advance(L.s, t);
-    L.cancelled = enforceLimits(L.s, L.limits);
+    L.cancelled = enforceLimits(L.s, L.limits, {}, "day");
   },
   retro(L, count) {
     const m = market(L), fills = m.fills.slice(0, count);
@@ -2645,14 +2773,24 @@ const ACT = {
     L.trace = retroTrace(m, from);
     m.source.tradeClose = from;
     advance(L.s, L.s.now);
-    L.s.ops.markets[MI].mode = "retro_close";
+    Object.assign(L.s.ops.markets[MI], { mode: "retro_close",
+      retroCloseInfo: { newClose: from, suspectFills: L.trace.fills, suspectMerges: L.trace.merges, links: L.trace.links, status: "pending" } });
   },
   retroManual(L) {
     need(L.s.ops.markets[MI].mode === "retro_close" && !L.manual, "目前沒有待處置的隔離成交");
     L.manual = true;
+    L.s.ops.markets[MI].retroCloseInfo.status = "adjusted";
+  },
+  retroDone(L, amounts = {}) {
+    const meta = L.s.ops.markets[MI], m = market(L);
+    need(L.manual, "先認定無效並轉人工");
+    L.reserve = applyD2(L.s, m, meta.retroCloseInfo, d2Members(m, meta.retroCloseInfo).map((u) => ({ u, amount: Math.round((amounts[u] || 0) * U), note: "人工核定" })), L.reserve);
+    meta.mode = "normal";
+    L.manual = false;
   },
   fee(L, model, rate) {
-    need(!market(L).fills.length && !market(L).orders.length, "費率在上架時鎖定，已有掛單或成交就不能改");
+    // The first order proves members have seen the terms. Canceling it does not unlock them.
+    need(!feeLocked(L), "費率在上架時鎖定，撤單後也不能改");
     need(["curve", "fixed"].includes(model) && rate >= 0 && rate <= 0.2, "費率超出範圍");
     market(L).terms = { ...TERMS, model, [model === "fixed" ? "r" : "k"]: rate };
   },
@@ -2663,6 +2801,7 @@ const ACT = {
   wait(L, seconds) { need(seconds > 0, "請填秒數"); advance(L.s, L.s.now + seconds * 1000); },
   quote(L, u, side, p, q) {
     order(structuredClone(L.s), MI, u, sideOf(side), false, p, q); // a dry run on a copy, nothing is charged
+    L.seen = true;
     L.quote = { args: [u, side, p, q], until: L.s.now + QUOTE_MS };
   },
   submit(L) {
@@ -2676,6 +2815,7 @@ const ACT = {
     need(L.s.ops.markets[MI].mode === "retro_close", "目前沒有隔離中的成交");
     need(!L.manual, "已轉人工處理，不能再自動放行");
     L.s.ops.markets[MI].mode = "normal";
+    L.s.ops.markets[MI].retroCloseInfo.status = "validated";
     L.trace = null;
   },
 };
@@ -2704,6 +2844,7 @@ function opText(op) {
     case "retro": return `官方把截止提前到倒數第 ${a} 筆成交`;
     default: return { hide: "關閉展示", show: "重新展示", halt: "停盤", resume: "恢復交易", close: "到達截止時間", void: "官方正式作廢",
       nextday: "跨到下一個站點日", retroValid: "核對後認定成交有效", retroManual: "認定無效，轉人工逐案處理",
+      retroDone: "人工結案" + (a && Object.keys(a).length ? "（" + Object.entries(a).map(([u, v]) => `${WHO[u]} ${v > 0 ? "補 " + v : "待追回 " + -v} U`).join("、") + "）" : "，不需調整"),
       inplay: "到達開賽時間", submit: "用剛才的試算送出" }[k];
   }
 }
@@ -2716,7 +2857,11 @@ function explain(L, op) {
   gates.push([["open", "transfer"].includes(gate.code), "市場狀態", STATE[gate.code]]);
   gates.push([!isSuspended(s, u), "交易權", isSuspended(s, u) ? "已停用" : "正常"]);
   gates.push([Number.isInteger(p) && p > 0 && p < 100 && Number.isInteger(q) && q > 0 && q <= 10000, "價格與數量", `${price(p)} × ${q} 份`]);
-  if (sell) gates.push([free(m, u, d) >= q, "可賣份數", `可用 ${free(m, u, d)}，要賣 ${q}`]);
+  if (sell) {
+    const hit = sellCheck(L, u, q, ioc);
+    gates.push([free(m, u, d) >= q, "可賣份數", `可用 ${free(m, u, d)}，要賣 ${q}`]);
+    gates.push([!hit, "限額", hit ? REASON[hit.code] : Object.values(L.limits).some(Boolean) ? "在限額內" : "未設定"]);
+  }
   else {
     const hit = limitCheck(s, m, u, d, p, q, L.limits, !!ioc || m.transferOnly);
     gates.push([!hit, "限額", hit ? REASON[hit.code] : Object.values(L.limits).some(Boolean) ? "在限額內" : "未設定"]);
@@ -2738,21 +2883,22 @@ const STATE = { open: "可交易", transfer: "只轉讓", paused: "停盤", pend
 
 function checks(L) {
   const { s, reserve } = L, m = market(L), sum = (a) => a.reduce((x, y) => x + y, 0);
-  const cash = sum(s.cash.slice(0, 3)), yes = sum(m.pos.map((x) => x[0])), no = sum(m.pos.map((x) => x[1]));
+  const wallets = sum(WHO.map((_, u) => available(s, u))), charged = sum(WHO.map((_, u) => chargedOpen(s, u)));
+  const cash = wallets + charged, yes = sum(m.pos.map((x) => x[0])), no = sum(m.pos.map((x) => x[1]));
   const total = cash + s.fees + m.pot + reserve, x = marketAccounting(m);
-  const out = [[total === 3000 * U + RESERVE, "總額不變", `會員錢包 ${cut(sum(WHO.map((_, u) => available(s, u))))} ＋ 掛單已扣款 ${cut(cash - sum(WHO.map((_, u) => available(s, u))))} ＋ 手續費 ${cut(s.fees)} ＋ 履約款 ${cut(m.pot)} ＋ 預備款 ${cut(reserve)} ＝ ${cut(total)}`]];
+  const out = [[total === 3000 * U + RESERVE, "總額不變", `會員錢包 ${cut(wallets)} ＋ 掛單已扣款 ${cut(charged)} ＋ 手續費 ${cut(s.fees)} ＋ 履約款 ${cut(m.pot)} ＋ 預備款 ${cut(reserve)} ＝ ${cut(total)}`]];
   if (!m.paid) out.push([yes === no && yes * U === m.pot, "YES ＝ NO ＝ 履約款", `${yes} ＝ ${no} ＝ ${cut(m.pot)}`]);
   out.push([x.difference === 0, "履約款來去相符", `開倉 ${cut(x.opening)} − 合併 ${cut(x.merges)} − 派付 ${cut(x.payouts + x.adjusted)} ＝ 剩餘 ${cut(m.pot)}`]);
   out.push([WHO.every((_, u) => available(s, u) >= 0 && [0, 1].every((d) => free(m, u, d) >= 0)), "扣款不超過餘額", "每位會員的錢包餘額與可用份數都不為負"]);
-  out.push([audit(s), "逐筆帳變重算", `${s.ledger.length} 筆帳變，從 1000 U 重算後與錢包餘額加掛單已扣款一致`]);
+  out.push([audit(s), "逐筆帳變重算", `${s.ledger.length} 筆帳變，從 1000 U 重算後與錢包餘額一致`]);
   return out;
 }
 
 function actual(L, frames) {
   const { s, reserve, limits } = L, m = market(L), three = (f) => WHO.map((_, u) => f(u));
   const first = frames.find((f) => f.op[0] === "buy"), bad = frames.findIndex((f) => f.error);
-  return { cash: three((u) => s.cash[u] / U), avail: three((u) => available(s, u) / U), pos: three((u) => [...m.pos[u]]),
-    pot: m.pot / U, fees: s.fees / U, reserve: reserve / U, openCases: three((u) => { const c = m.adjust?.cases[u]; return c ? (c.amount - c.recovered) / U : 0; }),
+  return { cash: three((u) => (available(s, u) + chargedOpen(s, u)) / U), avail: three((u) => available(s, u) / U), pos: three((u) => [...m.pos[u]]),
+    pot: m.pot / U, fees: s.fees / U, reserve: reserve / U, openCases: three((u) => { const left = (c) => (c ? c.amount - c.recovered : 0); return (left(m.adjust?.cases[u]) + left(m.d2?.cases[u])) / U; }),
     fills: m.fills.length, resting: m.orders.length, rejectedAt: bad < 0 ? undefined : bad,
     freezeFirst: first && peakBuyFreeze(first.op[3], first.op[4], m.terms) / U,
     dailyLeft: three((u) => (limits.dailyBuyLimit ? Math.max(0, limits.dailyBuyLimit - (boughtToday(s, u) + openBuys(s, u).reduce((a, x) => a + x.amount, 0)) / U) : 0)),
@@ -2847,10 +2993,10 @@ function mount(root) {
     }
     if (f.state.cancelled && !f.error) h += f.state.cancelled.length
       ? `<p>依掛單先後重驗，撤掉：${f.state.cancelled.map((x) => `${WHO[x.u]} #${x.n}（${cut(x.amount)} U）`).join("、")}。超額的整張撤，既有持倉不動。</p>` : "<p>依掛單先後重驗，沒有掛單超額。</p>";
-    if (f.op[0] === "retro" && !f.error) h += `<div class="lab-open"><p>隔離 ${f.state.trace.fills.length} 筆成交、${f.state.trace.merges.length} 筆合併，牽連 ${new Set(f.state.trace.links.map((x) => x.to)).size} 筆後續交易。核對有效可照常結算。認定無效就轉人工逐案處理，該場不派付，系統不自動算差額。</p></div>`;
+    if (f.op[0] === "retro" && !f.error) h += `<div class="lab-open"><p>隔離 ${f.state.trace.fills.length} 筆成交、${f.state.trace.merges.length} 筆合併，牽連 ${new Set(f.state.trace.links.map((x) => x.to)).size} 筆後續交易。核對有效可照常結算。認定無效就轉人工逐案處理，結案前不派付，系統不自動算差額。</p></div>`;
     if (f.op[0] === "quote" && !f.error) h += `<p>試算 ${QUOTE_MS / 1000} 秒內有效，不會扣款。過期要重新試算。秒數是 Demo 值。</p>`;
-    const lapsed = (market(f.state).expired || []).length - (market(f.before).expired || []).length;
-    if (lapsed > 0) h += `<p>到期撤餘：${market(f.state).expired.slice(0, lapsed).map((o) => `${WHO[o.u]} #${o.n} ${o.q} 份`).join("、")}，掛單已扣款全部退回錢包。</p>`;
+    const ended = (market(f.state).canceled || []).length - (market(f.before).canceled || []).length;
+    if (ended > 0) h += `<p>撤銷：${market(f.state).canceled.slice(0, ended).map((o) => `${WHO[o.u]} #${o.n} ${o.q} 份（${WHY[o.why][0]}${o.refund ? `，退回 ${cut(o.refund)} U` : o.sell ? "，解除鎖定" : ""}）`).join("、")}。</p>`;
     if (["void", "correct"].includes(f.op[0]) && !f.error) {
       const plan = f.op[0] === "void" ? voidPlan(f.before.s, market(f.before)) : correctionPlan(f.before.s, market(f.before), resultOf(f.op[1]), f.before.reserve);
       h += f.op[0] === "void"
@@ -2860,7 +3006,7 @@ function mount(root) {
     }
     if (f.op[0] === "settle" && !f.error) h += `<p>${f.op[1]} 每份 1 U，另一邊每份 0。只看截止時手上還有的份數，已轉賣或合併的不算。派付不收手續費。</p>` + table(["會員", "應得", "已入帳", "狀態"],
       WHO.map((w, u) => { const p = market(f.state).paid; return [w, cut(p.due[u]), cut(p.amounts[u]), !p.due[u] ? "無應付" : { paid: "已入帳", failed: "派付失敗，可補派", unknown: "入帳待查，先查單" }[p.states[u]]]; }));
-    if (f.moves.length) h += `<h4>成交、合併與派付明細</h4><p>買方金額出自下單時已扣的款項，錢包不會再扣一次。</p>` + table(["會員", "類型", "金額", "關聯單號"], f.moves.map((e) => [WHO[e.u], e.type, signed(e.delta), `<code>${esc(e.ref)}</code>`]));
+    if (f.moves.length) h += `<h4>錢包帳變</h4><p>買方在下單時扣款，成交不再扣第二次。同一委託號可查到扣款和每筆退款。</p>` + table(["會員", "類型", "說明", "金額", "變動後餘額", "關聯單號"], f.moves.map((e) => [WHO[e.u], e.type, WHY[e.why]?.[0] || "—", signed(e.delta), cut(e.after), `<code>${esc(e.ref)}</code>`]));
     if (f.fills.length) h += `<details><summary>會員成交明細（1 次撮合 ＝ 2 筆）</summary>${table(["成交號", "會員", "角色", "方向", "單價 × 份數", "手續費"],
       f.fills.flatMap((x) => [x.maker, x.taker].map((u, i) => { const l = memberLeg(x, u); return [`<code>${x.ref}</code>`, WHO[u], i ? "後到（Taker）" : "先掛（Maker）", l.type + " " + SIDE[l.x], `${price(l.p)} × ${l.q}`, cut(l.fee)]; })))}</details>`;
     return h;
@@ -2885,10 +3031,10 @@ function mount(root) {
         <div class="lab-row">${btn("op:queryYes", `查單：${who} 已入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:queryNo", `查單：${who} 未入帳`, "", m.paid.states?.[ui.who] !== "unknown")}${btn("op:retry", "補派給 " + who, "", m.paid.states?.[ui.who] !== "failed")}${btn("op:recover", who + " 返還 1 U", "", !c)}</div>`}
       <details ${ui.more ? "open" : ""} id="lab-more"><summary>限額、效期、報價、費率、風控</summary>
         <div class="lab-pair">${Object.entries(LIMITS).map(([k, t]) => `<label>${t}<input data-limit="${k}" type="number" min="0" value="${L.limits[k] || 0}"></label>`).join("")}</div>
-        <div class="lab-row">${btn("limits", "套用限額（0 為不限）")}${btn("do:link:0:2", "甲、丙設為關聯")}${btn("do:retro:1", "截止提前到最後一筆成交", "", isClosed || !m.fills.length)}${btn("do:retro:2", "提前到倒數第二筆", "", isClosed || m.fills.length < 2)}${btn("do:retroValid", "核對後認定有效", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}${btn("do:retroManual", "認定無效，轉人工", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}</div>
+        <div class="lab-row">${btn("limits", "套用限額（0 為不限）")}${btn("do:link:0:2", "甲、丙設為關聯")}${btn("do:retro:1", "截止提前到最後一筆成交", "", isClosed || !m.fills.length)}${btn("do:retro:2", "提前到倒數第二筆", "", isClosed || m.fills.length < 2)}${btn("do:retroValid", "核對後認定有效", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}${btn("do:retroManual", "認定無效，轉人工", "", L.s.ops.markets[MI].mode !== "retro_close" || L.manual)}${btn("do:retroDone", "人工結案（不需調整）", "", !L.manual)}</div>
         <div class="lab-row">${isSuspended(L.s, ui.who) ? btn("op:restore", "恢復 " + who + " 交易權") : btn("op:suspend", "停用 " + who + " 交易權")}${btn("do:risk:10", "賽中掛單效期 10 分鐘", "", isClosed)}${btn("do:inplay", "到達開賽", "", isClosed || L.s.now >= m.source.eventStart)}${btn("do:wait:600", "經過 10 分鐘", "", isClosed)}</div>
         <div class="lab-row">${btn("op:quote", who + " 試算買單")}${btn("do:wait:31", "經過 31 秒")}${btn("do:submit", "用試算送出", "", !L.quote)}</div>
-        <div class="lab-row">${btn("do:fee:fixed:0.02", "改用固定費率 0.02", "", !!(m.fills.length || m.orders.length))}${btn("do:fee:curve:0.04", "曲線費率 0.04", "", !!(m.fills.length || m.orders.length))}</div>
+        <div class="lab-row">${btn("do:fee:fixed:0.02", "改用固定費率 0.02", "", feeLocked(L))}${btn("do:fee:curve:0.04", "曲線費率 0.04", "", feeLocked(L))}</div>
       </details>`;
   }
 
@@ -2902,8 +3048,8 @@ function mount(root) {
   function wallets(L, f) {
     const m = market(L);
     return `<h3>資金與持倉</h3>` + table(["會員", "錢包餘額", "本步增減", "掛單已扣款", "YES", "NO", "待追回"], WHO.map((w, u) => {
-      const hold = (d) => { const k = m.pos[u][d] - free(m, u, d); return m.pos[u][d] + (k ? `（掛賣 ${k}）` : ""); }, c = m.adjust?.cases[u];
-      return [w, cut(available(L.s, u)), f ? signed(f.delta[u]) : "0.00", cut(L.s.cash[u] - available(L.s, u)), hold(0), hold(1), c ? cut(c.amount - c.recovered) : "—"];
+      const hold = (d) => { const k = m.pos[u][d] - free(m, u, d); return m.pos[u][d] + (k ? `（掛賣 ${k}）` : ""); }, c = m.adjust?.cases[u] || m.d2?.cases[u];
+      return [w, cut(available(L.s, u)), f ? signed(f.delta[u]) : "0.00", cut(chargedOpen(L.s, u)), hold(0), hold(1), c ? cut(c.amount - c.recovered) : "—"];
     })) + `<p>履約款 <strong>${cut(m.pot)}</strong>　租戶手續費 <strong>${cut(L.s.fees)}</strong>　更正預備款 <strong>${cut(L.reserve)}</strong>${m.paid ? `　目前結果 <strong>${resultName(currentResult(m))}</strong>` : ""}</p>`;
   }
 
@@ -2941,7 +3087,7 @@ function mount(root) {
         <label>錢包單位<select data-fee="fu">${[[10000, "0.01 U"], [100, "0.0001 U"], [1, "0.000001 U"]].map(([v, t]) => `<option value="${v}" ${ui.fu === v ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
         ${table(["筆", "精確金額", "累計精確", "本筆實收", "累計實收"], series.map((x, i) => [i + 1, cut(x.raw), cut(x.exact), cut(x.charged), cut(x.total)]))}</section>
       <section class="lab-card lab-open"><h3>實驗室的範圍</h3>
-        <p>報價 30 秒、賽中效期 10 分鐘是 Demo 值，正式數字由站點和技術團隊設定。提前截止被判無效的成交由人工逐案處理，這裡不算差額。</p>
+        <p>報價 30 秒、賽中效期 10 分鐘是 Demo 值，正式數字由站點和技術團隊設定。提前截止被判無效的成交由人工核定差額，結案後照現有持倉派付。</p>
         <p>沒有模擬供應商更新、估值顯示和正式錢包。這些看「交易規則」。</p></section>
       <details class="lab-card" id="lab-json" ${ui.json ? "open" : ""}><summary>匯出或貼上操作步驟（JSON）</summary><textarea id="lab-text" rows="5" spellcheck="false" aria-label="操作步驟">${esc(json)}</textarea>${btn("import", "載入這段步驟")}</details>`);
   }

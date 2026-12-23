@@ -72,7 +72,7 @@ try {
   assert.equal(await p.locator("#map-n").innerText(),"已完成 1 / "+states);
   const [tab]=await Promise.all([p.waitForEvent("popup"),p.locator("#s-my-orders div a").first().click()]);
   await tab.waitForSelector('html[data-state="my-orders"]',{state:"attached"});
-  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.4-A")),null);
+  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.5-A")),null);
   await tab.close();
   const [all]=await Promise.all([p.waitForEvent("download"),p.locator("#all").click()]);
   assert.equal((await readFile(await all.path(),"utf8")).split("<article id=").length,9);
@@ -88,7 +88,7 @@ try {
     await click(o,"nav:"+id);
     await fit(o,1440);
   }
-  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.4-A")));
+  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.5-A")));
   await click(o,"tree-select-all");
   await click(o,"publish-preview");
   await click(o,"publish-confirm");
@@ -139,8 +139,17 @@ try {
   assert.match(await o.locator("dialog").innerText(),/關聯成交明細/);
   await o.keyboard.press("Escape");
   await click(o,"nav:ledgerSite");
+  // One order number finds the charge and both refunds: 100.00 charged, 39.04 back, 60.96 spent.
+  await o.locator('[name=ref]').fill("A-O5");
+  await o.locator("#site-filter .primary").click();
   assert.equal(await o.locator(".native tbody tr").count(),3);
-  await o.locator('[name=type]').selectOption("手續費");
+  await o.locator('[name=type]').selectOption("退款");
+  await o.locator("#site-filter .primary").click();
+  assert.equal(await o.locator(".native tbody tr").count(),2);
+  assert.match(await o.locator(".native tbody").innerText(),/38\.4/);
+  // The size filter finds debits too.
+  await o.locator('[name=type]').selectOption("下單");
+  await o.locator('[name=min]').fill("50");
   await o.locator("#site-filter .primary").click();
   assert.equal(await o.locator(".native tbody tr").count(),1);
   await click(o,"nav:events");
@@ -154,12 +163,12 @@ try {
   assert.equal((await state()).ms[0].paid.amounts[1],100000000);
   assert.equal((await state()).cash[1],1039040000);
   await click(o,"nav:gamesSite");
-  assert.equal(await o.locator(".native tbody td").last().innerText(),"100");
+  assert.deepEqual((await o.locator(".native tbody td").allInnerTexts()).slice(-3).map(Number),[100,0,0]);
   await click(o,"nav:dailySite");
   assert.equal(await o.locator(".native tbody td").last().innerText(),"2");
   // Reset only this disposable test context.
   const reset=async()=>{
-    await o.evaluate(()=>localStorage.removeItem("pm5.4-A"));
+    await o.evaluate(()=>localStorage.removeItem("pm5.5-A"));
     await o.reload();
     await go(p,"client/polymarket/self.html?view=market");
   };
@@ -205,7 +214,7 @@ try {
       assert(z.ms[0].paid.void);
       assert.equal(z.cash[1],990000000);
       assert.equal(z.fees,0);
-      assert.equal(z.ledger.filter(e=>e.type==="退費").length,1);
+      assert.equal(z.ledger.filter(e=>e.type==="退款"&&e.why==="fee").length,1);
       assert.equal(z.ops.reviews[0].status,"approved");
       assert.equal(z.ops.auditLog.filter(e=>e.op==="執行08A作廢").length,1);
       // Official correction to YES: one operator, tenant reserve tops up the winner, no automatic debit.
@@ -232,7 +241,7 @@ try {
     await click(o,"retry-pay:0");
     await click(o,"retry-pay-confirm:0");
     assert.equal((await state()).cash[1],1039040000);
-    assert.equal((await state()).ledger.filter(e=>e.type==="結算").length,1);
+    assert.equal((await state()).ledger.filter(e=>e.type==="派付"&&e.u===1).length,1);
   }
   await go(o,"backoffice/polymarket/self.html?site=B");
   await click(o,"nav:betsSite");

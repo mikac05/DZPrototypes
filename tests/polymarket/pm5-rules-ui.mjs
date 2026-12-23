@@ -14,7 +14,9 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: "msedge" })).catch(() => chromium.launch({ channel: "chrome" }));
 const U = 1000000;
+// Optional argument: part of a scene name, to run only that scene.
 async function scene(name, fn) {
+  if (process.argv[2] && !name.includes(process.argv[2])) return;
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), errors = [];
   const p = await ctx.newPage(), o = await ctx.newPage();
   for (const a of [p, o]) { a.on("pageerror", (e) => errors.push(e.message)); a.setDefaultTimeout(5000); }
@@ -23,7 +25,7 @@ async function scene(name, fn) {
   await member();
   await o.goto(`${url}/backoffice/polymarket/self.html`);
   const on = (a) => (v) => v.startsWith("mode:") ? a.selectOption("#ordtype", v.slice(5)) : a.locator(`[data-a="${v}"]`).first().click();
-  const state = () => o.evaluate(() => JSON.parse(localStorage.getItem("pm5.4-A")));
+  const state = () => o.evaluate(() => JSON.parse(localStorage.getItem("pm5.5-A")));
   const buy = async (m = 0) => { for (const a of [`open:${m}:0`, "amt:100", "review", "send"]) await on(p)(a); };
   await fn({ p, o, act: on(p), op: on(o), state, buy, member, text: (sel) => p.locator(sel).innerText() });
   assert.deepEqual(errors, [], name);
@@ -51,7 +53,7 @@ try {
       // The other side of the trade was underpaid and sees the credit in the wallet ledger.
       await op("rev-tab:tickets"); await op("recover-case:0:1");
       await member("&view=wallet");
-      assert.match(await text(".wallet"), /授權返還/);
+      assert.match(await text(".wallet"), /追回/);
       assert.equal((await state()).cash[1], z.cash[1] - 30 * U);
       await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my&lang=en`); await act("mytab:settle");
       assert.match(await text(".mybody"), /result is now NO/);
@@ -108,15 +110,17 @@ try {
       await op("fab"); for (let i = 0; i < 3; i++) await op("clock-step:30");
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1).length, 0);
       await member("&view=my"); await act("mytab:orders");
-      assert.match(await text(".mybody"), /到期撤銷的委託/);
+      assert.match(await text(".mybody"), /已撤銷的委託[\s\S]*掛單到期[\s\S]*撤銷 10 \/ 10 份 · 退回 3\.00 U/);
     }),
     scene("quick buy stays inside the budget", async ({ p, act, state, member, buy }) => {
       await buy();
-      await p.evaluate(() => {
-        const z = JSON.parse(localStorage.getItem("pm5.4-A")), m = z.ms[0];
+      await p.evaluate(async () => {
+        const { order, cancelOrders } = await import("/client/polymarket/pm5-book.js");
+        const z = JSON.parse(localStorage.getItem("pm5.5-A")), m = z.ms[0];
         m.terms = { model: "curve", k: 0.001, r: 0 };
-        m.orders = [{ n: ++z.seq, u: 0, d: 1, sell: false, p: 86, q: 250, qty0: 250, time: z.now, exp: null }];
-        localStorage.setItem("pm5.4-A", JSON.stringify(z));
+        cancelOrders(z, m, () => true, "user");
+        order(z, 0, 0, 1, false, 86, 250);
+        localStorage.setItem("pm5.5-A", JSON.stringify(z));
       });
       await member("&m=0");
       const before = (await state()).cash[1];
@@ -125,13 +129,107 @@ try {
       const spent = before - (await state()).cash[1];
       assert.ok(spent > 34 * U && spent <= 35.03 * U, String(spent));
     }),
-    scene("stopping a quarantined market keeps it unpaid", async ({ o, op, state, buy }) => {
+    scene("early close: reason, manual completion, then payout", async ({ o, op, act, state, buy, member, text }) => {
       await buy();
       await op("fab"); await op("sim-retro-close"); await op("fab");
-      await op("nav:reviews"); await op("d2-resolve:0:adjusted");
+      await op("nav:reviews"); await op("case-dlg:d2-invalid:0");
+      await op("case-confirm:d2-invalid:0");
+      assert.equal((await state()).ops.markets[0].retroCloseInfo.status, "pending", "a reason is required");
+      await o.locator("#caseReason").fill("Synthetic: void after the new close"); await op("case-confirm:d2-invalid:0");
+      assert.equal((await state()).ops.markets[0].retroCloseInfo.status, "adjusted");
       assert.equal((await state()).ops.markets[0].mode, "retro_close");
-      await op("fab"); await op("sim-time");
-      assert.equal((await state()).ms[0].paid ?? null, null);
+      await op("fab"); await op("sim-time"); await op("fab");
+      const before = await state();
+      assert.equal(before.ms[0].paid ?? null, null);
+      // Each member needs an amount and a note, then the tick.
+      await op("case-dlg:d2-close:0");
+      await o.locator("#caseReason").fill("Synthetic settlement");
+      await o.locator("#d2Ack").check(); await op("case-confirm:d2-close:0");
+      assert.equal((await state()).ops.markets[0].retroCloseInfo.status, "adjusted");
+      for (const row of await o.locator("[data-d2]").all()) {
+        const u = await row.getAttribute("data-d2");
+        await row.locator(".d2-amount").fill(u === "1" ? "2.5" : "-1.25"); await row.locator(".d2-note").fill("Synthetic note");
+      }
+      await op("case-confirm:d2-close:0");
+      const z = await state();
+      assert.equal(z.ops.markets[0].retroCloseInfo.status, "completed");
+      assert.equal(z.cash[1] - before.cash[1], 2.5 * U);
+      assert.equal(z.cash[2], before.cash[2], "a claim is never debited");
+      assert.equal(z.ops.auditLog[0].reason, "Synthetic settlement");
+      await op("rev-tab:tickets"); await op("recover-d2:0:2");
+      assert.equal((await state()).ms[0].d2.cases[2].recovered, 1.25 * U);
+      await op("nav:events"); await op("retry-res:0");
+      const y = await state();
+      assert.equal(y.cash[1] - z.cash[1], 100 * U, "the market pays by holdings");
+      await member("&view=my"); await act("mytab:settle");
+      assert.match(await text(".mybody"), /截止提前，已逐筆核定；補派 2\.50 U/);
+      await op("nav:finance"); await op("fin-tab:crosscheck");
+      assert.match(await o.locator(".finance-table").innerText(), /2\.50/);
+    }),
+    scene("changed question: original settles, new version is its own market", async ({ p, o, op, state, buy, member, text }) => {
+      await buy();
+      await op("fab"); await op("sim-rule-change"); await op("fab");
+      await op("nav:events"); await op("sync:0");
+      let z = await state();
+      assert.equal(z.ops.markets[0].ruleChange.status, "review"); assert.ok(z.ms[0].paused);
+      assert.equal(await o.locator('[data-a="resume-preview:0"]').count(), 0);
+      await op("nav:reviews");
+      await op("case-dlg:rule-publish:0"); await o.locator("#caseReason").fill("Synthetic relist"); await op("case-confirm:rule-publish:0");
+      z = await state();
+      const id = z.ops.markets[0].draftV2.newId;
+      assert.equal(await o.locator('[data-a="case-dlg:rule-drop:0"]').count(), 0);
+      assert.equal(z.ms.length, 8); assert.ok(z.ms[id].on); assert.equal(z.ms[id].orders.length, 0);
+      await op("case-dlg:rule-settle:0"); await o.locator("#caseReason").fill("Synthetic official note"); await op("case-confirm:rule-settle:0");
+      await member(); // the member page loads the added question
+      assert.ok(await p.locator(`[data-a^="open:${id}:"]`).count());
+      await member(`&m=${id}`);
+      assert.match(await text("body"), /（新版|新版|改/);
+      await op("fab"); await op("sim-time"); await op("fab");
+      z = await state();
+      assert.equal(z.ms[0].paid.amounts[1], 100 * U);
+    }),
+    scene("a draft can still be closed after the original paid", async ({ o, op, state, buy }) => {
+      await buy();
+      await op("fab"); await op("sim-rule-change"); await op("fab");
+      await op("nav:events"); await op("sync:0"); await op("nav:reviews");
+      await op("case-dlg:rule-settle:0"); await o.locator("#caseReason").fill("Synthetic official note"); await op("case-confirm:rule-settle:0");
+      await op("fab"); await op("sim-time"); await op("fab");
+      const before = await state();
+      assert.ok(before.ms[0].paid);
+      await op("nav:reviews");
+      assert.equal(await o.locator('[data-a="case-dlg:rule-publish:0"]').count(), 0);
+      await op("case-dlg:rule-drop:0"); await o.locator("#caseReason").fill("Synthetic drop"); await op("case-confirm:rule-drop:0");
+      const z = await state();
+      assert.equal(z.ops.markets[0].draftV2.state, "dropped");
+      assert.deepEqual(z.ledger, before.ledger);
+      assert.equal(await o.locator(".case-panel").count(), 0);
+    }),
+    scene("result conflict needs a reason", async ({ o, op, state, buy }) => {
+      await buy();
+      await op("fab"); await op("sim-miss"); await op("sim-conflict"); await op("fab");
+      await op("nav:reviews"); await op("case-dlg:conflict:0"); await op("case-confirm:conflict:0");
+      assert.equal((await state()).ops.markets[0].mode, "conflict");
+      await o.locator("#caseReason").fill("Synthetic final revision"); await op("case-confirm:conflict:0");
+      const z = await state();
+      assert.equal(z.ops.markets[0].mode, "normal");
+      assert.ok(z.ops.auditLog[0].after.officialResult);
+    }),
+    scene("saved question stays with its status, sells obey the share cap", async ({ p, o, act, op, state, member, buy, text }) => {
+      await buy();
+      await member(); await act("star:0");
+      await op("nav:settings"); await o.locator("#limOrderShares").fill("50"); await op("save-limits");
+      await member("&m=0"); await act("sell"); await act("mode:limit");
+      await p.locator("#price").fill("0.90"); await p.locator("#qty").fill("60");
+      assert.match(await text("#preview"), /單筆最多賣 50 份/);
+      await p.locator("#qty").fill("50"); await act("review"); await act("send");
+      assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1 && x.sell).length, 1);
+      // Hiding a question with holders leaves it transfer-only.
+      await p.evaluate(async () => {
+        const B = await import("/client/polymarket/pm5-book.js"), z = JSON.parse(localStorage.getItem("pm5.5-A"));
+        B.setDisplay(z, z.ms[0], false); localStorage.setItem("pm5.5-A", JSON.stringify(z));
+      });
+      await member(); await act("fav");
+      assert.match(await text("#list"), /只轉讓/);
     }),
     scene("fee terms lock at listing", async ({ o, op, state, member, text }) => {
       await op("nav:settings");

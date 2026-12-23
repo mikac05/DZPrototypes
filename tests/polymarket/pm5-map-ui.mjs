@@ -50,7 +50,7 @@ async function worker() {
       const now = await p.evaluate(look);
       if (plain === now) errors.push("looks the same as the page without the state");
       if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) errors.push("sideways overflow");
-      if (await p.evaluate(() => Object.keys(localStorage).some((key) => /^pm5\.4-(A|B)$/.test(key))) && !plain) errors.push("touched the normal demo data");
+      if (await p.evaluate(() => Object.keys(localStorage).some((key) => /^pm5\.5-(A|B)$/.test(key))) && !plain) errors.push("touched the normal demo data");
       if (k === "m") text[x.id] = now.replace(/\s+/g, " ").slice(0, 400);
       if (out) await p.screenshot({ path: `${out}${x.id}-${k}.jpg`, type: "jpeg", quality: 70 });
     } catch (e) { errors.push(e.message.split("\n")[0]); }

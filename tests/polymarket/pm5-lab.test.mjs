@@ -30,6 +30,8 @@ test("a stale plan is rejected and a superseded batch cannot pay again", () => {
   assert.deepEqual(s.cash, cash);
   assert.ok(audit(s));
   const V = last([...opened, ["close"]]), p = voidPlan(V.s, V.s.ms[2]);
+  assert.throws(() => applyVoid(V.s, V.s.ms[2], p), /官方開獎時刻/);
+  V.s.now = V.s.ms[2].source.officialEnd;
   applyVoid(V.s, V.s.ms[2], p);
   assert.throws(() => applyVoid(V.s, V.s.ms[2], p));
 });
@@ -52,6 +54,7 @@ test("quarantined or unpermitted markets cannot be voided", () => {
   refused([...case51, ["void"]]);
   assert.ok(!play([...case51, ["retroValid"], ["void"]]).at(-1).error);
   const { s } = last([...opened, ["close"]]), m = s.ms[2];
+  s.now = m.source.officialEnd;
   delete m.source.voidAllowed;
   assert.throws(() => applyVoid(s, m, voidPlan(s, m)), /原約/);
 });

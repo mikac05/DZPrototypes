@@ -10,15 +10,21 @@ import {
   available,
   publish,
   marketGate, setDisplay, setHold, updateSource, retryPayout, closeAt, runSchedules, localInstant, scheduleDisplay,
-  merge, memberLeg, positionSummary, marketAccounting,
+  merge, memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, setSuspended, quarantined, addRevision, syncCatalog,
   U,
 } from "../../client/polymarket/pm5-book.js";
+import { applyVoid, voidPlan, applyD2, recoverD2, d2Members, retroTrace, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
+const withOps = (s) => {
+  s.ops = { markets: Object.fromEntries(s.ms.map((m) => [m.id, { mode: "normal", version: 1 }])), cfg: { feeModel: "curve", feeK: 0.04, feeR: 0.02, limits: { ...DEFAULT_LIMITS }, marketLimits: {} } };
+  return s;
+};
+const mine = (s, u) => s.ledger.filter((e) => e.u === u).reverse().map((e) => [e.type, e.why, e.delta, e.after]);
 test("partial fill, taker fee and retained maker, pair merge", () => {
   const s = initial(),
     m = s.ms[2];
   order(s, 2, 0, 0, false, 60, 70);
   const a = order(s, 2, 1, 1, false, 42, 100);
-  assert.deepEqual(a, { q: 70, fees: 672000, left: 30, cost: 28 * U });
+  assert.deepEqual(a, { q: 70, fees: 672000, left: 30, cost: 28 * U, charge: 42974400, refund: 1702400 });
   assert.equal(available(s, 1), 958728000);
   order(s, 2, 0, 0, false, 58, 30);
   order(s, 2, 1, 1, true, 45, 10);
@@ -77,7 +83,7 @@ test("S01 settlement follows immutable option mapping, reject changed meaning", 
 test("D1 transfer only, no new pairs or resting buys",()=>{
   const s=initial(), m=s.ms[0];
   order(s,0,0,0,false,60,10);
-  m.orders=[];m.transferOnly=true;
+  cancelOrders(s,m,()=>true,"hidden");m.transferOnly=true;
   assert.equal(order(s,0,1,1,false,60,10).left,0);
   order(s,0,0,0,true,56,5);
   const r=order(s,0,1,0,false,60,10);
@@ -172,7 +178,7 @@ test("S02 pay only on confirmation, no replay or duplicate credits",()=>{
   assert.equal(retryPayout(s,m,1,'retry'),true);
   assert.equal(retryPayout(s,m,1,'retry'),false);
   assert.equal(m.pot,0);
-  assert.equal(s.ledger.filter(e=>e.type==="結算").length,2);
+  assert.equal(s.ledger.filter(e=>e.type==="派付").length,2);
   assert(audit(s));
 });
 
@@ -250,4 +256,141 @@ test("V02 independent clocks, optional flags, no earlier payout or late resurrec
   updateSource(b,n,{allowInPlay:false,ongoing:null},2);
   assert.equal(marketGate(b,n).code,"paused");
   assert.equal(n.orders.length,0);
+});
+
+test("V10 the wallet ledger shows the charge and both refunds, and always equals the balance",()=>{
+  const s=initial(),m=s.ms[2];
+  s.cash[0]=100*U;s.cash[3]+=900*U; // same total
+  order(s,2,1,1,false,45,4);
+  const r=order(s,2,0,0,false,60,10);
+  assert.deepEqual([r.charge,r.cost+r.fees,r.refund],[6100000,2239600,260400]);
+  assert.equal(chargedOpen(s,0),3600000);
+  assert.equal(cancelOrders(s,m,o=>o.u===0,"user").length,1);
+  assert.deepEqual(mine(s,0),[
+    ["下單",undefined,-6100000,93900000],
+    ["退款","fill",260400,94160400],
+    ["退款","user",3600000,97760400],
+  ]);
+  assert.equal(new Set(s.ledger.filter(e=>e.u===0).map(e=>e.ref)).size,1); // one order number finds all three
+  assert.equal(s.cash[0],97760400);
+  assert.deepEqual(m.canceled.map(o=>[o.why,o.q,o.qty0,o.refund]),[["user",6,10,3600000]]);
+  assert.equal(cancelOrders(s,m,o=>o.u===0,"user").length,0);
+});
+test("R1222.9 IOC and quick buys charge first, a budget caps the charge",()=>{
+  const s=initial(),before=s.cash[1];
+  const none=order(s,2,1,0,false,50,10,true);
+  assert.equal(none.q,0);assert.equal(s.cash[1],before);
+  assert.deepEqual(mine(s,1).map(e=>e.slice(0,2)),[["下單",undefined],["退款","ioc"]]);
+  const quick=order(s,0,1,0,false,60,120,true,75*U);
+  assert.equal(quick.q,100);assert.equal(quick.charge,73200000);
+  assert.equal(before-s.cash[1],quick.cost+quick.fees);
+  const tight=order(s,1,1,0,false,68,10,true,7*U);
+  assert.equal(tight.charge,Math.min(7*U,6900000));
+  s.cash[1]=5*U;
+  assert.throws(()=>order(s,0,1,0,false,60,10),/balance/);
+  assert(s.ms[2].canceled.some(o=>o.why==="ioc"&&o.q===10));
+});
+test("every cancellation refunds once and keeps its reason",()=>{
+  const cases={
+    halt:s=>setHold(s,s.ms[0],true), hidden:s=>setDisplay(s,s.ms[0],false), suspended:s=>setSuspended(s,1,true),
+    limit:s=>enforceLimits(s,{...DEFAULT_LIMITS,maxOrderShares:1}), closed:s=>advance(s,closeAt(s,s.ms[0])),
+    source:s=>updateSource(s,s.ms[0],{fresh:false},2),
+    expired:s=>{s.ms[0].orders.forEach(o=>o.exp=s.now+1000);advance(s,s.now+2000)},
+  };
+  for(const [why,run] of Object.entries(cases)){
+    const s=withOps(initial());
+    order(s,0,1,0,false,50,20);
+    assert.equal(s.cash[1],990*U);
+    run(s);
+    assert.equal(s.cash[1],1000*U,why);
+    const row=s.ms[0].canceled.find(o=>o.u===1);
+    assert.deepEqual([row.why,row.q,row.refund],[why,20,10*U]);
+    assert(audit(s),why);
+  }
+});
+test("the share cap covers sells, resting or not",()=>{
+  const s=withOps(initial()),m=s.ms[0];
+  order(s,0,1,0,false,60,10);
+  s.ops.cfg.limits.maxOrderShares=2;
+  assert.equal(orderCheck(s,m,1,0,true,70,4,false).code,"ORDER_LIMIT");
+  assert.equal(orderCheck(s,m,1,0,true,70,4,true).code,"ORDER_LIMIT");
+  assert.equal(orderCheck(s,m,1,0,true,70,2,true),null);
+  order(s,0,1,0,true,70,4);
+  assert.equal(enforceLimits(s,s.ops.cfg.limits).filter(x=>x.u===1).length,1);
+  assert.equal(m.pos[1][0],10);
+});
+test("08A an official void waits for the official time",()=>{
+  const s=withOps(initial()),m=s.ms[2];
+  order(s,2,0,0,false,60,10);order(s,2,1,1,false,40,10);
+  advance(s,closeAt(s,m));
+  assert.throws(()=>applyVoid(s,m,voidPlan(s,m)),/官方開獎時刻/);
+  assert.equal(m.paid,null);
+  advance(s,m.source.officialEnd);
+  applyVoid(s,m,voidPlan(s,m));
+  assert.deepEqual(s.ledger.filter(e=>e.type==="派付").map(e=>[e.why,e.delta]),[["void",5*U],["void",5*U]]);
+  assert(audit(s));
+});
+test("V13 invalid fills: no payout until every member is decided, then holdings pay as usual",()=>{
+  const s=withOps(initial()),m=s.ms[0],x=s.ops.markets[0];
+  order(s,0,0,0,false,60,10);
+  s.now+=1000;
+  const from=s.now;
+  order(s,0,0,0,true,59,4);order(s,0,1,0,false,59,4);
+  const tr=retroTrace(m,from);
+  x.mode="retro_close";
+  x.retroCloseInfo={newClose:from,suspectFills:tr.fills,suspectMerges:tr.merges,links:tr.links,status:"adjusted"};
+  const info=x.retroCloseInfo;
+  assert.deepEqual(d2Members(m,info),[0,1]);
+  advance(s,m.source.officialEnd);
+  assert.throws(()=>settle(s,m,catalog[0].result),/conflict/);
+  const item=(u,amount)=>({u,amount,note:"依原約核定"});
+  assert.throws(()=>applyD2(s,m,info,[item(0,-U)],500*U),/每位/);
+  assert.throws(()=>applyD2(s,m,info,[item(0,-U),{u:1,amount:U,note:" "}],500*U),/說明/);
+  assert.throws(()=>applyD2(s,m,info,[item(0,-U),item(1,600*U)],500*U),/預備款不足/);
+  const pot=m.pot,pos=structuredClone(m.pos),fills=m.fills.length,cash=[...s.cash];
+  assert.equal(applyD2(s,m,info,[item(0,-28*U/10),item(1,28*U/10)],500*U),500*U-28*U/10);
+  assert.deepEqual([m.pot,m.pos,m.fills.length,s.cash[0]],[pot,pos,fills,cash[0]]); // nobody is debited, nothing is rolled back
+  assert.equal(s.cash[1],cash[1]+28*U/10);
+  assert.throws(()=>applyD2(s,m,info,[item(0,0),item(1,0)],500*U));
+  x.mode="normal";
+  assert(!quarantined(s,m));
+  assert(settle(s,m,catalog[0].result));
+  assert.deepEqual(m.paid.amounts,[6*U,4*U,0,0]);
+  assert(audit(s));
+  recoverD2(s,m,0,U,s.cash[0]);
+  assert.throws(()=>recoverD2(s,m,0,2*U,s.cash[0]),/待追回/);
+  assert(audit(s));
+});
+test("2.3 a changed question: the original settles on confirmation, the new version trades apart",()=>{
+  const s=withOps(initial()),m=s.ms[0],x=s.ops.markets[0],size=catalog.length;
+  order(s,0,1,0,false,60,10);
+  setHold(s,m,true);
+  x.ruleChange={status:"review"};
+  const id=addRevision(s,m,{zh:"新版題目？",en:"Revised?"});
+  s.ops.markets[id]={mode:"normal",version:2};
+  assert.equal(catalog.length,size+1);
+  publish(s,id,true);
+  assert.equal(order(s,id,1,0,false,60,5).q,0);
+  assert.equal(m.pos[1][0],10);assert.equal(s.ms[id].pot,0);
+  advance(s,m.source.officialEnd);
+  assert.throws(()=>settle(s,m,catalog[0].result),/conflict/);
+  x.ruleChange.status="confirmed";
+  assert(settle(s,m,catalog[0].result));
+  assert(settle(s,s.ms[id],catalog[id].result));
+  assert(audit(s));
+  const other=initial();
+  syncCatalog(other);
+  assert.equal(catalog.length,size);assert.equal(other.ms.length,size);
+  syncCatalog(s);
+  assert.equal(catalog[id].title,"新版題目？");
+  syncCatalog(null);
+});
+test("L01 a schedule with no usable open time is skipped with the reason",()=>{
+  const s=initial();
+  updateSource(s,s.ms[3],{start:null},2);
+  const sc=scheduleDisplay(s,[3],s.now+60000);
+  advance(s,s.now+60000);
+  assert.equal(sc.status,"skipped");
+  assert.equal(sc.results[0].reason,"交易時間待確認");
+  assert.equal(s.ms[3].on,false);
 });
