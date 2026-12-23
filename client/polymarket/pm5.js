@@ -23,6 +23,7 @@ import {
 } from "./pm5-book.js";
 import { currentResult, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
 import { toZhCN as conv } from "./zh-cn.js";
+import { SITE_PAGES, siteRail, siteTop, siteBottom, siteHome } from "./pm5-site.js";
 
 const ccMap = (x) =>
   ({
@@ -57,16 +58,22 @@ for (const c of C) {
   c.cn = ccMap(c.title);
   c.cnEvent = ccMap(c.event);
 }
+// Pages: "lobby" = site home, "home" = market list (?view=market), "trade" = one question (?m=),
+// "my" = My trades. "wallet" and "account" are existing site pages.
+const pageOf = (q) =>
+  q.has("m")
+    ? "trade"
+    : q.get("view") === "market"
+      ? "home"
+      : ["my", "wallet", "account"].includes(q.get("view"))
+        ? q.get("view")
+        : "lobby";
 let site = params.get("site") === "B" ? "B" : "A",
   guest = params.get("user") === "guest",
   u = params.get("user") === "alpha" ? 0 : 1,
   lang = LANGS.includes(params.get("lang")) ? params.get("lang") : "zh-TW",
   i = Math.min(Math.max(Math.trunc(Number(params.get("m"))) || 0, 0), C.length - 1),
-  page = params.has("m")
-    ? "trade"
-    : ["my", "wallet", "account"].includes(params.get("view"))
-      ? params.get("view")
-      : "home",
+  page = pageOf(params),
   d = params.get("side") === "NO" ? 1 : 0,
   sell = false,
   mode = "quick",
@@ -96,6 +103,10 @@ let site = params.get("site") === "B" ? "B" : "A",
   pvDetailsOpen = false,
   loadState = "ready",
   homeState = null,
+  lobbyY = 0,
+  sheet = params.has("ticket"), // mobile only: the order page is open over the question
+  sheetPushed = false,
+  myFrom = "home", // where Back leads from My trades
   pairDraft = new Map(),
   composing = false,
   searchTimer = null,
@@ -108,7 +119,11 @@ let site = params.get("site") === "B" ? "B" : "A",
   betCat = "pm",
   acctQuery = "";
 
-const key = () => "pm5.4-" + site,
+// ?state=<id> replays one entry of the screen map (pm5-map.js) on separate storage.
+const mapId = /^[\w-]+$/.exec(params.get("state") || "")?.[0],
+  store = mapId ? `pm5.4-map-${mapId}-` : "pm5.4-";
+if (mapId) for (const k of ["A", "B", "pref"]) localStorage.removeItem(store + k);
+const key = () => store + site,
   read = () => {
     try {
       const v = JSON.parse(localStorage.getItem(key()));
@@ -118,7 +133,7 @@ const key = () => "pm5.4-" + site,
   };
 let s = read();
 
-const PK = "pm5.4-pref",
+const PK = store + "pref",
   pref = (() => {
     try {
       return JSON.parse(localStorage.getItem(PK)) || {};
@@ -289,6 +304,15 @@ const P = {
   moon: "M20.4 14.8A9 9 0 0 1 9.2 3.6a7 7 0 1 0 11.2 11.2z",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16v-4M12 8h.01",
   swap: "M7 7h11l-3-3M17 17H6l3 3",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18",
+  flame: "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 1 1.5 2 1.5 3C12 9 12 6 12 3z",
+  medal: "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM9 14.5L8 21l4-2 4 2-1-6.5",
+  seven: "M6 5h12l-7 15M9 12h7",
+  ticket: "M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10",
+  fish: "M3 12c4-6 10-6 14 0-4 6-10 6-14 0zM17 12l4-4v8zM7.5 11h.01",
+  chipc: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 3v5M12 16v5M3 12h5M16 12h5",
+  cards: "M8 3h11v15H8zM8 6L4 7l3 14 9-2M13.5 8l2 2.5-2 2.5-2-2.5z",
+  megaphone: "M3 10v4h4l9 5V5l-9 5zM19.5 9.5a4 4 0 0 1 0 5M7 14l1 6h3l-1-5",
 };
 const I = (n, c = "") =>
   `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${P[n]}"/></svg>`;
@@ -524,61 +548,49 @@ function summary() {
 }
 
 // ---------- shell ----------
-const SN = [
-  ["home", "home", ["首頁", "Home"]],
-  ["activity", "gift", ["活動", "Activity"]],
-  ["market", "market", ["預測市場", "Predict"]],
-  ["wallet", "wallet", ["錢包", "Wallet"]],
-  ["account", "user", ["帳戶", "Account"]],
-];
-function siteNav() {
-  const cur = page === "wallet" ? "wallet" : page === "account" ? "account" : "market";
-  return SN.map(
-    ([k, ic, l]) =>
-      `<button data-a="sn:${k}" class="${k === "market" ? "pm" : ""}" ${k === cur ? 'aria-current="page"' : ""}>${I(ic)}<span>${t(...l)}</span></button>`,
-  ).join("");
-}
+// Site pages keep the live site's own chrome. Inside Prediction Market there is no top bar or
+// bottom nav: one row with back, title, help and balance (desktop also keeps the site rail).
+const DESK = matchMedia("(min-width: 1024px)");
+const inSheet = () => page === "trade" && sheet && !DESK.matches;
+const inSite = () => SITE_PAGES.includes(page);
+const siteCtx = () => ({
+  t,
+  I,
+  lang,
+  guest,
+  page,
+  balance: money(available(s, u)),
+  member: guest ? t("訪客", "Guest") : u ? t("會員乙", "Blair") : t("會員甲", "Alex"),
+});
 const links = () =>
   `<a href="./team.html?lang=${lang}">${I("book")}<span>${t("團隊手冊", "Team handbook")}</span></a><a href="${BACK}?site=${site}&lang=${lang}">${I("sliders")}<span>${t("租戶後台", "Tenant back office")}</span></a>`;
-function rail() {
-  return `<aside class="rail"><div class="logo">NG<span>SS3</span></div><nav aria-label="${t("站台導覽", "Site navigation")}">${siteNav()}</nav><div class="rail-foot"><button data-a="guide">${I("help")}<span>${t("操作說明", "How it works")}</span></button>${links()}</div></aside>`;
-}
-function top() {
+function pmBar() {
   const acct = guest
     ? `<button class="login" data-a="login">${I("login")}<span>${t("登入", "Log in")}</span></button>`
     : `<button class="wchip" data-a="sn:wallet" aria-label="${t("錢包餘額", "Wallet balance")}">${I("wallet")}<b>${money(available(s, u))}</b><small>U</small></button>`;
-  const langSel = `<select id="top-lang" class="top-lang" data-no-i18n aria-label="${t("語言", "Language")}">${[
-    ["zh-TW", "繁中"],
-    ["zh-CN", "简中"],
-    ["en", "EN"],
-  ]
-    .map(([k, x]) => `<option value="${k}" ${k === lang ? "selected" : ""}>${x}</option>`)
-    .join("")}</select>`;
-  return `<header class="top"><div class="logo phone">NG<span>SS3</span></div><b class="top-title">${t("預測市場", "Prediction Market")}</b><div class="top-act">${langSel}<button id="demo-fab" type="button" class="demo-btn${demoOpen ? " on" : ""}" data-a="demo" aria-expanded="${demoOpen}" aria-controls="demo-panel" aria-haspopup="dialog" aria-label="${demoOpen ? t("收合合成示範面板", "Close synthetic demo panel") : t("開啟合成示範面板", "Open synthetic demo panel")}">${I("flask")}<span>${t("示範", "Demo")}</span></button><button class="ghost" data-a="guide" aria-label="${t("操作說明", "How it works")}">${I("help")}<span>${t("說明", "Guide")}</span></button>${acct}</div></header>`;
+  const onMy = page === "my",
+    n = guest ? 0 : s.ms.reduce((a, m) => a + m.orders.filter((o) => o.u === u).length, 0),
+    back = inSheet()
+      ? t("返回題目", "Back to question")
+      : onMy
+        ? t("返回上一頁", "Back")
+        : page === "trade"
+          ? t("返回全部市場", "Back to all markets")
+          : t("返回首頁", "Back to home"),
+    heading = inSheet() ? t("下單", "Place order") : onMy ? t("我的交易", "My trades") : t("預測市場", "Prediction Market"),
+    mine = onMy
+      ? ""
+      : `<button class="to-my" data-a="nav:my" aria-label="${t("我的交易", "My trades")}${n ? t(`，${n} 筆掛單`, `, ${n} open orders`) : ""}">${I("receipt")}${n ? `<em>${n}</em>` : ""}</button>`;
+  return `<header class="top"><button class="pm-back" data-a="pmback" aria-label="${back}">${I("back")}</button><b class="top-title">${heading}</b><div class="top-act">${acct}${mine}</div></header>`;
 }
+// Prototype control, not product UI: a tab on the screen edge.
+const demoFab = () =>
+  `<button id="demo-fab" type="button" class="demo-btn${demoOpen ? " on" : ""}" data-a="demo" aria-expanded="${demoOpen}" aria-controls="demo-panel" aria-haspopup="dialog" aria-label="${demoOpen ? t("收合合成示範面板", "Close synthetic demo panel") : t("開啟合成示範面板", "Open synthetic demo panel")}">${t("示範", "Demo")}</button>`;
 function demo() {
   if (!demoOpen) return "";
   const sel = (id, opts, v) =>
     `<select id="${id}">${opts.map(([k, x]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${x}</option>`).join("")}</select>`;
-  return `<div class="demo-wrap open"><section id="demo-panel" class="demo-panel" role="dialog" aria-modal="false" aria-labelledby="demo-title" tabindex="-1"><header class="demo-h"><span id="demo-title">${I("flask")}<b>${t("合成示範", "Synthetic demo")}</b></span><button type="button" class="icon-btn" data-a="demo:close" aria-label="${t("關閉合成示範面板", "Close synthetic demo panel")}">${I("x")}</button></header><div class="demo-c"><p class="demo-note">${t("市場、會員、餘額、時間均為本機合成資料，無外部行情或真實錢包。", "Markets, members, balances and time are local synthetic data. No external quotes or real wallet.")}</p><div class="demo-f"><label>${t("會員帳戶", "Member account")}${sel("user", [["guest", t("訪客", "Guest")], [0, t("會員甲", "Alex")], [1, t("會員乙", "Blair")]], guest ? "guest" : u)}</label><label>${t("語系", "Language")}${sel("lang", [["zh-TW", "繁中"], ["zh-CN", "简中"], ["en", "EN"]], lang)}</label></div><div class="demo-tools"><button type="button" class="demo-act" data-a="theme">${I(isLight() ? "moon" : "sun")}<span>${isLight() ? t("深色主題", "Dark theme") : t("淺色主題", "Light theme")}</span></button><button type="button" class="demo-act" data-a="guide">${I("help")}<span>${t("操作說明", "How it works")}</span></button></div><button type="button" class="demo-reset" data-a="reset">${I("refresh")}<span>${t("重設本站示範", "Reset site demo")}</span></button><div class="demo-l">${links()}</div></div></section></div>`;
-}
-function innerTabs() {
-  const n = guest
-    ? 0
-    : s.ms.reduce((a, m) => a + m.orders.filter((o) => o.u === u).length, 0);
-  return `<nav class="itabs" aria-label="${t("預測市場頁籤", "Prediction Market tabs")}">${[
-    ["home", I("market") + t("市場", "Markets"), page !== "my"],
-    [
-      "my",
-      I("receipt") + t("我的交易", "My trades") + (n ? `<em>${n}</em>` : ""),
-      page === "my",
-    ],
-  ]
-    .map(
-      ([k, l, on]) =>
-        `<button data-a="nav:${k}" ${on ? 'aria-current="page"' : ""}>${l}</button>`,
-    )
-    .join("")}</nav>`;
+  return `<div class="demo-wrap open"><section id="demo-panel" class="demo-panel" role="dialog" aria-modal="false" aria-labelledby="demo-title" tabindex="-1"><header class="demo-h"><span id="demo-title">${I("flask")}<b>${t("合成示範", "Synthetic demo")}</b></span><button type="button" class="icon-btn" data-a="demo:close" aria-label="${t("關閉合成示範面板", "Close synthetic demo panel")}">${I("x")}</button></header><div class="demo-c"><p class="demo-note">${t("市場、會員、餘額、時間均為本機合成資料，無外部行情或真實錢包。", "Markets, members, balances and time are local synthetic data. No external quotes or real wallet.")}</p><div class="demo-f"><label>${t("會員帳戶", "Member account")}${sel("user", [["guest", t("訪客", "Guest")], [0, t("會員甲", "Alex")], [1, t("會員乙", "Blair")]], guest ? "guest" : u)}</label><label>${t("語系", "Language")}${sel("lang", [["zh-TW", "繁中"], ["zh-CN", "简中"], ["en", "EN"]], lang)}</label></div><div class="demo-tools">${inSite() ? "" : `<button type="button" class="demo-act" data-a="theme">${I(isLight() ? "moon" : "sun")}<span>${isLight() ? t("深色主題", "Dark theme") : t("淺色主題", "Light theme")}</span></button>`}<button type="button" class="demo-act" data-a="guide">${I("help")}<span>${t("操作說明", "How it works")}</span></button></div><button type="button" class="demo-reset" data-a="reset">${I("refresh")}<span>${t("重設本站示範", "Reset site demo")}</span></button><div class="demo-l">${links()}</div></div></section></div>`;
 }
 const footer = () =>
   `<footer class="foot"><small>${t("Prototype-only · 本機合成資料", "Prototype-only · Local synthetic data")}</small></footer>`;
@@ -683,6 +695,16 @@ function nonTradableBand(m, g) {
   }
   return `<button class="q-band ${cls}" data-a="open:${j}:0"><span>${esc(text)}</span>${I("arrow")}</button>`;
 }
+function pxBtn(m, st, x) {
+  const j = m.id;
+  const p = ask(m, x);
+  if (st === "transfer") {
+    if (!p)
+      return `<button class="px ${x ? "no" : "yes"}" disabled aria-label="${side(x)} ${t("無賣單", "No ask")}"><span>${side(x)}</span><b>${t("無賣單", "No ask")}</b></button>`;
+    return `<button class="px ${x ? "no" : "yes"}" data-a="open:${j}:${x}:t" aria-label="${side(x)} ${t(`可買 ${px(p)} U（只轉讓）`, `Buy ${px(p)} U (transfer only)`)}"><span>${side(x)}</span><b>${px(p)}<small> U</small></b></button>`;
+  }
+  return `<button class="px ${x ? "no" : "yes"}" data-a="open:${j}:${x}:t" aria-label="${side(x)} ${p ? t(`每份 ${px(p)} U`, `${px(p)} U per share`) : t("暫無賣方，可掛限價單", "No seller, place a limit order")}"><span>${side(x)}</span><b>${p ? px(p) + "<small> U</small>" : t("掛單", "Limit")}</b></button>`;
+}
 function qRow(j) {
   const m = s.ms[j],
     g = gateOf(m),
@@ -690,30 +712,21 @@ function qRow(j) {
     fav = favs().has(j),
     v = vol(m),
     isTradable = st === "open" || st === "transfer";
-  const pxBtn = (x) => {
-    const p = ask(m, x);
-    if (st === "transfer") {
-      if (!p)
-        return `<button class="px ${x ? "no" : "yes"}" disabled aria-label="${side(x)} ${t("無賣單", "No ask")}"><span>${side(x)}</span><b>${t("無賣單", "No ask")}</b></button>`;
-      return `<button class="px ${x ? "no" : "yes"}" data-a="open:${j}:${x}" aria-label="${side(x)} ${t(`可買 ${px(p)} U（只轉讓）`, `Buy ${px(p)} U (transfer only)`)}"><span>${side(x)}</span><b>${px(p)}<small> U</small></b></button>`;
-    }
-    return `<button class="px ${x ? "no" : "yes"}" data-a="open:${j}:${x}" aria-label="${side(x)} ${p ? t(`每份 ${px(p)} U`, `${px(p)} U per share`) : t("暫無賣方，可掛限價單", "No seller, place a limit order")}"><span>${side(x)}</span><b>${p ? px(p) + "<small> U</small>" : t("掛單", "Limit")}</b></button>`;
-  };
   const targetTs = st === "preopen" ? g.start : g.close,
     urgent = isTradable && isFinalHour(targetTs),
     timeText = `${I("clock")}${st === "preopen" ? whenLabel(g.start, true) : whenLabel(g.close)}`;
   return `<div class="q${isTradable ? "" : " non-trade"}">
   <div class="q-top"><button class="q-title"${pLang()} data-a="open:${j}:0">${title(j)}</button><button class="star ${fav ? "on" : ""}" data-a="star:${j}" aria-pressed="${fav}" aria-label="${fav ? t("取消收藏", "Remove from favorites") : t("收藏", "Add to favorites")}">${I("star")}</button></div>
-  <div class="q-meta">${stChip(m)}<span${urgent ? ' class="urgent"' : ""}>${timeText}</span>${v ? `<span>${t(`${v} 份`, `${v} sh`)}</span>` : ""}</div>
-  ${isTradable ? `<div class="q-px">${pxBtn(0)}${pxBtn(1)}</div>` : nonTradableBand(m, g)}</div>`;
+  <div class="q-meta">${st === "open" ? "" : stChip(m)}<span${urgent ? ' class="urgent"' : ""}>${timeText}</span>${v ? `<span>${t(`${v} 份`, `${v} sh`)}</span>` : ""}</div>
+  ${isTradable ? `<div class="q-px">${pxBtn(m, st, 0)}${pxBtn(m, st, 1)}</div>` : nonTradableBand(m, g)}</div>`;
 }
 function evCard(k, js) {
   const j = js[0],
     open = expanded.has(k),
     shownJs = open || js.length <= 2 ? js : js.slice(0, 2);
   return `<article class="ev"><header><span class="cat">${catIcon(j)}</span><div><b${pLang()}>${topic(j)}</b><small>${name(C[j].group)} · ${name(C[j].sub)}</small></div>${js.length > 1 ? `<span class="pill">${t(`${js.length} 題`, `${js.length} Q`)}</span>` : ""}</header>
-  ${shownJs.map(qRow).join("")}
-  ${js.length > 2 ? `<button class="more" data-a="expand:${k}" aria-expanded="${open}">${open ? t("收合", "Less") : t(`其餘 ${js.length - 2} 題`, `+${js.length - 2} more`)}${I("chev")}</button>` : ""}</article>`;
+  <div class="ev-qs">${shownJs.map(qRow).join("")}
+  ${js.length > 2 ? `<button class="more" data-a="expand:${k}" aria-expanded="${open}">${open ? t("收合", "Less") : t(`其餘 ${js.length - 2} 題`, `+${js.length - 2} more`)}${I("chev")}</button>` : ""}</div></article>`;
 }
 function listHTML() {
   if (loadState === "loading") {
@@ -806,6 +819,23 @@ function pruneOrphanScopeFilters() {
     sub = "";
   }
 }
+// Prediction Market cards on the site home: open questions first, then upcoming; at most one row.
+function lobbyCards() {
+  const rank = { open: 0, preopen: 1 };
+  return scopeCatalogs()
+    .pub.map((m) => ({ m, g: gateOf(m) }))
+    .filter(({ g }) => g.code in rank)
+    .sort((a, b) => rank[a.g.code] - rank[b.g.code] || endT(a.m.id) - endT(b.m.id))
+    .slice(0, 7)
+    .map(({ m, g }) => {
+      const j = m.id,
+        pre = g.code === "preopen",
+        urgent = !pre && isFinalHour(g.close);
+      return `<article class="pm-card"><button class="pm-q"${pLang()} data-a="open:${j}:0"><small>${topic(j)}</small><b>${title(j)}</b></button><span class="pm-when${urgent ? " urgent" : ""}">${I("clock")}${pre ? whenLabel(g.start, true) : whenLabel(g.close)}</span>${pre ? nonTradableBand(m, g) : `<div class="q-px">${pxBtn(m, g.code, 0)}${pxBtn(m, g.code, 1)}</div>`}</article>`;
+    })
+    .join("");
+}
+const lobby = () => siteHome({ ...siteCtx(), pmCards: lobbyCards() });
 function home() {
   const { pub, gs, subs } = scopeCatalogs(),
     cnt = (k) =>
@@ -824,12 +854,12 @@ function home() {
     ],
     advBadge = (sub ? 1 : 0) + (sort !== "smart" ? 1 : 0);
   return `<h1 class="sr-only">${t("預測市場", "Prediction Market")}</h1>
-  <section class="toolbar" aria-label="${t("搜尋與篩選市場", "Search and filter markets")}">
+  ${posLine()}<section class="toolbar" aria-label="${t("搜尋與篩選市場", "Search and filter markets")}">
   <div class="tb-row">
     <label class="search tb-search">${I("search")}<input id="q" type="search" value="${esc(rawQuery)}" placeholder="${t("搜尋事件、題目、隊伍", "Search events, questions, teams")}" aria-label="${t("搜尋市場", "Search markets")}" autocomplete="off"></label>
     <button type="button" class="adv-btn tb-adv${advOpen || advBadge ? " on" : ""}" data-a="adv" aria-expanded="${advOpen}" aria-controls="adv-panel" aria-label="${t("篩選", "Filters")}">${I("sliders")}<span class="adv-l">${t("篩選", "Filters")}</span>${advBadge ? `<em>${advBadge}</em>` : ""}</button>
     <select id="status" class="st-sel tb-status" aria-label="${t("市場狀態", "Market status")}">${favOnly ? `<option value="" selected>${t("收藏・全部狀態", "Saved · all")}</option>` : ""}${statusKeys.map((k) => `<option value="${k}" ${!favOnly && status === k ? "selected" : ""}>${label(k)}</option>`).join("")}</select>
-    <div class="chips cat-row tb-cats">${chip("cat:", t("全部", "All"), !cat, "grid")}${gs.map((g) => chip("cat:" + g, name(g), cat === g, groupIcon(g))).join("")}${chip("fav", t("收藏", "Saved"), favOnly, "star")}</div>
+    <div class="chips cat-row tb-cats">${chip("cat:", t("全部", "All"), !cat && !favOnly)}${gs.map((g) => chip("cat:" + g, name(g), cat === g)).join("")}${chip("fav", t("收藏", "Saved"), favOnly)}</div>
   </div>
   ${
     advOpen
@@ -849,7 +879,21 @@ function home() {
       </div>`
       : ""
   }</section>
-  <div id="list">${listHTML()}</div>`;
+  <div id="list">${listHTML()}</div>
+  <button class="help-link" data-a="guide">${I("help")}${t("操作說明", "How it works")}</button>`;
+}
+// One line above the list, only when the member holds something.
+function posLine() {
+  if (guest) return "";
+  const S = summary(),
+    n = s.ms.reduce((a, m) => a + m.orders.filter((o) => o.u === u).length, 0);
+  if (!S.positions && !n && !S.receivable) return "";
+  const parts = [
+    S.positions ? `<span>${t("我的持倉", "My positions")}</span>${S.allUnpriced ? `<b>${t(`${S.positions} 個`, `${S.positions}`)}</b>` : `<b>${money(S.value)} U</b><b class="${pnlCls(S.unreal)}">${signed(S.unreal)} U</b>`}` : "",
+    S.receivable > 0 ? `<span>${t("待入帳", "Pending payout")}</span><b>${money(S.receivable)} U</b>` : "",
+    n ? `<span>${t(`掛單 ${n} 筆`, `${n} open`)}</span>` : "",
+  ];
+  return `<button class="pos-line" data-a="nav:my">${parts.filter(Boolean).join('<i aria-hidden="true">·</i>')}${I("arrow")}</button>`;
 }
 
 // ---------- detail & trade ----------
@@ -1044,7 +1088,7 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
   const err = !r.q && !rest ? `<p class="err">${I("alert")}${t("保護價內暫無可成交份數，送出會零成交。", "Nothing can fill within the price limit.")}</p>` : "";
   // Ticket shows the key rows; the full breakdown stays one tap away and is repeated in the confirm dialog.
   return compact
-    ? cap + fills + pay + `<details class="pv-more" data-k="pv"${pvDetailsOpen ? " open" : ""}><summary>${t("明細與情境", "Breakdown and outcomes")}</summary>${h}</details>` + err
+    ? fills + `<details class="pv-more" data-k="pv"${pvDetailsOpen ? " open" : ""}><summary>${t("明細與情境", "Breakdown and outcomes")}</summary>${cap + h}</details>` + err
     : h + err;
 }
 function preview() {
@@ -1206,11 +1250,11 @@ function ticket(m) {
     av = guest ? 0 : available(s, u);
   let inputs;
   if (mode === "quick" && !sell)
-    inputs = `<label class="fld">${t("買入金額（含手續費）", "Amount to spend (incl. fee)")}<span class="inp"><input id="amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(budget)}" ${noAskTransferBuy ? "disabled" : ""}><em>U</em></span></label>
+    inputs = `<label class="fld mid">${t("買入金額（含手續費）", "Amount to spend (incl. fee)")}<span class="inp big"><input id="amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(budget)}" ${noAskTransferBuy ? "disabled" : ""}><em>U</em></span></label>
     <div class="quick">${(s.ops?.cfg.quickAmounts || QUICK).map((v) => `<button data-a="amt:${v}" aria-pressed="${+budget === v}" ${noAskTransferBuy || (!guest && v * U > av) || v > siteLimits(s).maxOrderAmount ? "disabled" : ""}>${v}</button>`).join("")}</div>
     <small class="note">${guest ? t("快捷金額依站點設定（合成值）", "Preset amounts follow site settings (synthetic)") : t(`錢包餘額 ${money(av)} U`, `Balance ${money(av)} U`)}</small>`;
   else if (mode === "quick")
-    inputs = `<label class="fld">${t("賣出份數", "Shares to sell")}<span class="inp"><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(qty)}" ${noSellShares ? "disabled" : ""}><em>${sh()}</em></span></label>
+    inputs = `<label class="fld mid">${t("賣出份數", "Shares to sell")}<span class="inp big"><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(qty)}" ${noSellShares ? "disabled" : ""}><em>${sh()}</em></span></label>
     <div class="quick">${[25, 50, 75, 100]
       .map((n) => {
         const tq = n === 100 ? fq : Math.floor((fq * n) / 100);
@@ -1245,20 +1289,17 @@ function ticket(m) {
     }</small>`;
   return `<section class="ticket ${sell ? "act-sell" : "act-buy"}" aria-label="${t("交易", "Trade")}">
   <div class="ticket-body">
+  <p class="tk-q"${pLang()}>${title(m.id)}</p>
+  <div class="tk-top">${seg([["buy", t("買入", "Buy")], ["sell", t("賣出", "Sell")]], sell ? "sell" : "buy", "", "big")}
+  <select id="ordtype" aria-label="${t("下單方式", "Order type")}">${[["quick", t("快速交易", "Quick trade")], ["limit", t("限價委託", "Limit order")]].map(([k, l]) => `<option value="${k}" ${k === mode ? "selected" : ""}>${l}</option>`).join("")}</select></div>
   ${isTransfer ? `<div class="scope-note">${I("swap")}<span>${t("只轉讓模式：已停開倉。持有人可掛賣單；買入僅承接既有賣單。", "Transfer-only: new issuance stopped. Holders may list sells; buyers take existing asks only.")}</span></div>` : ""}
-  ${seg([["buy", I("trayIn") + t("買入", "Buy")], ["sell", I("trayOut") + t("賣出", "Sell")]], sell ? "sell" : "buy", "", "big")}
   <div class="sides" role="group" aria-label="${t("選擇結果", "Choose outcome")}">${[0, 1]
     .map(
       (x) =>
         `<button class="side ${x ? "no" : "yes"}" data-a="side:${x}" aria-pressed="${x === d}"><span>${side(x)}</span><b>${quotes[x] ? px(quotes[x]) + " U" : isTransfer && !sell ? t("無賣單", "No ask") : "—"}</b><small>${sell ? t("最佳可售", "Best bid") : t("最佳可買", "Best ask")}</small></button>`,
     )
     .join("")}</div>
-  <div class="mode">
-    <div class="mode-tabs" role="group" aria-label="${t("下單方式", "Order type")}">${[["quick", I("bolt") + t("快速交易", "Quick")], ["limit", I("tag") + t("限價委託", "Limit")]]
-      .map(([k, l]) => `<button data-a="mode:${k}" aria-pressed="${k === mode}">${l}</button>`)
-      .join("")}</div>
-    <div class="mode-panel">${inputs}</div>
-  </div>
+  <div class="mode-panel">${inputs}</div>
   <div id="preview" class="preview"></div>
   <p id="pv-live" class="sr-only" aria-live="polite" aria-atomic="true"></p>
   <div id="ticket-msg" class="ticket-msg">${ticketMsgHTML()}</div>
@@ -1305,14 +1346,14 @@ function trade() {
   const head = `<section class="d-head">
   <div class="d-head-card">
   <div class="d-top-row">
-    <button class="back compact-back" data-a="nav:home" aria-label="${t("返回全部市場", "Back to all markets")}">${I("back")}<span${pLang()}>${topic(j)}</span><small>· ${name(C[j].sub)}</small></button>
+    <p class="crumb"><span${pLang()}>${topic(j)}</span><small>· ${name(C[j].sub)}</small></p>
     <button class="star ${fav ? "on" : ""}" data-a="star:${j}" aria-pressed="${fav}" aria-label="${fav ? t("取消收藏", "Remove from favorites") : t("收藏", "Add to favorites")}">${I("star")}</button>
   </div>
   <h1 class="d-h1"${pLang()}>${title(j)}</h1>
   ${timeLine(g, stChip(m))}${lang !== primary() ? `<p class="lang-note">${I("info")}${t("題目以本站主語系顯示", "Questions are shown in this site's primary language")}</p>` : ""}
   <p class="rules-brief">${t("猜對每份 1 U，猜錯 0 · 無對手不成交", "1 U if correct, 0 if wrong · No counterparty, no fill")}</p>${act}</div></section>`;
   const info = `<section class="d-info">
-  <article class="panel"><details data-k="rules"><summary>${t("完整規則與費用", "Full rules and fees")}</summary><ul class="rules">
+  <article class="panel"><details data-k="rules-${m.id}" open><summary>${t("完整規則與費用", "Full rules and fees")}</summary><ul class="rules">
   <li>${t("判定規則：", "Resolution criteria: ")}${m.source?.resolutionCriteria ? esc(m.source.resolutionCriteria) : t("判定規則待供應商提供", "Resolution criteria pending from provider")}</li>
   ${m.source?.eventStart != null ? `<li>${t("事件開始：", "Event start: ")}${fmtMs(m.source.eventStart)}</li>` : ""}
   ${g.code !== "preopen" && g.start != null ? `<li>${t("開始交易：", "Trading opened: ")}${fmtMs(g.start)}</li>` : ""}
@@ -1323,7 +1364,23 @@ function trade() {
   <li>${t("只交易整份，價格最小單位 0.01 U。快速交易帶價格保護，不設無限價市價單。", "Whole shares only, 0.01 U steps. Quick trades carry a price limit; no unlimited market orders.")}</li>
   <li>${t("市場正式作廢時，每份按面值 50% 派付並退還已付手續費，仍可能產生盈虧。", "On formal void, each share pays 50% of face value and paid fees refund. Gain or loss is still possible.")}</li>
   <li>${t("同時持有 YES 與 NO 且市場開放合併時，每對取回 1 U，不收費。", "Holding both YES and NO when merge is open, merge pairs for 1 U each, fee-free.")}</li></ul></details></article></section>`;
-  return `<div class="detail">${head}<aside class="d-ticket">${ticket(m)}</aside>${info}</div>`;
+  const open = canTrade(g);
+  return `<div class="detail${inSheet() ? " in-sheet" : ""}${open ? " can-trade" : ""}">${head}<aside class="d-ticket">${ticket(m)}</aside><div class="d-side">${myPos(m, open)}${info}</div>${open ? `<div class="buybar">${pxBtn(m, g.code, 0)}${pxBtn(m, g.code, 1)}</div>` : ""}</div>`;
+}
+
+// The member's own position and resting orders on this question.
+function myPos(m, open) {
+  if (guest) return "";
+  const b = m.paid ? null : basis(m),
+    n = m.orders.filter((o) => o.u === u).length,
+    held = m.paid ? [] : [0, 1].filter((x) => m.pos[u][x]);
+  if (!held.length && !n) return "";
+  return `<section class="mypos"><h2>${t("你的持倉", "Your position")}</h2>${held
+    .map((x) => {
+      const v = valueOf(m, x, b);
+      return `<div class="mypos-r">${tag(x)}<span>${m.pos[u][x]} ${sh()}</span><span class="v">${v.none ? "—" : `<b>${money(v.value)} U</b><small class="${pnlCls(v.pnl)}">${signed(v.pnl)} U</small>`}</span>${open && free(m, u, x) ? `<button data-a="exit:${m.id}:${x}">${t(`賣出 ${side(x)}`, `Sell ${side(x)}`)}</button>` : ""}</div>`;
+    })
+    .join("")}${n ? `<button class="linkish" data-a="mytab:orders">${t(`掛單 ${n} 筆`, `${n} open orders`)}${I("arrow")}</button>` : ""}</section>`;
 }
 
 // ---------- my trades ----------
@@ -1364,29 +1421,25 @@ function posCard(m) {
     lockedDiff = Math.max(0, rawMin - pr),
     draftVal = pairDraft.has(pairKey(j)) ? pairDraft.get(pairKey(j)) : String(pr),
     mv = validateMergeVal(draftVal, pr);
-  const col = (x) => {
+  // One line per holding; cost, average and Sell are one tap away.
+  const line = (x) => {
     const Q = m.pos[u][x];
-    if (!Q)
-      return `<div class="pcol">${tag(x)}<p class="muted">${t("未持有", "None")}</p></div>`;
+    if (!Q) return "";
     const f = free(m, u, x),
       S = b.S[x],
       v = unpaidWin ? null : valueOf(m, x, b);
-    return `<div class="pcol">${tag(x)}
-    ${row(t("持有", "Held"), `${Q} ${sh()}`)}${unpaidWin ? "" : row(t("掛售鎖定", "Locked"), `${Q - f} ${sh()}`) + row(t("可售", "Sellable"), `${f} ${sh()}`)}
+    return `<details class="prow" data-k="pos-${j}-${x}"><summary><span class="pr-t"><b${pLang()}>${title(j)}</b><small>${tag(x)} ${Q} ${sh()}${st}</small></span><span class="pr-v">${
+      unpaidWin ? `<small>${t("待入帳", "Pending")}</small>` : v.none ? `<b>—</b><small>${v.none}</small>` : `<b>${money(v.value)} U</b><small class="${pnlCls(v.pnl)}">${signed(v.pnl)} U</small>`
+    }</span>${I("chev")}</summary><div class="pr-d">
+    ${unpaidWin ? "" : row(t("掛售鎖定", "Locked"), `${Q - f} ${sh()}`) + row(t("可售", "Sellable"), `${f} ${sh()}`)}
     ${row(t("含費成本", "Cost incl. fees"), money(S.c) + " U")}${row(t("平均成本", "Avg cost"), money(S.c / Q) + " U")}
-    ${
-      unpaidWin
-        ? ""
-        : v.none
-          ? row(v.method === "sell" ? t("可售試算", "Sell estimate") : t("參考價", "Reference"), v.none)
-          : row(v.method === "sell" ? t(`可售試算 ${v.n}/${Q} 份`, `Sell estimate ${v.n}/${Q}`) : t("最近成交價", "Last trade"), px(v.p) + " U") +
-            row(t("參考估值", "Reference value"), money(v.value) + " U") +
-            row(t("未實現損益", "Unrealized P&L"), signed(v.pnl) + " U", pnlCls(v.pnl))
-    }
-    ${tradable && f ? `<button data-a="exit:${j}:${x}">${t(`賣出 ${side(x)}`, `Sell ${side(x)}`)}</button>` : ""}</div>`;
+    ${unpaidWin || v.none ? "" : row(v.method === "sell" ? t(`可售試算 ${v.n}/${Q} 份`, `Sell estimate ${v.n}/${Q}`) : t("最近成交價", "Last trade"), px(v.p) + " U")}
+    ${unpaidWin ? "" : `<small class="muted">${usedSell ? t("只取目前最佳可售價，未覆蓋份數不估。", "Uses best bid only; uncovered shares are not valued.") : t("估值依最近成交價，實際可售價可能不同。", "Uses last trade price; actual sell price may differ.")}</small>`}
+    <div class="oact"><button data-a="open:${j}:${x}">${t("查看題目", "View question")}</button>${tradable && f ? `<button class="sell-btn" data-a="exit:${j}:${x}">${t(`賣出 ${side(x)}`, `Sell ${side(x)}`)}</button>` : ""}</div></div></details>`;
   };
-  return `<article class="pcard"><header><div><small${pLang()}>${topic(j)}${!g.listed && g.code !== "transfer" ? ` · ${t("已隱藏，保留持倉", "Hidden, position kept")}` : ""}</small><button class="q-title"${pLang()} data-a="open:${j}:0">${title(j)}</button></div>${stChip(m)}</header>
-  <div class="pcols">${col(0)}${col(1)}</div>
+  const hidden = !g.listed && g.code !== "transfer" ? t("已隱藏，保留持倉", "Hidden, position kept") : "",
+    st = (g.code === "open" ? "" : " " + stChip(m)) + (hidden ? ` · ${hidden}` : "");
+  return `<article class="pgroup">${line(0)}${line(1)}
   ${
     unpaidWin
       ? `<div class="receivable">${row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "")}${row(t("應得派付", "Total due"), money(pi.due) + " U")}${row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U", "warn")}<small class="muted">${t("未入帳前不計入可用餘額與已實現損益。", "Excluded from available balance and realized P&L until credited.")}</small><button data-a="mytab:settle">${t("查看結算進度", "See settlement")}${I("arrow")}</button></div>`
@@ -1396,7 +1449,7 @@ function posCard(m) {
           ? `<p class="inline-note">${I("alert")}<span>${t("目前市場狀態不可合併持倉。", "Merging is disabled in the current market state.")}</span></p>`
           : ""
   }
-  ${unpaidWin ? "" : usedSell ? `<small class="muted">${t("只取目前最佳可售價，未覆蓋份數不估。", "Uses best bid only; uncovered shares are not valued.")}</small>` : `<small class="muted">${t("估值依最近成交價，實際可售價可能不同。", "Uses last trade price; actual sell price may differ.")}</small>`}</article>`;
+  </article>`;
 }
 function posMarkets() {
   return s.ms.filter((m) => {
@@ -1408,7 +1461,7 @@ function posMarkets() {
 function posTab() {
   const ms = posMarkets();
   return ms.length
-    ? `<div class="cards">${ms.map(posCard).join("")}</div>`
+    ? `<div class="plist">${ms.map(posCard).join("")}</div>`
     : emptyBox(t("目前沒有持倉。", "No open positions."), `<button data-a="nav:home">${t("去看市場", "Browse markets")}</button>`);
 }
 function ordersTab() {
@@ -1551,20 +1604,18 @@ function my() {
   if (guest) return loginBox();
   const S = summary(),
     n = {
-      pos: posMarkets().length,
+      pos: posMarkets().reduce((a, m) => a + !!m.pos[u][0] + !!m.pos[u][1], 0),
       orders: s.ms.reduce((a, m) => a + m.orders.filter((o) => o.u === u).length, 0),
       fills: fillRows().length,
       settle: settleMarkets().length,
     };
   return `<h1 class="sr-only">${t("我的交易", "My trades")}</h1>
-  <section class="sum${S.receivable > 0 ? " has-recv" : ""}">
-  <div><small>${t("錢包餘額", "Balance")}</small><b>${money(S.av)} U</b></div>
-  <div><small>${t("掛單已扣款", "In open orders")}</small><b>${money(S.res)} U</b></div>
-  <div><small>${t("持倉參考估值", "Reference value")}</small>${refValueDisplay(S)}</div>
-  ${S.receivable > 0 ? `<div class="recv"><small>${t("待入帳派付", "Pending payout")}</small><b>${money(S.receivable)} U</b><em>${t("未計入餘額", "Not in balance")}</em></div>` : ""}
-  <div><small>${t("已實現損益", "Realized P&L")}</small><b class="${pnlCls(S.realized)}">${signed(S.realized)} U</b></div>
-  <div><small>${t("未實現損益", "Unrealized P&L")}</small>${unrealPnlDisplay(S)}</div></section>
-  <div class="valbar"><span>${t("估值方式", "Valuation")}</span>${seg([["last", t("最近成交價", "Last trade")], ["sell", t("可售試算", "Sell estimate")]], valMode(), "val:", "sm")}${tip(t("估值說明", "Valuation note"), t("估值不計入錢包餘額，切換只影響顯示。", "Not part of your wallet balance; display only."))}</div>
+  <section class="my-hero"><small>${t("持倉參考估值", "Reference value")}</small><div class="big">${refValueDisplay(S)}</div>
+  <p><span>${t("未實現損益", "Unrealized P&L")}</span> ${unrealPnlDisplay(S)}</p>
+  ${S.receivable > 0 ? `<p class="recv"><span>${t("待入帳派付", "Pending payout")}</span> <b>${money(S.receivable)} U</b><em>${t("未計入餘額", "Not in balance")}</em></p>` : ""}
+  <details data-k="mysum"><summary>${t("餘額與估值方式", "Balance and valuation")}</summary>
+  ${row(t("錢包餘額", "Balance"), money(S.av) + " U")}${row(t("掛單已扣款", "In open orders"), money(S.res) + " U")}${row(t("已實現損益", "Realized P&L"), signed(S.realized) + " U", pnlCls(S.realized))}
+  <div class="valbar"><span>${t("估值方式", "Valuation")}</span>${seg([["last", t("最近成交價", "Last trade")], ["sell", t("可售試算", "Sell estimate")]], valMode(), "val:", "sm")}${tip(t("估值說明", "Valuation note"), t("估值不計入錢包餘額，切換只影響顯示。", "Not part of your wallet balance; display only."))}</div></details></section>
   <nav id="mytabs" class="tabs2" aria-label="${t("我的交易分頁", "My trades sections")}">${[
     ["pos", t("持倉", "Positions")],
     ["orders", t("委託", "Orders")],
@@ -1704,10 +1755,11 @@ const steps = [
   },
   {
     h: ["選結果", "Pick an outcome"],
-    b: ["每題分 YES 和 NO 兩側，各有報價，兩側不會合成勝率。點價格會進入詳情並預選方向，不會直接下單。", "Each question has a YES side and a NO side, each with its own price. Tapping a price opens the question with that side selected. Nothing is submitted."],
+    b: ["每題分 YES 和 NO 兩側，各有報價，兩側不會合成勝率。點價格會開啟下單區並預選方向，不會直接送出。", "Each question has a YES side and a NO side, each with its own price. Tapping a price opens the order form with that side selected. Nothing is submitted."],
     go: () => {
       const j = page === "trade" && stateOf(s.ms[i]) === "open" ? i : firstOpen();
       if (j != null) pick(j, d, false, true);
+      sheet = true;
     },
     spot: ".sides",
   },
@@ -1815,6 +1867,7 @@ const show = (x) => {
   notice = setTimeout(() => ($("output").textContent = ""), 4800);
 };
 function captureHome() {
+  if (page === "lobby") lobbyY = window.scrollY;
   if (page === "home") {
     homeState = {
       scrollY: window.scrollY,
@@ -1824,7 +1877,7 @@ function captureHome() {
   }
 }
 function saveCurrentNavState() {
-  if (page === "home") captureHome();
+  captureHome();
   try {
     history.replaceState(navState(), "", location.search);
   } catch {}
@@ -1833,6 +1886,8 @@ let navPushNext = false;
 function go(p, opts = {}) {
   if (!opts.fromPop) saveCurrentNavState();
   const prevPage = page;
+  if (p === "my" && page !== "my") myFrom = page;
+  sheet = false;
   page = p;
   result = null;
   ticketMsg = null;
@@ -2030,13 +2085,36 @@ function updateOpenConfirmModal(reason) {
   }
 }
 function act(a) {
-  const [k, x, y] = a.split(":"),
+  const [k, x, y, z] = a.split(":"),
     j = +x,
     m = s.ms[j];
   let restoreHomeScroll = null,
     isNavAction = false,
     scrollTicketMsg = false;
-  if (k === "nav") {
+  if (k === "lane") {
+    const lane = $(`[data-lane="${x}"]`);
+    lane?.scrollBy({ left: +y * lane.clientWidth, behavior: "smooth" });
+    return;
+  } else if (k === "jump") {
+    $("#cat-" + x)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    return;
+  } else if (k === "pmback") {
+    // Fixed hierarchy, so it also works when a question or list was opened by URL.
+    if (inSheet()) {
+      if (sheetPushed) return history.back();
+      sheet = false;
+      scrollTo(0, 0);
+    } else if (page === "trade" || (page === "my" && myFrom === "home")) {
+      go("home", { restoreHome: !!homeState });
+      restoreHomeScroll = homeState?.scrollY ?? 0;
+    } else if (page === "my" && myFrom !== "lobby") {
+      go(myFrom);
+    } else {
+      go("lobby");
+      restoreHomeScroll = lobbyY;
+    }
+    isNavAction = true;
+  } else if (k === "nav") {
     if ($("dialog").open && $("dialog").dataset.kind === "modal") $("dialog").close();
     const returningHome = x === "home" && page === "trade" && homeState;
     go(x, { restoreHome: !!returningHome });
@@ -2044,7 +2122,10 @@ function act(a) {
     isNavAction = true;
   } else if (k === "sn") {
     if ($("dialog").open && $("dialog").dataset.kind === "modal") $("dialog").close();
-    if (x === "market") {
+    if (x === "home") {
+      go("lobby");
+      isNavAction = true;
+    } else if (x === "market") {
       go("home");
       isNavAction = true;
     } else if (x === "wallet") {
@@ -2062,7 +2143,6 @@ function act(a) {
   } else if (k === "theme") {
     pref.theme = isLight() ? "dark" : "light";
     savePref();
-    document.documentElement.classList.toggle("light", isLight());
     renderKeep({ keepScroll: true, focusAct: "theme" });
     return;
   } else if (k === "demo") {
@@ -2103,6 +2183,8 @@ function act(a) {
     show(f.has(j) ? t("已加入收藏", "Added to favorites") : t("已取消收藏", "Removed from favorites"));
   } else if (k === "open") {
     saveCurrentNavState();
+    sheetPushed = page === "trade" && z === "t";
+    sheet = z === "t";
     pick(j, +y, false, true);
     navPushNext = true;
     isNavAction = true;
@@ -2110,6 +2192,8 @@ function act(a) {
   } else if (k === "exit") {
     saveCurrentNavState();
     mode = "quick";
+    sheetPushed = page === "trade";
+    sheet = true;
     pick(j, +y, true);
     navPushNext = true;
     isNavAction = true;
@@ -2159,6 +2243,8 @@ function act(a) {
     if (page !== "my") {
       saveCurrentNavState();
       navPushNext = true;
+      myFrom = page;
+      sheet = false;
     }
     page = "my";
     myTab = x;
@@ -2169,6 +2255,8 @@ function act(a) {
     if (page !== "my") {
       saveCurrentNavState();
       navPushNext = true;
+      myFrom = page;
+      sheet = false;
     }
     page = "my";
     myTab = "fills";
@@ -2437,7 +2525,7 @@ function act(a) {
     pairDraft.clear();
     budgetEdited = false;
     budget = defaultBudget();
-    page = "home";
+    if (page !== "lobby") page = "home";
     demoOpen = false;
     if ($("dialog").open) $("dialog").close();
     show(t("已重設本站示範資料", "Site demo reset"));
@@ -2500,6 +2588,8 @@ function act(a) {
         if (k === "doEdit") {
           const gm = gateOf(cm);
           if (canTrade(gm)) {
+            sheet = true;
+            sheetPushed = false;
             pick(j, o.d, o.sell);
             mode = "limit";
             price = px(o.p);
@@ -2637,6 +2727,10 @@ function navState() {
     myTab,
     walletMarket,
     homeScrollY: homeState?.scrollY ?? 0,
+    lobbyY,
+    sheet,
+    sheetPushed,
+    myFrom,
     draft:
       page === "trade"
         ? { mode, price, qty, ioc, budget, budgetEdited }
@@ -2651,12 +2745,15 @@ function syncUrl(push = false) {
   if (page === "trade") {
     p.set("m", i);
     p.set("side", side(d));
+    if (sheet) p.set("ticket", "1");
+    else p.delete("ticket");
     p.delete("view");
   } else {
     p.delete("m");
     p.delete("side");
-    if (page === "home") p.delete("view");
-    else p.set("view", page);
+    p.delete("ticket");
+    if (page === "lobby") p.delete("view");
+    else p.set("view", page === "home" ? "market" : page);
   }
   const urlStr = "?" + p;
   if (push) history.pushState(navState(), "", urlStr);
@@ -2664,8 +2761,11 @@ function syncUrl(push = false) {
 }
 function render(pushUrl = false) {
   document.documentElement.lang = lang;
-  document.documentElement.classList.toggle("light", isLight());
-  document.title = t("預測市場", "Prediction Market") + " · " + site;
+  const onSite = inSite();
+  document.documentElement.classList.toggle("light", isLight() && !onSite); // the live site is dark only
+  document.documentElement.classList.toggle("site", onSite);
+  document.documentElement.classList.toggle("has-buybar", page === "trade" && !inSheet() && canTrade(gateOf(s.ms[i])));
+  document.title = (page === "lobby" ? "NGSS" : t("預測市場", "Prediction Market")) + " · " + site;
   const view =
     page === "trade"
       ? trade()
@@ -2675,12 +2775,15 @@ function render(pushUrl = false) {
           ? wallet()
           : page === "account"
             ? account()
-            : home();
+            : page === "lobby"
+              ? lobby()
+              : home();
   $("#app").innerHTML =
-    rail() +
-    top() +
-    `<main class="main"><div class="main-in">${offline ? `<div class="offline" role="alert">${I("wifi")}${t("連線中斷。輸入已保留，送單暫停；恢復後會重新核對市場、餘額與報價。", "You are offline. Input is kept and submitting is paused; market, balance and prices are checked again on reconnect.")}</div>` : ""}${page === "wallet" || page === "account" ? "" : innerTabs()}<div class="view">${view}</div>${footer()}</div></main>` +
-    `<nav class="bottom" aria-label="${t("站台導覽", "Site navigation")}">${siteNav()}</nav>` +
+    siteRail(siteCtx()) +
+    (onSite ? siteTop(siteCtx()) : pmBar()) +
+    `<main class="main"><div class="main-in">${offline ? `<div class="offline" role="alert">${I("wifi")}${t("連線中斷。輸入已保留，送單暫停；恢復後會重新核對市場、餘額與報價。", "You are offline. Input is kept and submitting is paused; market, balance and prices are checked again on reconnect.")}</div>` : ""}<div class="view">${view}</div>${footer()}</div></main>` +
+    (onSite ? siteBottom(siteCtx()) : "") +
+    demoFab() +
     demo();
   preview();
   spot();
@@ -2696,7 +2799,8 @@ function renderKeep(opts = {}) {
     ss = active?.selectionStart,
     se = active?.selectionEnd,
     y = opts.scrollY != null ? opts.scrollY : window.scrollY,
-    openDetails = [...document.querySelectorAll("#app details[data-k][open]")].map((x) => x.dataset.k),
+    // keep both opened and closed sections: some (full rules) start open
+    details = [...document.querySelectorAll("#app details[data-k]")].map((x) => [x.dataset.k, x.open]),
     catScroll = $(".cat-row")?.scrollLeft ?? 0,
     subScroll = $(".chips.sub")?.scrollLeft ?? 0,
     tabs2Scroll = $(".tabs2")?.scrollLeft ?? 0,
@@ -2707,8 +2811,8 @@ function renderKeep(opts = {}) {
   composing = false;
   render(!!opts.pushUrl);
 
-  for (const dk of openDetails) {
-    document.querySelector(`#app details[data-k="${CSS.escape(dk)}"]`)?.setAttribute("open", "");
+  for (const [dk, isOpen] of details) {
+    document.querySelector(`#app details[data-k="${CSS.escape(dk)}"]`)?.toggleAttribute("open", isOpen);
   }
   const catEl = $(".cat-row");
   if (catEl && catScroll) catEl.scrollLeft = catScroll;
@@ -2850,7 +2954,7 @@ document.onchange = (e) => {
   if (a.id === "site") {
     site = v === "B" ? "B" : "A";
     s = read();
-    page = "home";
+    if (page !== "lobby") page = "home";
     cat = sub = query = rawQuery = "";
     favOnly = false;
     status = "open";
@@ -2873,7 +2977,8 @@ document.onchange = (e) => {
       budgetEdited = false;
       budget = defaultBudget();
     }
-  } else if (a.id === "lang" || a.id === "top-lang") lang = LANGS.includes(v) ? v : "zh-TW";
+  } else if (["lang", "top-lang", "rail-lang"].includes(a.id)) lang = LANGS.includes(v) ? v : "zh-TW";
+  else if (a.id === "ordtype") return safe("mode:" + v);
   else if (a.id === "sort") {
     sort = v;
     layout = null;
@@ -2956,6 +3061,7 @@ dl.addEventListener("close", () => {
     opener = null;
   }
 });
+DESK.addEventListener("change", () => page === "trade" && renderKeep({ keepScroll: true }));
 window.addEventListener("popstate", (e) => {
   if (dl.open) dl.close();
   demoOpen = false;
@@ -2963,12 +3069,10 @@ window.addEventListener("popstate", (e) => {
   const st = e.state;
   const up = new URLSearchParams(location.search);
   const nextPage =
-    st?.page ||
-    (up.has("m")
-      ? "trade"
-      : ["my", "wallet", "account"].includes(up.get("view"))
-        ? up.get("view")
-        : "home");
+    st?.page || pageOf(up);
+  sheet = st ? !!st.sheet : up.has("ticket");
+  sheetPushed = !!st?.sheetPushed;
+  if (st?.myFrom) myFrom = st.myFrom;
   if (nextPage === "trade") {
     const nextI = st?.i ?? Math.min(Math.max(Math.trunc(Number(up.get("m"))) || 0, 0), C.length - 1);
     const nextD = st?.d ?? (up.get("side") === "NO" ? 1 : 0);
@@ -3002,6 +3106,10 @@ window.addEventListener("popstate", (e) => {
   } else if (nextPage === "account") {
     page = "account";
     renderKeep({ keepScroll: false, scrollY: 0 });
+  } else if (nextPage === "lobby") {
+    page = "lobby";
+    lobbyY = st?.lobbyY ?? lobbyY;
+    renderKeep({ keepScroll: false, scrollY: lobbyY });
   } else {
     page = "home";
     if (homeState) {
@@ -3086,8 +3194,11 @@ window.__pm5PendingHold = (info) => {
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 // P0-09: initialize budget via defaultBudget() on boot (including ?m= deep links).
 budget = defaultBudget();
+// A deep link opens the ticket exactly like a card tap: no seller means a limit order.
+if (page === "trade") pick(i, d, false, true);
 render(false);
 if (!pref.guided && params.has("guide")) {
   guide = 0;
   showGuide();
 }
+if (mapId) import("./pm5-map.js").then((x) => x.run(mapId, key(), site));
