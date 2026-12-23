@@ -82,8 +82,8 @@
   --st-open-bg: rgba(5, 37, 5, 0.65);
   --st-pending-bg: rgba(70, 49, 0, 0.65);
   --st-pending-edge: #9e6b00;
-  --st-transfer-bg: #463100;
-  --st-transfer-edge: #eaa300;
+  --st-held-bg: #463100;
+  --st-held-edge: #eaa300;
   --st-unverified-fg: #e37d80;
   --st-unverified-bg: #3f1011;
   --st-unverified-edge: #bc2f32;
@@ -233,8 +233,8 @@ html.light {
   --st-open-bg: #f1faf1;
   --st-pending-bg: #fff4ec;
   --st-pending-edge: #d9a066;
-  --st-transfer-bg: #fdf3d7;
-  --st-transfer-edge: #c19c00;
+  --st-held-bg: #fdf3d7;
+  --st-held-edge: #c19c00;
   --st-unverified-fg: #bc2f32;
   --st-unverified-bg: #fdf6f6;
   --st-unverified-edge: #eeacb2;
@@ -549,22 +549,17 @@ small { font-size: 0.75rem; line-height: 1.45; }
 }
 .sort select:hover { border-color: var(--edge-hi); }
 
-.scope-note, .inline-note {
+.inline-note {
   display: flex; align-items: flex-start; gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm);
   font-size: 0.8125rem; line-height: 1.45;
   max-inline-size: 70ch;
 }
-.scope-note {
-  margin-block-end: var(--sp-2);
-  border: 1px solid var(--gold2);
-  background: var(--gold-bg); color: var(--gold); font-weight: 600;
-}
 .inline-note {
   border: 1px solid var(--edge2);
   background: var(--panel2); color: var(--muted);
 }
-.scope-note .ic, .inline-note .ic { margin-block-start: var(--sp-0-5); }
+.inline-note .ic { margin-block-start: var(--sp-0-5); }
 
 /* Fixed-height non-sticky info / update slot between toolbar and grid (0 px CLS) */
 .list-bar {
@@ -687,6 +682,7 @@ small { font-size: 0.75rem; line-height: 1.45; }
 .q-band.st-band-settled { border-color: var(--st-settled-edge); background: var(--st-settled-bg); color: var(--st-settled); }
 .q-band.st-band-void { border-color: var(--gold2); background: var(--gold-bg); color: var(--gold); }
 .q-band.st-band-paused, .q-band.st-band-unverified { border-color: var(--no-edge); background: var(--no-bg); color: var(--no); }
+.q-band.st-band-held { border-color: var(--st-held-edge); background: var(--st-held-bg); color: var(--gold); }
 .q-band.st-band-preopen { border-color: var(--st-preopen-edge); background: var(--st-preopen-bg); color: var(--st-preopen); }
 
 /* Skeleton loading cards */
@@ -727,7 +723,7 @@ span.st {
 span.st i { font-style: normal; font-size: 0.75rem; line-height: 1; }
 span.st.st-open { color: var(--yes); border-color: var(--yes-edge); background: var(--st-open-bg); }
 span.st.st-preopen { color: var(--st-preopen); border-color: var(--st-preopen-edge); background: var(--st-preopen-bg); }
-span.st.st-transfer { color: var(--gold); border-color: var(--st-transfer-edge); background: var(--st-transfer-bg); }
+span.st.st-held { color: var(--gold); border-color: var(--st-held-edge); background: var(--st-held-bg); }
 span.st.st-unverified { color: var(--st-unverified-fg); border-color: var(--st-unverified-edge); background: var(--st-unverified-bg); }
 span.st.st-pending { color: var(--warn); border-color: var(--st-pending-edge); background: var(--st-pending-bg); }
 span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-edge); background: var(--st-settled-bg); }

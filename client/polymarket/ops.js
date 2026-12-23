@@ -58,7 +58,7 @@ const WALKTHROUGH = [
   {
     title: "3 / 5　已選事件監控、同步與補開獎",
     page: "events",
-    text: "異常與待辦場次自動置頂。可從右下角演示工具推進截止或模擬漏接，再實測「同步三方數據」（只核對不派付）、「補開獎」、「補派」與 D1 只轉讓下架。",
+    text: "異常與待辦場次自動置頂。可從右下角演示工具推進截止或模擬漏接，再實測「同步三方數據」（只核對不派付）、「補開獎」、「補派」與關閉展示。",
   },
   {
     title: "4 / 5　作廢、改判與營運風控設定",
@@ -120,7 +120,7 @@ function defaultOps(baseState) {
   const markets = {};
   for (const m of baseState.ms) {
     markets[m.id] = {
-      mode: "normal", // normal | transfer_only | paused | conflict | retro_close
+      mode: "normal", // normal | paused | conflict | retro_close
       pauseReason: "",
       pauseSeverity: "tech", // tech | major
       version: 1,
@@ -230,7 +230,7 @@ let toastTimer = null;
 
 // Filters & Selections
 const ui = {
-  evTab: "all", // all | anomaly | open | transfer | paused | pending | settled
+  evTab: "all", // all | anomaly | open | held | paused | pending | settled
   evSearch: "",
   evCat: "",
   evSort: "anomaly", // anomaly | close | volume | pot
@@ -466,7 +466,7 @@ function marketStatus(m) {
     return tag("pending","結果核對中","blue",6);
   }
   if(gate.code==="paused" || gate.code==="unverified") return tag("paused",gate.issue || "暫停交易","warn",1,meta.pauseReason || "請核對來源");
-  if(gate.code==="transfer") return tag("transfer","只轉讓","purple",4);
+  if(gate.code==="held") return tag("held","持有至結算","purple",4,"重新開啟展示前不能買賣");
   if(gate.code==="preopen") return tag("preopen","尚未開盤","blue",5,fmtShort(gate.start)+" 開放");
   if(!m.on) return tag("off","未展示","",9);
   return tag("open","交易中","good",4);
@@ -768,7 +768,7 @@ function renderEventsPage() {
   const selectable=shown.filter(r=>r.m.on);
   for(const id of ui.evChecked) if(!selectable.some(r=>r.m.id===id)) ui.evChecked.delete(id);
   const count=ui.evChecked.size;
-  const tabs=[["all","全部"],["anomaly","待處理"],["scheduled","已預約"],["preopen","尚未開盤"],["open","交易中"],["transfer","只轉讓"],["paused","暫停"],["pending","待結果／派付"],["settled","已結算"],["off","未展示"]];
+  const tabs=[["all","全部"],["anomaly","待處理"],["scheduled","已預約"],["preopen","尚未開盤"],["open","交易中"],["held","持有至結算"],["paused","暫停"],["pending","待結果／派付"],["settled","已結算"],["off","未展示"]];
   const skipped=s.ops.schedules.filter(sc=>sc.status==="skipped");
   const groups=new Map();
   for(const row of shown){
@@ -787,7 +787,7 @@ function renderEventsPage() {
   <section class="panel events-panel">
     <div class="tabs" aria-label="場次狀態">${tabs.map(([id,name])=>{
       const n=rows.filter(r=>inTab(r,id)).length;
-      if(!n && id!==ui.evTab && !["all","anomaly","scheduled","open","transfer","settled"].includes(id))return "";
+      if(!n && id!==ui.evTab && !["all","anomaly","scheduled","open","held","settled"].includes(id))return "";
       return `<button data-a="ev-tab:${id}" aria-pressed="${ui.evTab===id}" class="tab-btn ${ui.evTab===id?"active":""}">${name} <span class="tab-count ${id==="anomaly"&&n?"needs-work":""}">${n}</span></button>`;
     }).join("")}</div>
     <div class="toolbar">
@@ -799,7 +799,7 @@ function renderEventsPage() {
       <div class="toolbar-group">${count?`<span>已選 ${count} 題</span><button class="btn sm" data-a="batch-sync-preview">批量同步</button><button class="btn sm" data-a="batch-retry-preview">批量補開獎</button><button class="btn sm" data-a="ev-sel-clear">取消選取</button>`:`<button class="btn sm" data-a="ev-sel-all" ${!selectable.length?"disabled":""}>全選可操作場次</button>`}</div>
     </div>
     <div class="table-wrap"><table class="el-table event-list">
-      <thead><tr><th></th><th>事件／題目</th><th>一般展示 ${tip("一般展示","關閉後移出一般列表。有持倉的題目仍可在「只轉讓」找到，停盤或截止時不能交易。")}</th><th>目前狀態</th><th>交易截止 ${tip("交易截止","由官方資料決定。活動時間、交易時段及開獎時間可從題目查看。")}</th><th>操作</th></tr></thead>
+      <thead><tr><th></th><th>事件／題目</th><th>一般展示 ${tip("一般展示","關閉後移出會員列表並撤銷掛單。有人持有的題目改為「持有至結算」，重新開啟前不能買賣。")}</th><th>目前狀態</th><th>交易截止 ${tip("交易截止","由官方資料決定。活動時間、交易時段及開獎時間可從題目查看。")}</th><th>操作</th></tr></thead>
       ${[...groups.values()].map(list=>`<tbody>
         <tr class="event-group-title"><td colspan="6"><strong>${esc(list[0].c.event)}</strong><span>${esc(list[0].c.group)} / ${esc(list[0].c.sub)}　·　${list.length} 題</span></td></tr>
         ${list.map(renderMarketRow).join("")}</tbody>`).join("")}
@@ -809,7 +809,7 @@ function renderEventsPage() {
 function renderMarketRow({m,c,sc,st}) {
   const id=m.id, meta=getMeta(m), done=closed(s,m)||!!m.paid;
   const btn=(act,label,kind="")=>`<button class="btn sm ${kind}" data-a="${act}:${id}">${label}</button>`;
-  const displayed=m.on && m.visible && !m.transferOnly;
+  const displayed=m.visible;
   const toggle=`<button role="switch" aria-checked="${displayed}" class="display-control" aria-label="${esc(c.title)} 一般展示" data-a="${displayed?"unlist-dlg":"relist"}:${id}" ${done?"disabled":""}><i></i>${displayed?"開啟":"關閉"}</button>`;
   let primary=btn("inspect-market","明細","ghost");
   if(sc) primary=btn("schedule-view","管理預約","primary");
@@ -819,8 +819,8 @@ function renderMarketRow({m,c,sc,st}) {
   else if(["conflict","retro_close","rule_change","correction","void_ready"].includes(st.code)) primary=`<button class="btn sm primary" data-a="nav:reviews">查看異常</button>`;
   else if(!done && m.paused && !marketGate(s,m).issue && !meta.ruleChange) primary=btn("resume-dlg","覆核復盤","primary");
   else if(st.anomaly) primary=btn("inspect-market","查看原因","primary");
-  else if(st.code==="transfer") primary=btn("inspect-market","查看持倉","ghost");
-  const active=m.on && !m.paused && !done && !sc;
+  else if(st.code==="held") primary=btn("inspect-market","查看持倉","ghost");
+  const active=displayed && !m.paused && !done && !sc;
   return `<tr data-market="${id}">
     <td>${m.on?`<input type="checkbox" data-ev-check="${id}" aria-label="選取 ${esc(c.title)}" ${ui.evChecked.has(id)?"checked":""}>`:""}</td>
     <td><button class="subject-link" data-a="inspect-market:${id}">${esc(c.title)}</button>
@@ -1416,7 +1416,7 @@ function renderSettingsPage() {
   const activeFee = activeFeeModel === "curve" ? curveFee : fixedFee;
   const netFeesU = s.fees / U;
 
-  const onMarkets = s.ms.filter((m) => m.on);
+  const onMarkets = s.ms.filter((m) => m.visible);
   const selMId = onMarkets.some((m) => m.id === ui.selectedMarketLimitId)
     ? ui.selectedMarketLimitId
     : onMarkets[0]?.id ?? 0;
@@ -1884,7 +1884,7 @@ function renderHelpPage() {
       <article class="help-card">
         <h3>D1–D5 例外規則實測入口</h3>
         <ul>
-          <li><strong>D1 只轉讓：</strong>有持倉時點「下架（轉只轉讓）」即撤清餘單並停止開倉。</li>
+          <li><strong>D1 持有至結算：</strong>有人持有時關閉一般展示，掛單全部撤銷，持倉不能買賣，保留到開獎派付。重新開啟展示即恢復交易。</li>
           <li><strong>D2 追溯提前截止：</strong>點演示區按鈕可隔離可疑成交並人工核定。</li>
           <li><strong>D3 盤中降限：</strong>在設定頁調低限額，舊單保留、超額餘單撤銷。</li>
           <li><strong>D4／D5：</strong>注單頁採逐筆成交；08B 追款可標記協商／分期轉人工處理。</li>
@@ -2358,6 +2358,18 @@ function openBatchRetryPreview() {
       <button class="btn primary" data-a="batch-retry-confirm" ${!eligible.length ? "disabled" : ""}>二次確認並執行補開獎</button>
     `,
   );
+}
+
+// What canceling every open order does. Shown before a market is unlisted or halted.
+function cancelImpact(m) {
+  const sum = (f) => m.orders.reduce((a, o) => a + f(o), 0);
+  const items = [
+    ["受影響掛單", m.orders.length + " 筆"],
+    ["持倉會員", m.pos.filter(([y, n]) => y || n).length + " 人"],
+    ["將退回錢包", cashFixed(sum(orderCharge)) + " U"],
+    ["解鎖份額", sum((o) => (o.sell ? o.q : 0)) + " 份"],
+  ];
+  return `<div class="halt-impact">${items.map(([k, v]) => `<div class="halt-impact-item"><span>${k}</span><strong>${v}</strong></div>`).join("")}</div>`;
 }
 
 function openMarketInspectDialog(id) {
@@ -2896,7 +2908,7 @@ function handleAction(actionStr) {
     const id=+parts[1];
     const isSchedConfirm = cmd==="sched-confirm";
     if(isSchedConfirm&&!pendingSchedule(id)) return;
-    const prev = { on: s.ms[id].on, visible: s.ms[id].visible, transferOnly: s.ms[id].transferOnly };
+    const prev = { visible: s.ms[id].visible };
     commit(z=>{
       if(isSchedConfirm)setDisplay(z,z.ms[id],false);
       setDisplay(z,z.ms[id],true);
@@ -2904,7 +2916,7 @@ function handleAction(actionStr) {
       op:isSchedConfirm?"預約改為立即展示":"開啟一般展示",
       biz:marketBiz(z,id),
       before:prev,
-      after:{on:z.ms[id].on,visible:z.ms[id].visible,transferOnly:z.ms[id].transferOnly},
+      after:{visible:z.ms[id].visible},
       detail:isSchedConfirm?"預約改為立即展示":"重新開啟一般展示",
     }));
     closeDialog();ui.evTab="all";render();return;
@@ -2920,7 +2932,7 @@ function handleAction(actionStr) {
   }
   if(cmd==="relist"){
     const id=+parts[1];
-    openDialog("開啟一般展示？",`<p>${esc(C[id].title)}</p><p>場次將回到一般列表。${s.ms[id].paused?"目前仍停盤，需另行覆核。":"符合交易條件即可接受新開倉。"}</p>`,`<button class="btn" data-a="dlg-close">取消</button><button class="btn primary" data-a="relist-confirm:${id}">確認開啟</button>`);
+    openDialog("開啟一般展示？",`<p>${esc(C[id].title)}</p><p>場次將回到一般列表。${s.ms[id].paused?"目前仍停盤，需另行覆核。":"符合交易條件即可買賣，已撤銷的掛單不會恢復。"}</p>`,`<button class="btn" data-a="dlg-close">取消</button><button class="btn primary" data-a="relist-confirm:${id}">確認開啟</button>`);
     return;
   }
   if(cmd==="ev-clear"){Object.assign(ui,{evSearch:"",evTab:"all",evCat:""});render();return}
@@ -3182,28 +3194,27 @@ function handleAction(actionStr) {
     return;
   }
 
-  // Unlist / D1 Transfer-only
+  // Unlist (D1: a question members still hold waits for settlement)
   if (cmd==="unlist-dlg"){
     const id=+parts[1],m=s.ms[id];
-    const locked=m.orders.reduce((a,o)=>a+(o.sell?0:o.p*o.q*10000),0);
-    const shares=m.orders.reduce((a,o)=>a+(o.sell?o.q:0),0);
     openDialog("關閉一般展示？",`<strong>${esc(C[id].title)}</strong>
-      <p>從一般列表、搜尋和推薦移除。撤銷 ${m.orders.length} 筆掛單，退回錢包 ${cashFixed(locked)} U，解鎖 ${shares} 份。</p>
-      ${m.pot?`<p>保留 ${totalPositions(m)[0]} 對持倉與 ${cashFixed(m.pot)} U 履約款。${m.paused?"停盤持續中。通過覆核才可轉讓。":"會員仍可從「只轉讓」掛售或承接既有份額，無法新開倉。"}</p>`:""}`,
+      <p>題目會從會員的列表、搜尋和推薦移除，掛單全部撤銷。</p>
+      ${cancelImpact(m)}
+      ${m.pot?`<div class="callout warn">重新開啟前，持有人不能買賣，只能等開獎派付。持倉與 ${cashFixed(m.pot)} U 履約款保留。</div>`:""}`,
       `<button class="btn" data-a="dlg-close">取消</button><button class="btn warn" data-a="unlist-confirm:${id}">確認關閉</button>`);
     return;
   }
   if(cmd==="unlist-confirm"){
     const id=+parts[1];
-    const prev = { visible: s.ms[id].visible, transferOnly: s.ms[id].transferOnly, orders: s.ms[id].orders.length };
+    const prev = { visible: s.ms[id].visible, orders: s.ms[id].orders.length };
     commit(z=>{
       const m=z.ms[id];setDisplay(z,m,false);
-      return m.paused?"已關閉一般展示，停盤持續中。":m.transferOnly?"已改為只轉讓，原掛單已撤銷。":"已關閉展示。";
+      return `已關閉一般展示，撤銷 ${prev.orders} 筆掛單。${m.pot?"持倉保留至結算。":""}${m.paused?"停盤持續中。":""}`;
     },"",(z, msg)=>({
       op:"關閉一般展示",
       biz:marketBiz(z,id),
       before:prev,
-      after:{visible:z.ms[id].visible,transferOnly:z.ms[id].transferOnly,orders:z.ms[id].orders.length},
+      after:{visible:z.ms[id].visible,orders:z.ms[id].orders.length},
       detail:msg,
     }));
     closeDialog();return;
@@ -3213,20 +3224,11 @@ function handleAction(actionStr) {
   if (cmd === "pause-dlg") {
     const id = Number(parts[1]);
     const m = s.ms[id];
-    const orderCount = m.orders.length;
-    const holderCount = m.pos.filter(([y, n]) => y > 0 || n > 0).length;
-    const lockedCash = m.orders.reduce((a, o) => a + (o.sell ? 0 : o.p * 10000 * o.q), 0);
-    const lockedShares = m.orders.reduce((a, o) => a + (o.sell ? o.q : 0), 0);
     openDialog(
       `停止撮合並撤銷掛單 · M${id}`,
       `
         <div class="callout danger">確認後立即停止撮合、撤銷全部未成交掛單、退回掛單已扣款並解鎖份額。既有成交、持倉與履約款保留，復盤須依設定覆核。</div>
-        <div class="halt-impact">
-          <div class="halt-impact-item"><span>受影響掛單</span><strong>${orderCount} 筆</strong></div>
-          <div class="halt-impact-item"><span>持倉會員</span><strong>${holderCount} 人</strong></div>
-          <div class="halt-impact-item"><span>將退回錢包</span><strong>${cashFixed(lockedCash)} U</strong></div>
-          <div class="halt-impact-item"><span>解鎖份額</span><strong>${lockedShares} 份</strong></div>
-        </div>
+        ${cancelImpact(m)}
         <div class="field">
           <label>異常等級（影響 14.14 復盤權限）</label>
           <select id="pauseSeverity">
