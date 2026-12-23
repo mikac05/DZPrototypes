@@ -410,20 +410,18 @@ try {
     assert.ok(bands.some((t) => /已作廢.*0\.50 U/.test(t)), "Void band should render void text, got: " + bands.join(" | "));
     assert.ok(bands.some((t) => /✓ 結果 NO.*1\.00 U/.test(t)), "Settled band should show winner NO, got: " + bands.join(" | "));
 
-    // P1-04: Orphan cat resets to All when entering transfer
+    // P1-04: a category whose last question is unlisted resets to All
     await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.evaluate(async () => {
-      const { initial } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A") || "null") || initial("A");
-      s.ms[0].visible = false;
-      s.ms[0].transferOnly = true;
-      s.ms[0].pot = 10 * 1000000;
+      const { initial, setDisplay } = await import("/client/polymarket/pm5-book.js");
+      const s = initial("A");
+      setDisplay(s, s.ms[2], false);
+      document.querySelector('[data-a="cat:娛樂"]').click();
       localStorage.setItem("pm5.6-A", JSON.stringify(s));
       window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
     });
-    await p.locator('[data-a="cat:娛樂"]').click();
-    await p.selectOption("#status", "transfer");
+    assert.equal(await p.locator('[data-a="cat:娛樂"]').count(), 0);
     assert.match(await p.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
 
     // P1-05: Loading skeleton & error retry
@@ -789,25 +787,25 @@ try {
     await p.locator("#q").press("Enter");
     assert.equal(await p.locator(".q-title").count(), 1, "S4: Search works after re-render during composition");
 
-    // M1: Leaving transfer via Saved (收藏) prunes orphaned hidden category
+    // M1: Saved keeps a held question, readable but not tradable; the list and status menu leave it out
     await p.evaluate(async () => {
-      const { initial } = await import("/client/polymarket/pm5-book.js");
+      const { initial, order, setDisplay } = await import("/client/polymarket/pm5-book.js");
       const s = initial("A");
-      for (const idx of [0, 1]) {
-        s.ms[idx].visible = false;
-        s.ms[idx].transferOnly = true;
-        s.ms[idx].pot = 10 * 1000000;
-      }
+      order(s, 0, 0, 0, false, 60, 10, true); // alpha holds, beta only saved it
+      setDisplay(s, s.ms[0], false);
       localStorage.setItem("pm5.6-A", JSON.stringify(s));
       const pref = JSON.parse(localStorage.getItem("pm5.6-pref") || "{}");
-      pref.fav = { "A:1": [2] }; // favorited m2 (娛樂); 體育 is absent from pub
+      pref.fav = { "A:1": [0] };
       localStorage.setItem("pm5.6-pref", JSON.stringify(pref));
     });
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
-    await p.selectOption("#status", "transfer");
-    await p.locator('[data-a="cat:體育"]').click();
+    assert.doesNotMatch(await p.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
+    assert.equal(await p.locator('#status option[value="held"]').count(), 0);
     await p.locator('[data-a="fav"]').click();
-    assert.equal(await p.locator(".q-title").count(), 1, "M1: Favorite in 娛樂 visible after leaving transfer");
+    assert.equal(await p.locator(".q-title").count(), 1, "M1: held favorite stays in Saved");
+    await p.locator(".q-band.st-band-held").click();
+    assert.match(await p.locator(".ticket.closed").innerText(), /持有至結算/);
+    assert.equal(await p.locator('[data-a="review"], .buybar').count(), 0, "M1: no order controls");
 
     // M5: Switching sell side from 0-share side to held side repopulates default qty "1"
     await p.evaluate(async () => {

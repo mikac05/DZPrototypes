@@ -34,7 +34,7 @@ const feeLocked = (L) => L.s.seq > 0 || !!L.quote || !!L.seen;
 const sellCheck = (L, u, q, ioc) => L.limits.maxOrderShares && q > L.limits.maxOrderShares ? { code: "ORDER_LIMIT" } : ioc ? null : countCheck(L.s, u, L.limits);
 const ACT = {
   buy(L, u, side, p, q, ioc) {
-    const hit = limitCheck(L.s, market(L), u, sideOf(side), p, q, L.limits, !!ioc || market(L).transferOnly);
+    const hit = limitCheck(L.s, market(L), u, sideOf(side), p, q, L.limits, !!ioc);
     if (hit) throw Error(hit.code);
     order(L.s, MI, u, sideOf(side), false, p, q, !!ioc);
   },
@@ -177,7 +177,7 @@ export function explain(L, op) {
   const [k, u, side, p, q, ioc] = op, m = market(L), s = L.s, d = sideOf(side), sell = k === "sell";
   if (k !== "buy" && k !== "sell") return null;
   const gate = marketGate(s, m), gates = [];
-  gates.push([["open", "transfer"].includes(gate.code), "市場狀態", STATE[gate.code]]);
+  gates.push([gate.code === "open", "市場狀態", STATE[gate.code]]);
   gates.push([!isSuspended(s, u), "交易權", isSuspended(s, u) ? "已停用" : "正常"]);
   gates.push([Number.isInteger(p) && p > 0 && p < 100 && Number.isInteger(q) && q > 0 && q <= 10000, "價格與數量", `${price(p)} × ${q} 份`]);
   if (sell) {
@@ -186,7 +186,7 @@ export function explain(L, op) {
     gates.push([!hit, "限額", hit ? REASON[hit.code] : Object.values(L.limits).some(Boolean) ? "在限額內" : "未設定"]);
   }
   else {
-    const hit = limitCheck(s, m, u, d, p, q, L.limits, !!ioc || m.transferOnly);
+    const hit = limitCheck(s, m, u, d, p, q, L.limits, !!ioc);
     gates.push([!hit, "限額", hit ? REASON[hit.code] : Object.values(L.limits).some(Boolean) ? "在限額內" : "未設定"]);
     gates.push([peakBuyFreeze(p, q, m.terms) <= available(s, u), "先扣款金額",
       `${price(p)} × ${q} ＋ 最高手續費 ${cut(peakBuyFee(p, q, m.terms))} ＝ ${cut(peakBuyFreeze(p, q, m.terms))} U，錢包餘額 ${cut(available(s, u))} U`]);
@@ -197,12 +197,12 @@ export function explain(L, op) {
   });
   for (const o of m.orders) if (!ok.some((x) => x.o === o)) {
     const same = o.d === d, why = o.u === u ? "自己的單，跳過" : (m.links || []).some((g) => g.includes(o.u) && g.includes(u)) ? "關聯帳號，跳過"
-      : same ? "同方向的單" : o.sell || sell ? "一買一賣但選項不同，或兩邊都賣，不能湊成一對" : "只轉讓期間不開新倉";
+      : same ? "同方向的單" : "一買一賣但選項不同，或兩邊都賣，不能湊成一對";
     rows.push({ o, v: same ? o.p : 100 - o.p, rank: 0, ok: false, why });
   }
   return { gates, rows };
 }
-const STATE = { open: "可交易", transfer: "只轉讓", paused: "停盤", pending: "已截止，待開獎", settled: "已派付", off: "未展示", unverified: "來源待核對", preopen: "未開盤" };
+const STATE = { open: "可交易", held: "持有至結算", paused: "停盤", pending: "已截止，待開獎", settled: "已派付", off: "未展示", unverified: "來源待核對", preopen: "未開盤" };
 
 export function checks(L) {
   const { s, reserve } = L, m = market(L), sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -346,7 +346,7 @@ export function mount(root) {
       ${btn("send", `${who} 送出`, "lab-main")}
       <div class="lab-row">${btn("op:cancelAll", who + " 全部撤單")}</div>
       <h4>市場　<span class="lab-tag">${STATE[code]}</span></h4>
-      <div class="lab-row">${m.on && !m.transferOnly ? btn("do:hide", "關閉展示", "", isClosed) : btn("do:show", "重新展示", "", isClosed)}${m.hold ? btn("do:resume", "恢復交易", "", isClosed) : btn("do:halt", "停盤", "", isClosed)}${btn("do:nextday", "跨到隔天", "", isClosed)}${btn("do:close", "到達截止", "", isClosed)}</div>
+      <div class="lab-row">${m.visible ? btn("do:hide", "關閉展示", "", isClosed) : btn("do:show", "重新展示", "", isClosed)}${m.hold ? btn("do:resume", "恢復交易", "", isClosed) : btn("do:halt", "停盤", "", isClosed)}${btn("do:nextday", "跨到隔天", "", isClosed)}${btn("do:close", "到達截止", "", isClosed)}</div>
       <h4>結算</h4>
       ${!m.paid ? `<div class="lab-row">${btn("do:settle:YES", "YES 勝", "", !isClosed)}${btn("do:settle:NO", "NO 勝", "", !isClosed)}${btn("do:void", "正式作廢", "", !isClosed)}</div>
         <div class="lab-row">${btn("fault:failed", `YES 勝，${who} 派付失敗`, "", !isClosed)}${btn("fault:unknown", `YES 勝，${who} 入帳待查`, "", !isClosed)}</div>`

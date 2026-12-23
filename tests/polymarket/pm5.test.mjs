@@ -10,7 +10,7 @@ import {
   available,
   publish,
   marketGate, setDisplay, setHold, updateSource, retryPayout, closeAt, runSchedules, localInstant, scheduleDisplay,
-  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, setSuspended, quarantined, addRevision, syncCatalog,
+  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, free, setSuspended, quarantined, addRevision, syncCatalog,
   U,
 } from "../../client/polymarket/pm5-book.js";
 import { applyVoid, voidPlan, applyD2, recover, d2Members, retroTrace, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
@@ -81,15 +81,48 @@ test("S01 settlement follows immutable option mapping, reject changed meaning", 
     for(let u=0;u<4;u++)assert.equal(s.ledger.filter(e=>e.u===u).reduce((v,e)=>v+e.delta,1000*U),s.cash[u]);
   } finally { c.options=original; }
 });
-test("D1 transfer only, no new pairs or resting buys",()=>{
+test("D1 unlisted with holders: orders refunded, no buys or sells, relisting restores trading",()=>{
   const s=initial(), m=s.ms[0];
   order(s,0,0,0,false,60,10);
-  cancelOrders(s,m,()=>true,"hidden");m.transferOnly=true;
-  assert.equal(order(s,0,1,1,false,60,10).left,0);
-  order(s,0,0,0,true,56,5);
-  const r=order(s,0,1,0,false,60,10);
-  assert.equal(r.q,5);assert.equal(r.left,0);
-  assert.equal(m.pot,10*U);assert(audit(s));
+  order(s,0,1,0,false,50,20);
+  order(s,0,0,0,true,70,4);
+  const held=structuredClone(m.pos), charged=chargedOpen(s,1), cash=s.cash[1];
+  setDisplay(s,m,false);
+  assert.equal(marketGate(s,m).code,"held");
+  assert.equal(m.orders.length,0);
+  assert.equal(s.cash[1],cash+charged);
+  assert.equal(free(m,0,0),10);
+  const before=JSON.stringify(s);
+  for(const d of [0,1]) for(const sell of [false,true]) for(const u of [0,1])
+    assert.throws(()=>order(s,0,u,d,sell,50,1),/invalid/);
+  assert.equal(JSON.stringify(s),before);
+  assert.deepEqual(m.pos,held);assert.equal(m.pot,10*U);
+  setDisplay(s,m,true);
+  assert.equal(marketGate(s,m).code,"open");
+  assert.equal(m.orders.length,0);
+  assert.equal(order(s,0,0,0,true,70,4).left,4);
+  assert(audit(s));
+});
+test("D1 without holders the question is taken down",()=>{
+  const s=initial(), m=s.ms[0];
+  setDisplay(s,m,false);
+  assert.equal(marketGate(s,m).code,"off");
+  assert.equal(m.orders.length,0);assert(audit(s));
+});
+test("D1 held shares pay out on a result and on a void",()=>{
+  for(const voided of [false,true]){
+    const s=initial(), m=s.ms[0];
+    order(s,0,0,0,false,60,10);
+    setDisplay(s,m,false);
+    const cash=s.cash[0];
+    advance(s,m.source.officialEnd);
+    if(voided) applyVoid(s,m,voidPlan(s,m)); else settle(s,m,"0-0");
+    assert.equal(marketGate(s,m).code,"settled");
+    const paid=s.ledger.filter(e=>e.u===0&&e.type==="派付").reduce((a,e)=>a+e.delta,0);
+    assert.equal(paid,voided?5*U:10*U);
+    assert.ok(s.cash[0]>=cash+paid);
+    assert.equal(m.pot,0);assert(audit(s));
+  }
 });
 
 test("L01 schedule uses tenant time, rejects early execution, duplicates and stale work",()=>{
@@ -135,7 +168,7 @@ test("L02 source flags cannot enable trade or authorize a winner",()=>{
   assert.equal(marketGate(s,m).code,"open");
   assert.equal(m.orders.length,0);
 });
-test("T04 hold > visibility, resale cannot silently reopen or create pairs",()=>{
+test("T04 hold > visibility, lifting a halt never reopens an unlisted question",()=>{
   const s=initial(),m=s.ms[0];
   order(s,0,0,0,false,60,10);
   setHold(s,m,true);
@@ -143,16 +176,15 @@ test("T04 hold > visibility, resale cannot silently reopen or create pairs",()=>
   assert.equal(marketGate(s,m).code,"paused");
   assert.equal(marketGate(s,m).listed,false);
   setHold(s,m,false);
-  assert.equal(marketGate(s,m).code,"transfer");
+  assert.equal(marketGate(s,m).code,"held");
   assert.equal(m.orders.length,0);
-  order(s,0,0,0,true,55,4);
-  assert.equal(order(s,0,1,0,false,55,8).q,4);
-  assert.equal(m.orders.length,0);
+  assert.throws(()=>order(s,0,0,0,true,55,4),/invalid/);
+  assert.throws(()=>order(s,0,1,0,false,55,8),/invalid/);
   assert.equal(m.pot,10*U);
   advance(s,closeAt(s,m));
   assert.throws(()=>setDisplay(s,m,true));
   settle(s,m,"0-0");
-  assert.deepEqual(m.paid.amounts,[6*U,4*U,0,0]);
+  assert.deepEqual(m.paid.amounts,[10*U,0,0,0]);
   assert(audit(s));
 });
 test("hold blocks selling even when both sides are held",()=>{

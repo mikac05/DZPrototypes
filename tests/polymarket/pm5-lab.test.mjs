@@ -102,11 +102,11 @@ test("a newer notice makes the preview stale; settled commission goes to manual"
   m.commissionSettled = { 0: true };
   assert.throws(() => correctionPlan(s, m, -1, L.reserve), /人工/);
 });
-test("recheck: superseded recovery, transfer-only freeze, commission refunds", () => {
+test("recheck: superseded recovery, unlisted questions refuse orders, commission refunds", () => {
   const { s } = last([...opened, ["close"], ["settle", "YES"], ["correct", "NO"]]), m = s.ms[2];
   m.notice = { d: 0, revision: 9 };
   assert.throws(() => recover(s, m, 0, U, 1000 * U, { basis: "x" }), /重算/);
-  refused([...opened, ["hide"], ["sell", 0, "YES", 60, 1], ["buy", 2, "YES", 60, 2000]]);
+  for (const o of [["sell", 0, "YES", 60, 1], ["buy", 2, "YES", 60, 1]]) refused([...opened, ["hide"], o]);
   const L = last([...opened, ["close"], ["settle", "YES"]]), k = L.s.ms[2], plan = correctionPlan(L.s, k, 1, L.reserve);
   k.commissionSettled = { 1: true };
   assert.throws(() => applyCorrection(L.s, k, plan, L.reserve), /過期/);

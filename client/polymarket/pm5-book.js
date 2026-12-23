@@ -131,7 +131,7 @@ export function initial(site = "A") {
       orders: [],
       fills: [],
       visible: !block(c) && (site === "A" ? i < 3 : i === 3),
-      transferOnly:false, paused:false, hold:false, source:sourceFor(c,i),
+      paused:false, hold:false, source:sourceFor(c,i),
       participantSource:"member", fundingAccount:null, poolId:null, poolVersion:null,
       paid: null,
       sync: 0,
@@ -184,13 +184,13 @@ function sourceIssue(s,m) {
   if (!a.allowInPlay && a.ongoing!==false) return "賽前交易已停止";
   return "";
 }
+// "held": no longer listed, but members still hold shares. No trading; the shares wait for settlement (D1).
 export function marketGate(s,m) {
   const {start,officialEnd}=m.source, close=closeAt(s,m);
-  const listed=!!(m.on && m.visible && !m.transferOnly);
+  const listed=!!(m.on && m.visible);
   const issue=sourceIssue(s,m), hold=m.paused || m.hold;
   const code=m.paid ? "settled" : !m.on && !m.fills.length ? "off" : closed(s,m) ? "pending" : !m.on ? "off"
-    : hold ? "paused" : issue ? "unverified" : s.now<start ? "preopen"
-    : m.transferOnly && m.pot>0 ? "transfer" : listed ? "open" : "off";
+    : hold ? "paused" : issue ? "unverified" : !listed ? "held" : s.now<start ? "preopen" : "open";
   return {code,listed,start,close,officialEnd,issue};
 }
 
@@ -212,13 +212,11 @@ export function setDisplay(s,m,on) {
     m.wasShown=true;
     m.on=true;
     m.visible=true;
-    m.transferOnly=false;
   } else {
     if(m.on)m.wasShown=true;
     cancelOrders(s,m,()=>true,"hidden");
     m.visible=false;
-    m.transferOnly=m.pot>0;
-    m.on=m.transferOnly;
+    m.on=m.pot>0;
     for(const sc of s.ops?.schedules||[]) if(sc.status==="pending" && sc.marketIds.includes(m.id)){
       sc.marketIds=sc.marketIds.filter(id=>id!==m.id);
       if(!sc.marketIds.length) sc.status="cancelled";
@@ -235,7 +233,7 @@ export function addRevision(s,m,title) {
   (s.extraCatalog ??= []).push(c);
   catalog.push(c);
   s.ms.push({id,optionMap:structuredClone(c.options),question:c.title,on:false,visible:false,
-    pos:s.cash.map(()=>[0,0]),pot:0,orders:[],fills:[],transferOnly:false,paused:false,hold:false,
+    pos:s.cash.map(()=>[0,0]),pot:0,orders:[],fills:[],paused:false,hold:false,
     source:{...structuredClone(m.source),revision:1,receivedAt:s.now},
     participantSource:"member",fundingAccount:null,poolId:null,poolVersion:null,paid:null,sync:s.now});
   return id;
@@ -375,7 +373,7 @@ export function depth(m, u, d, sell) {
   return m.orders
     .filter(
       (o) =>
-        o.u !== u && !linked(m, o.u, u) && o.q && (!m.transferOnly || o.d === d) && (o.d === d ? o.sell !== sell : !o.sell && !sell),
+        o.u !== u && !linked(m, o.u, u) && o.q && (o.d === d ? o.sell !== sell : !o.sell && !sell),
     )
     .map((o) => ({ o, p: o.d === d ? o.p : 100 - o.p }))
     .sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.o.n - b.o.n);
@@ -403,7 +401,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
   if (isSuspended(s, u)) throw Error("suspended");
   expireOrders(s);
   if (
-    !["open","transfer"].includes(marketGate(s,m).code) ||
+    marketGate(s,m).code !== "open" ||
     closed(s, m) ||
     block(catalog[i]) ||
     ![0, 1, 2].includes(u) ||
@@ -415,7 +413,6 @@ export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
     p > 99
   )
     throw Error("invalid");
-  if (m.transferOnly && !sell) ioc=true;
   if (sell && free(m, u, d) < q)
     throw Error("balance");
   const charge = sell ? 0 : Math.min(peakBuyFreeze(p, q, m.terms), cap);
@@ -453,7 +450,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
     });
   }
   m.orders = m.orders.filter((o) => o.q);
-  if (a.q && !ioc && !(m.transferOnly && !sell)) {
+  if (a.q && !ioc) {
     m.orders.push(a);
     r.left = a.q;
   }

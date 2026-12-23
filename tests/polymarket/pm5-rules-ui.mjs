@@ -235,13 +235,14 @@ try {
       assert.match(await text("#preview"), /單筆最多賣 50 份/);
       await p.locator("#qty").fill("50"); await act("review"); await act("send");
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1 && x.sell).length, 1);
-      // Hiding a question with holders leaves it transfer-only.
+      // A saved question stays in Saved, with its status, after the site stops listing it.
       await p.evaluate(async () => {
         const B = await import("/client/polymarket/pm5-book.js"), z = JSON.parse(localStorage.getItem("pm5.6-A"));
         B.setDisplay(z, z.ms[0], false); localStorage.setItem("pm5.6-A", JSON.stringify(z));
       });
       await member(); await act("fav");
-      assert.match(await text("#list"), /只轉讓/);
+      assert.match(await text("#list"), /持有至結算/);
+      assert.equal(await p.locator("#list .px").count(), 0);
     }),
     scene("fee terms lock at listing", async ({ o, op, state, member, text }) => {
       await op("nav:settings");

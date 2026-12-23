@@ -156,8 +156,8 @@ try {
     }
   }
 
-  // Scenario 2: after first buy only -> ops hide (D1 transfer-only) -> no bid possible ->
-  // seller lists 5 from positions -> other member takes -> no added pot.
+  // Scenario 2: ops stops listing a question that members hold -> orders refunded, no trading, shares kept ->
+  // listing it again restores trading.
   {
     const { ctx, errors, attach } = await openFreshContext(browser);
     try {
@@ -174,83 +174,54 @@ try {
       // First buy only: Member 乙 holds 100 YES, m0.pot = 100 U
       await buyQuickYes100(beta);
 
-      // Ops hides m0 -> D1 transfer-only
+      // The confirm dialog shows the refund before anything changes
+      let s = await stateOf(beta);
+      const open = s.ms[0].orders, refund = open.reduce((v, o) => v + (o.sell ? 0 : o.p * o.q * 10000), 0), maker = s.cash[2];
+      assert.ok(open.length && refund > 0);
       await ops.reload();
-      await ops.waitForSelector('[data-a="unlist-dlg:0"]');
       await click(ops, "unlist-dlg:0");
+      const dialog = await ops.locator("dialog[open]").innerText();
+      assert.match(dialog, new RegExp(`${open.length} 筆`));
+      assert.ok(dialog.replaceAll(",", "").includes((refund / 1e6).toFixed(2) + " U"), dialog);
+      assert.match(dialog, /持有人不能買賣/);
       await click(ops, "unlist-confirm:0");
-      let s = await stateOf(ops);
-      assert.equal(s.ms[0].transferOnly, true);
+      s = await stateOf(ops);
       assert.equal(s.ms[0].visible, false);
-      assert.equal(s.ms[0].on, true);
       assert.equal(s.ms[0].orders.length, 0);
       assert.equal(s.ms[0].pot, 100000000);
+      assert.equal(s.cash[2], maker + refund);
+      const row = ops.locator('tr[data-market="0"]');
+      assert.match(await row.innerText(), /持有至結算/);
+      assert.equal(await row.locator('[data-a="pause-dlg:0"]').count(), 0, "nothing left to halt");
 
-      // Guest must not see transfer filter or m0
-      await guestPage.goto(`${url}/client/polymarket/self.html?site=A&user=guest&view=market`);
-      await guestPage.waitForSelector("main");
-      assert.equal(await guestPage.locator('#status option[value="transfer"]').count(), 0);
-      assert.doesNotMatch(await guestPage.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
+      // Gone from the list for guests and members; a link does not open it for someone without a stake
+      for (const [page, user] of [[guestPage, "guest"], [alpha, "alpha"]]) {
+        await page.goto(`${url}/client/polymarket/self.html?site=A&user=${user}&view=market`);
+        await page.waitForSelector("#list");
+        assert.doesNotMatch(await page.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
+        await page.goto(`${url}/client/polymarket/self.html?site=A&user=${user}&m=0&side=YES`);
+        assert.match(await page.locator("main").innerText(), /未在本站發布或已下架/);
+      }
 
-      // Member 甲: m0 absent from normal list, disabled with no asks in transfer tab, cannot bid on either mode
-      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha&view=market`);
-      await alpha.waitForSelector("main");
-      assert.doesNotMatch(await alpha.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
-      await alpha.selectOption("#status", "transfer");
-      assert.match(await alpha.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
-      assert.equal(await alpha.locator('.q-px button[disabled]').count(), 2);
-
-      await alpha.locator('.q-title[data-a="open:0:0"]').click();
-      await click(alpha, "mode:quick");
-      assert.equal(await alpha.locator("#amt").isDisabled(), true);
-      assert.equal(await alpha.locator('[data-a="review"]').isDisabled(), true);
-      await click(alpha, "mode:limit");
-      assert.equal(await alpha.locator("#price").isDisabled(), true);
-      assert.equal(await alpha.locator("#qty").isDisabled(), true);
-      assert.equal(await alpha.locator('[data-a="review"]').isDisabled(), true);
-
-      // Seller (Member 乙) lists 5 YES @ 0.70 from My trades -> Positions
+      // The holder sees the shares and why they cannot be sold
       await beta.reload();
       await click(beta, "nav:my");
       await click(beta, "mytab:pos");
       await beta.locator(".prow summary").first().click();
-      await click(beta, "exit:0:0");
-      await click(beta, "mode:limit");
-      await beta.locator("#price").fill("0.70");
-      await beta.locator("#qty").fill("5");
-      await click(beta, "review");
-      await click(beta, "send");
-      await beta.locator(".result.wait").waitFor();
+      assert.match(await beta.locator(".pgroup").innerText(), /持有至結算/);
+      assert.equal(await beta.locator('[data-a="exit:0:0"]').count(), 0);
+      await beta.locator('.pgroup [data-a="open:0:0"]').click();
+      assert.match(await beta.locator(".ticket.closed").innerText(), /不能買賣/);
+      assert.equal(await beta.locator('[data-a="review"]').count(), 0);
 
-      s = await stateOf(beta);
-      assert.equal(s.ms[0].orders.length, 1);
-      assert.equal(s.ms[0].orders[0].sell, true);
-      assert.equal(s.ms[0].orders[0].q, 5);
-      assert.equal(s.ms[0].orders[0].p, 70);
-      assert.equal(s.ms[0].pot, 100000000);
-
-      // Other member (Member 甲) takes the 5 YES ask via transfer filter (forced IOC, no added pot)
-      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha&view=market`);
-      await alpha.selectOption("#status", "transfer");
-      const buyBtn = alpha.locator('[data-a="open:0:0:t"].px');
-      assert.equal(await buyBtn.isDisabled(), false);
-      assert.match(await buyBtn.innerText(), /0\.70/);
-      await buyBtn.click();
-      await click(alpha, "mode:limit");
-      assert.equal(await alpha.locator("#ioc").count(), 0, "IOC checkbox should be hidden and forced");
-      await alpha.locator("#price").fill("0.70");
-      await alpha.locator("#qty").fill("10");
-      await click(alpha, "review");
-      assert.match(await alpha.locator("dialog").innerText(), /5\s*\/\s*10/);
-      await click(alpha, "send");
-      await alpha.locator(".result.ok").waitFor();
-
-      s = await stateOf(alpha);
-      assert.equal(s.ms[0].pos[0][0], 5);
-      assert.equal(s.ms[0].pos[1][0], 95);
-      assert.equal(s.ms[0].pos[2][1], 100);
+      // Listing it again restores trading; canceled orders stay canceled
+      await click(ops, "relist:0");
+      await click(ops, "relist-confirm:0");
+      s = await stateOf(ops);
       assert.equal(s.ms[0].orders.length, 0);
-      assert.equal(s.ms[0].pot, 100000000, "transfer must not add pot");
+      await beta.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my`);
+      await beta.locator(".prow summary").first().click();
+      assert.equal(await beta.locator('[data-a="exit:0:0"]').count(), 1);
 
       assert.deepEqual(errors, []);
       console.log("SCENARIO 2 OK");
