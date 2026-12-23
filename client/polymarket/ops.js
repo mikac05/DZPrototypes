@@ -1,4 +1,5 @@
 import { report, bindReport, clearReport, refText } from "./reports.js";
+import { AREAS, defaultAreas, areaList, areasPage, areaForm, areaError, areaFilter, areaTab } from "./home-areas.js";
 import { toZhCN, applyZhCN } from "./zh-cn.js";
 import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout, setSuspended, isSuspended, quarantined, ruleBlocked, addRevision, syncCatalog, cancelOrders, orderCharge, marketFlows, WHY, TERMS } from "./pm5-book.js";
 import {
@@ -155,6 +156,7 @@ function defaultOps(baseState) {
       reserveFloor: 200,
     },
     markets,
+    homeAreas: defaultAreas(),
     schedules: [],
     reviews: [],
     tickets: [],
@@ -195,6 +197,7 @@ function hydrate(raw) {
         Object.assign(info, { suspectFills: trace.fills, links: trace.links });
       }
     }
+    base.ops.homeAreas = Array.isArray(base.ops.homeAreas) ? base.ops.homeAreas : defaultAreas();
     base.ops.schedules = Array.isArray(base.ops.schedules) ? base.ops.schedules : [];
     base.ops.reviews = (Array.isArray(base.ops.reviews) ? base.ops.reviews : [])
       .map((r) => (r.status === "pending" ? { ...r, status: "expired" } : r)); // saved before single-operator execution
@@ -218,7 +221,7 @@ if(runSchedules(s).length) {
   localStorage.setItem(key(),lastRaw);
 }
 
-const routes = new Set(["tree","events","reviews","log","settings","help","bets","finance","betsSite","ledgerSite","gamesSite","dailySite"]);
+const routes = new Set(["tree","events","reviews","log","settings","help","bets","finance","homeAreas","betsSite","ledgerSite","gamesSite","dailySite"]);
 let page = routes.has(params.get("page")) ? params.get("page") : "events"; // events | tree | reviews | settings | log | help | bets | finance
 let walkthroughOpen = false;
 let fabOpen = false;
@@ -553,6 +556,7 @@ function pageMeta() {
     settings: ["預測市場", "營運與風控設定"],
     log: ["系統管理", "操作日誌"],
     help: ["預測市場", "操作說明"],
+    homeAreas: ["遊戲管理","所有遊戲"],
     betsSite: ["遊戲管理","投注紀錄"],
     ledgerSite: ["財務管理","帳變紀錄"],
     gamesSite: ["報表統計","遊戲統計"],
@@ -596,7 +600,7 @@ function renderSidebar() {
             ${navBtn("help","操作說明",0,false,"DEMO")}
           </div>
         </details>
-        <details class="menu-group" open><summary>遊戲管理</summary><div class="menu-children">${navBtn("betsSite","投注紀錄")}</div></details>
+        <details class="menu-group" open><summary>遊戲管理</summary><div class="menu-children">${navBtn("homeAreas","所有遊戲")}${navBtn("betsSite","投注紀錄")}</div></details>
         <details class="menu-group" open><summary>財務管理</summary><div class="menu-children">${navBtn("ledgerSite","帳變紀錄")}</div></details>
         <details class="menu-group" open><summary>報表統計</summary><div class="menu-children">${navBtn("gamesSite","遊戲統計")}${navBtn("dailySite","營運統計")}</div></details>
         <details class="menu-group" open><summary>系統管理</summary><div class="menu-children">${navBtn("log","操作日誌")}</div></details>
@@ -2523,6 +2527,7 @@ function render() {
   else if (page === "help") bodyHtml = renderHelpPage();
   else if (page === "bets") bodyHtml = renderBetsPage();
   else if (page === "finance") bodyHtml = renderFinancePage();
+  else if (page === "homeAreas") bodyHtml = areasPage(s, fmt, esc);
 
   if(page.endsWith("Site")) bodyHtml=report(page,s,buildFillRows(),MEMBERS,fmt,esc);
   app.innerHTML = `
@@ -2540,6 +2545,19 @@ function render() {
   `;
   if (lang === "zh-CN") applyZhCN(app);
   bindReport(render);
+}
+
+// ---- Home sections ----
+const AREA_HIDE_NOTE = `<p>會員首頁不再顯示預測市場的分類鈕與卡片。</p><p>市場照常交易、開獎與派付，掛單不會撤銷。會員仍可從「帳戶」查看持倉與結算。</p><p>要停止交易，請到「已選事件」停盤或關閉展示。</p>`;
+function saveArea(areaKey, op, change) {
+  const find = (state) => {
+    const a = areaList(state).find((x) => x.key === areaKey);
+    return a ? { 遊戲區: AREAS[areaKey], 排序號: a.sort, 狀態: a.on ? "開啟" : "關閉", 備註: a.note } : null;
+  };
+  const before = find(s);
+  closeDialog();
+  commit((state) => { state.ops.homeAreas = change(areaList(state), state); }, `已${op.slice(0, 2)}「${AREAS[areaKey]}」遊戲區，會員首頁同步更新。`,
+    (state) => ({ module: "遊戲管理", op, biz: "AREA-" + areaKey, before, after: find(state) }));
 }
 
 // ---- Actions Dispatcher ----
@@ -3927,6 +3945,50 @@ function handleAction(actionStr) {
     return;
   }
 
+  // 遊戲管理 → 所有遊戲 → 主頁遊戲區管理
+  if (cmd === "area-tab") { areaTab(parts[1]); render(); return; }
+
+  if (cmd === "area-form") {
+    const areaKey = parts[1] || "";
+    openDialog(areaKey ? "修改" : "新增", areaForm(s, areaKey, esc),
+      `<button class="btn primary" data-a="area-save:${areaKey}">確定</button><button class="btn" data-a="dlg-close">取消</button>`);
+    return;
+  }
+
+  if (cmd === "area-save") {
+    const isNew = !parts[1], areaKey = parts[1] || $("#areaKey").value;
+    const next = { sort: Number($("#areaSort").value), note: $("#areaNote").value.trim() };
+    const err = areaError(s, areaKey, next.sort, isNew);
+    if (err) { $("#areaError").textContent = lang === "zh-CN" ? toZhCN(err) : err; return; }
+    saveArea(areaKey, isNew ? "新增主頁遊戲區" : "修改主頁遊戲區", (list, state) =>
+      isNew ? [...list, { key: areaKey, on: true, created: state.now, ...next }] : list.map((a) => (a.key === areaKey ? { ...a, ...next } : a)));
+    return;
+  }
+
+  if (cmd === "area-switch") {
+    const area = areaList(s).find((a) => a.key === parts[1]);
+    // Members may still hold positions, so say what closing the section does not do.
+    if (area.key === "pm" && area.on && parts[2] !== "ok") {
+      openDialog("關閉首頁的預測市場？", AREA_HIDE_NOTE,
+        `<button class="btn" data-a="dlg-close">取消</button><button class="btn danger-solid" data-a="area-switch:pm:ok">確認關閉</button>`);
+      return;
+    }
+    saveArea(area.key, area.on ? "關閉主頁遊戲區" : "開啟主頁遊戲區", (list) =>
+      list.map((a) => (a.key === area.key ? { ...a, on: !area.on } : a)));
+    return;
+  }
+
+  if (cmd === "area-del") {
+    openDialog(`刪除「${AREAS[parts[1]]}」遊戲區？`, parts[1] === "pm" ? AREA_HIDE_NOTE : "<p>刪除後會員首頁不再顯示這個遊戲區，之後可重新新增。</p>",
+      `<button class="btn" data-a="dlg-close">取消</button><button class="btn danger-solid" data-a="area-del-ok:${parts[1]}">確認刪除</button>`);
+    return;
+  }
+
+  if (cmd === "area-del-ok") {
+    saveArea(parts[1], "刪除主頁遊戲區", (list) => list.filter((a) => a.key !== parts[1]));
+    return;
+  }
+
   // Reset Site Demo
   if (cmd === "reset") {
     openDialog(
@@ -4065,7 +4127,12 @@ document.addEventListener("input", (e) => {
   }
 });
 
+document.addEventListener("reset", (e) => {
+  if (e.target?.id === "area-filter") { e.preventDefault(); areaFilter(null); render(); }
+});
+
 document.addEventListener("submit", (e) => {
+  if (e.target?.id === "area-filter") { e.preventDefault(); areaFilter(e.target); render(); return; }
   if (e.target?.id === "log-filter") {
     e.preventDefault();
     ui.logStart = $("#logStart")?.value || "";

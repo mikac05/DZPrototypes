@@ -4,7 +4,8 @@
 
 export const SITE_PAGES = ["lobby", "wallet", "account"];
 
-// Home categories in live order. Prediction Market sits after 推薦 and before 電子.
+// Order and visibility come from the back office (home-areas.js); by default Prediction Market
+// sits after 推薦 and before 電子.
 const CATS = [
   ["hot", "flame", "熱門", "Popular"],
   ["featured", "star", "特色", "Featured"],
@@ -70,9 +71,9 @@ export function siteBottom({ t, I, guest, page }) {
     .join("")}</nav>`;
 }
 
-// x.pmCards is supplied by the Prediction Market module; everything else is placeholder.
+// x.pmCards is supplied by the Prediction Market module, x.areas by the back office; the rest is placeholder.
 export function siteHome(x) {
-  const { t, I, pmCards } = x;
+  const { t, I, pmCards, areas } = x;
   const slides = [t("輪播圖 1", "Banner 1"), t("輪播圖 2", "Banner 2"), t("輪播圖 3", "Banner 3")];
   const game = (label, n) =>
     `<button class="g-card" style="--h:${HUES[n % HUES.length]}" data-a="sn:game"><span class="g-star">${I("star")}</span><span class="g-art" aria-hidden="true">${n + 1}</span><b>${label} ${n + 1}</b></button>`;
@@ -91,7 +92,7 @@ export function siteHome(x) {
     ["report", "market", "報表", "Report"],
     ["trade", "swap", "交易", "Records"],
   ];
-  const cats = pmCards ? CATS : CATS.filter(([k]) => k !== "pm");
+  const cats = areas.map((key) => CATS.find(([k]) => k === key)).filter((c) => c && (c[0] !== "pm" || pmCards));
   return `<h1 class="sr-only">${t("首頁", "Home")}</h1>
   <div class="s-car" tabindex="0" role="group" aria-label="${t("輪播圖", "Banners")}">${slides.map((l, n) => `<div class="s-slide" style="--h:${[214, 226, 200][n]}"><span>${l}</span></div>`).join("")}</div>
   <div class="s-events"><button data-a="sn:activity">${t("活動圖 1", "Event 1")}</button><button data-a="sn:activity">${t("活動圖 2", "Event 2")}</button></div>

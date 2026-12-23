@@ -7,7 +7,7 @@ import mimetypes
 root = Path(__file__).resolve().parents[1]
 client = "/client/polymarket/"
 files = {client + f for f in ("self.html", "team.html", "pm5.js", "pm5.css",
-                              "pm5-book.js", "pm5-rules.js", "pm5-site.js", "pm5-map.js", "pm5-site.css", "zh-cn.js", "ops.js", "ops.css", "reports.js")}
+                              "pm5-book.js", "pm5-rules.js", "pm5-site.js", "pm5-map.js", "pm5-site.css", "home-areas.js", "zh-cn.js", "ops.js", "ops.css", "reports.js")}
 files.add("/backoffice/polymarket/self.html")
 files |= {client + "screens/" + f.name for f in (root / "client/polymarket/screens").glob("*.jpg")}
 

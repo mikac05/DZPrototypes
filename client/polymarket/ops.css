@@ -1438,3 +1438,10 @@ dialog.market-side{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(6
 .halt-impact-item span{font-size:12px;color:var(--muted)}
 .halt-impact-item strong{font-size:15px;color:var(--text-strong);font-variant-numeric:tabular-nums}
 @media(max-width:520px){.halt-impact{grid-template-columns:1fr}}
+.areas .area-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:13px}
+.areas .empty-box{line-height:2.4}
+.area-form{display:grid;gap:14px}
+.area-icons{display:flex;gap:16px;flex-wrap:wrap}
+.area-icon{flex:1 1 200px;border:1px dashed var(--border);border-radius:5px;padding:16px;display:grid;gap:8px;justify-items:center;color:var(--muted);text-align:center}
+.area-icon span{font-size:24px;line-height:1}
+.areas td .btn.danger{background:none;border-color:transparent}
