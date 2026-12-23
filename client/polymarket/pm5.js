@@ -28,6 +28,7 @@ import {
 import { claimLeft, currentResult, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
 import { toZhCN as conv } from "./zh-cn.js";
 import { SITE_PAGES, siteRail, siteTop, siteBottom, siteHome } from "./pm5-site.js";
+import { visibleAreas } from "./home-areas.js";
 
 const ccMap = (x) =>
   ({
@@ -859,7 +860,7 @@ function lobbyCards() {
     })
     .join("");
 }
-const lobby = () => siteHome({ ...siteCtx(), pmCards: lobbyCards() });
+const lobby = () => siteHome({ ...siteCtx(), pmCards: lobbyCards(), areas: visibleAreas(s) });
 function home() {
   const { pub, gs, subs } = scopeCatalogs(),
     cnt = (k) =>
