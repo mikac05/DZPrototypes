@@ -1,5 +1,5 @@
 // PM-V5 player client (Prototype-only). Synthetic data, local storage, no remote calls.
-// Shared state: localStorage "pm5.6-<site>" (also read by the tenant back office).
+// Shared state: localStorage "pm5.7-<site>" (also read by the tenant back office).
 import {
   catalog as C,
   U,
@@ -22,10 +22,11 @@ import {
   chargedOpen,
   cancelOrders,
   syncCatalog,
+  openCase,
   WHY,
   TERMS,
 } from "./pm5-book.js";
-import { claimLeft, currentResult, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
+import { currentResult, reference, credited, heldFill as held, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
 import { toZhCN as conv } from "./zh-cn.js";
 import { SITE_PAGES, siteRail, siteTop, siteBottom, siteHome } from "./pm5-site.js";
 import { visibleAreas, entryOn } from "./home-areas.js";
@@ -132,7 +133,7 @@ let site = params.get("site") === "B" ? "B" : "A",
 
 // ?state=<id> replays one entry of the screen map (pm5-map.js) on separate storage.
 const mapId = /^[\w-]+$/.exec(params.get("state") || "")?.[0],
-  store = mapId ? `pm5.6-map-${mapId}-` : "pm5.6-";
+  store = mapId ? `pm5.7-map-${mapId}-` : "pm5.7-";
 if (mapId) for (const k of ["A", "B", "pref"]) localStorage.removeItem(store + k);
 const key = () => store + site,
   read = () => {
@@ -423,12 +424,10 @@ const issueText = (msg) =>
 function payoutInfo(m, who = u) {
   if (!m.paid)
     return { has: false, state: "pending", due: 0, paid: 0, owed: 0, refund: 0 };
-  const adj = m.adjust, c = adj?.cases?.[who];
-  const fix = adj ? adj.credits[who] - adj.recovered[who] : 0;
-  const paid = (m.paid.amounts?.[who] || 0) + fix;
+  const paid = credited(m, who);
   // After a correction the old batch is closed, so nothing stays owed from it.
-  const due = adj ? paid : m.paid.due?.[who] ?? paid;
-  const refund = (m.paid.feeRefunds?.[who] || 0) + (adj?.feeRefunds[who] || 0);
+  const due = m.final ? paid : m.paid.due?.[who] ?? paid;
+  const refund = m.paid.feeRefunds?.[who] || 0;
   const raw = m.paid.states?.[who];
   const state =
     raw === "failed" || raw === "unknown" || raw === "paid"
@@ -436,26 +435,21 @@ function payoutInfo(m, who = u) {
       : due > 0 && paid < due
         ? "unknown"
         : "paid";
-  return { has: true, state, due, paid, owed: Math.max(0, due - paid), refund, claim: claimLeft(c) + claimLeft(m.d2?.cases[who]) };
+  return { has: true, state, due, paid, owed: Math.max(0, due - paid), refund, claim: overpaid(m, who) };
 }
-// Official correction: what changed, what was credited, what is still under review.
-const fixing = (m) => !!(m.paid && m.notice && m.notice.d !== currentResult(m));
+// Official correction: what changed, what was credited, what is still being handled.
+const overpaid = (m, who) => (openCase(s, m) ? Math.max(0, -(reference(m, who) || 0)) : 0);
+const newResult = (m) => openCase(s, m)?.results.at(-1)?.d ?? currentResult(m);
+const fixing = (m) => !!m.paid && newResult(m) !== currentResult(m);
 function fixText(m, who = u) {
-  if (fixing(m)) return t(`官方已更正為 ${side(m.notice.d)}，本站處理中`, `Corrected to ${side(m.notice.d)}; processing`);
-  const lines = [
-    m.d2 && m.d2.items.some((x) => x.u === who) ? fixLine(t("截止提前，已逐筆核定", "Earlier close reviewed"), m.d2, who) : "",
-    m.adjust ? fixLine(t(`第 ${m.adjust.round} 次更正，結果改為 ${side(m.adjust.d)}`, `Correction ${m.adjust.round}: result is now ${side(m.adjust.d)}`), m.adjust, who) : "",
-  ].filter(Boolean);
-  return lines.join("<br>") || t("無", "None");
-}
-function fixLine(head, a, who) {
-  const left = claimLeft(a.cases[who]), got = a.credits[who], back = a.recovered[who];
+  if (fixing(m)) return t(`官方已更正為 ${side(newResult(m))}，本站處理中`, `Corrected to ${side(newResult(m))}; processing`);
+  const got = m.adjust?.credits[who], back = m.adjust?.recovered[who], left = overpaid(m, who);
   return [
-    head,
+    m.final ? t(`官方更正，結果改為 ${side(m.final.d)}`, `Corrected: result is now ${side(m.final.d)}`) : got || back ? t("人工核定", "Reviewed by support") : "",
     got ? t(`補派 ${money(got)} U`, `${money(got)} U credited`) : "",
     back ? t(`已返還 ${money(back)} U`, `${money(back)} U returned`) : "",
     left ? t(`多領 ${money(left)} U，客服會聯繫，不自動扣款`, `${money(left)} U overpaid; support will contact you, no automatic debit`) : "",
-  ].filter(Boolean).join(t("；", "; "));
+  ].filter(Boolean).join(t("；", "; ")) || t("無", "None");
 }
 function fillRefId(f, who) {
   return (f.ref || `F${f.seq}-${f.makerOrder ?? 0}`) + "-" + who;
@@ -466,11 +460,8 @@ function fillPrice(f, x) {
   if (f.makerSide === x) return f.makerSide === f.d ? f.p : 100 - f.p;
   return null;
 }
-// Fills held for review after an earlier close, or found invalid, never set a price.
-function heldFill(m, f) {
-  const info = s.ops?.markets?.[m.id]?.retroCloseInfo;
-  return !!info && info.status !== "validated" && !!info.suspectFills?.includes(f.ref);
-}
+// Fills after an earlier close never set a price while their case is open.
+const heldFill = (m, f) => held(s, m, f);
 const flagTag = (m, f) => (heldFill(m, f) ? `<span class="anom-tag">${t("核對中，不計估值", "Under review, not used for value")}</span>` : f.anomaly ? `<span class="anom-tag">${t("異常價", "Anomaly")}</span>` : "");
 function lastTrade(m, x) {
   for (const f of m.fills) {
@@ -700,7 +691,7 @@ function nonTradableBand(m, g) {
       text = t("已作廢 · 每份 0.50 U，另退手續費", "Voided · 0.50 U/sh, fees refunded");
       cls = "st-band-void";
     } else {
-      text = t(`✓ 結果 ${side(currentResult(m))} · 每份 1.00 U`, `✓ Result ${side(currentResult(m))} · 1.00 U/sh`) + (m.adjust ? t(" · 已更正", " · corrected") : "");
+      text = t(`✓ 結果 ${side(currentResult(m))} · 每份 1.00 U`, `✓ Result ${side(currentResult(m))} · 1.00 U/sh`) + (m.final ? t(" · 已更正", " · corrected") : "");
     }
   } else if (st === "pending") {
     text = t("待官方結果核對", "Awaiting official result");
@@ -1179,7 +1170,7 @@ function ticket(m) {
     return `<section class="ticket closed"><h2>${stChip(m)}</h2><p>${t("未成交委託已撤銷，原持倉保留。", "Open orders canceled. Existing positions remain.")}</p>${g.issue ? `<p class="inline-note">${I("alert")}<span>${esc(issueText(g.issue))}</span></p>` : ""}</section>`;
   if (st === "held")
     return `<section class="ticket closed"><h2>${stChip(m)}</h2><p>${t("本站已停止展示這一題，目前不能買賣。持倉保留，開獎後照常派付。", "This site no longer lists this question, so it cannot be traded. Positions stay and pay out at settlement.")}</p>${row(t("預計開獎", "Expected result"), fmtMs(g.officialEnd))}</section>`;
-  const fixNote = m.paid && (m.adjust || fixing(m)) ? `<p class="inline-note">${I("info")}<span>${guest ? t("官方結果已更正。", "The official result was corrected.") : fixText(m)}</span></p>` : "";
+  const fixNote = m.paid && (m.final || m.adjust || fixing(m)) ? `<p class="inline-note">${I("info")}<span>${guest ? t("官方結果已更正。", "The official result was corrected.") : fixText(m)}</span></p>` : "";
   if (m.paid && currentResult(m) === -1) {
     const pi = guest ? null : payoutInfo(m);
     const showRetry = !!(pi && pi.state !== "paid" && pi.due > 0);
@@ -1508,7 +1499,6 @@ function settleTab() {
     <ol class="tl">${step("done", "check", t("交易截止", "Trading closed"), fmtMs(g.close))}${step(paid ? "done" : "wait", paid ? "check" : "clock", t("官方結果", "Official result"), paid ? (currentResult(m) === -1 ? t("正式作廢", "Voided") : side(currentResult(m))) : t("待官方結果", "Waiting for official result"))}${payStep}${step(fixing(m) || pi.claim ? "warn" : paid && !showRetry ? "done" : "wait", fixing(m) || pi.claim ? "alert" : paid && !showRetry ? "check" : "clock", t("更正紀錄", "Corrections"), fixText(m))}</ol>
     ${showRetry ? row(t("應得派付", "Total due"), money(pi.due) + " U") + row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U", "warn") + row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "") : ""}
     ${paid && !showRetry ? row(t("累計實際派付", "Actually credited"), money(pi.paid) + " U") : pi.paid > 0 ? row(t("已入帳部分", "Credited so far"), money(pi.paid) + " U") : ""}
-    ${m.d2 && (m.d2.credits[u] || m.d2.recovered[u]) ? row(t("截止提前調整", "Earlier-close adjustment"), signed(m.d2.credits[u] - m.d2.recovered[u]) + " U") : ""}
     ${pi.refund ? row(t("退還手續費", "Fee refund"), money(pi.refund) + " U") : ""}
     ${paid && !showRetry ? row(t("本題損益（含費）", "P&L incl. fees"), signed(totalPnl) + " U", pnlCls(totalPnl)) : ""}
     <div class="oact"><button data-a="walletM:${m.id}">${t("帳變紀錄", "Account ledger")}</button><button data-a="appeal">${t("申訴", "Appeal")}</button></div></article>`;
@@ -1806,7 +1796,7 @@ function marketSig(st, idx, who, sideIdx) {
     orders: m.orders,
     fillsLen: m.fills.length,
     paid: m.paid,
-    adj: [m.adjust, m.notice, m.terms, m.riskMinutes, isSuspended(st, who), siteLimits(st), st.ops?.cfg?.marketLimits?.[idx]],
+    adj: [m.adjust, m.final, openCase(st, m), m.terms, m.riskMinutes, isSuspended(st, who), siteLimits(st), st.ops?.cfg?.marketLimits?.[idx]],
     av: who >= 0 ? available(st, who) : 0,
     fr: who >= 0 ? free(m, who, sideIdx) : 0,
   });

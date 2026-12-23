@@ -113,7 +113,7 @@ export function block(c) {
 export const now0 = Date.parse("2027-01-01T12:00:00Z");
 export function initial(site = "A") {
   const s = {
-    site,
+    site, cases: [],
     now: now0,
     zone: site === "A" ? "Asia/Taipei" : "America/New_York",
     seq: 0,
@@ -224,8 +224,8 @@ export function setDisplay(s,m,on) {
   }
 }
 
-// List the revised question as its own market: new book, no shared orders or holdings (2.3).
-export function addRevision(s,m,title) {
+// Demo only: adds a synthetic question to the example.
+export function addQuestion(s,m,title) {
   const id=s.ms.length, c=structuredClone(catalog[m.id]);
   c.title=title.zh; c.en=title.en;
   c.options=c.options.map((o,d)=>({...o,id:id+"-"+d}));
@@ -344,8 +344,7 @@ export const WHY = {
   fee: ["作廢退手續費", "Fee refund on void"],
   win: ["正常結算", "Settlement"],
   void: ["作廢結算", "Void settlement"],
-  correct: ["官方更正", "Official correction"],
-  d2: ["截止異動調整", "Earlier-close adjustment"],
+  adjust: ["更正補款", "Correction credited"],
   consent: ["會員同意返還", "Returned with your consent"],
 };
 // Every cancellation goes through here: refund once, unlock, and keep a record with its reason.
@@ -511,22 +510,14 @@ export function retryPayout(s,m,u,action) {
   if(!p || p.void || !p.due[u]) return false;
   if(p.states[u]==="unknown" && action==="not_credited"){p.states[u]="failed";return true}
   if(p.states[u]==="unknown" && action==="confirmed") return credit(s,m,u);
-  // An official correction replaces the old batch. Only the corrected amount may be paid.
-  if(m.notice && m.notice.d!==p.d) return false;
+  // An open case holds the rest of the batch until a person decides.
+  if(quarantined(s,m)) return false;
   if(p.states[u]==="failed" && action==="retry") return credit(s,m,u);
   return false;
 }
-// Conflict or early-close quarantine. The case record decides, so pausing or resuming cannot lift it.
-export function quarantined(s,m) {
-  const x=s.ops?.markets?.[m.id], info=x?.retroCloseInfo;
-  return ["conflict","retro_close"].includes(x?.mode) || !!(info && !["validated","completed"].includes(info.status));
-}
-// The question changed after trading (2.3). The original only settles once someone confirms that
-// the official result answers the original terms. The new draft never blocks it.
-export function ruleBlocked(s,m) {
-  const x=s.ops?.markets?.[m.id];
-  return x?.pendingSyncChange==="rule_change" || !!(x?.ruleChange && x.ruleChange.status!=="confirmed");
-}
+// One open case per market. While it holds the market, nothing trades and nothing is paid.
+export const openCase = (s,m) => (s.cases||[]).find(c=>c.market===m.id && !c.closedAt);
+export const quarantined = (s,m) => !!openCase(s,m)?.hold;
 export function settle(s,m,id,faults={}) {
   // Display and provider availability never erase settlement rights.
   if(!Number.isFinite(m.source.officialEnd) || s.now<m.source.officialEnd || !closed(s,m)
@@ -537,8 +528,7 @@ export function settle(s,m,id,faults={}) {
     return false;
   }
   if(!validMap(m,catalog[m.id]) || !m.source.fresh ||
-    quarantined(s,m) ||
-    ruleBlocked(s,m))
+    quarantined(s,m))
     throw Error("conflict");
   // Positions are indexed by outcome. The order of the option list never decides who is paid.
   const d=["YES","NO"].indexOf(m.optionMap.find(o=>o.id===id)?.outcome);
@@ -553,9 +543,9 @@ export function settle(s,m,id,faults={}) {
   return true;
 }
 const sumOf = (items) => items.reduce((a, x) => a + x, 0);
-// Tenant reserve paid out for this market, less what was actually returned.
+// Tenant reserve used by this market: credits, less returns, less the unpaid money of a replaced batch.
 export const reserveUsed = (m) =>
-  (m.adjust ? m.adjust.fromReserve - sumOf(m.adjust.recovered) : 0) + (m.d2 ? sumOf(m.d2.credits) - sumOf(m.d2.recovered) : 0);
+  (m.adjust ? sumOf(m.adjust.credits) - sumOf(m.adjust.recovered) : 0) - (m.toReserve?.amount || 0);
 export function audit(s) {
   const balances=s.cash.map(()=>1000*U);
   for (let i=s.ledger.length-1;i>=0;i--) {
@@ -569,7 +559,7 @@ export function audit(s) {
     s.ms.every(m=>marketAccounting(m).difference===0) &&
     s.ms.every(
       (m) =>
-        m.pot>=0 && (!m.paid || (m.paid.void || m.adjust ? m.pot===0 :
+        m.pot>=0 && (!m.paid || (m.paid.void || m.final ? m.pot===0 :
           m.paid.due.every((v,u)=>v===m.pos[u][m.paid.d]*U &&
             m.paid.amounts[u]===(m.paid.states[u]==="paid"?v:0)) &&
           m.paid.due.reduce((v,x,u)=>v+x-m.paid.amounts[u],0)===m.pot)) &&
@@ -622,8 +612,8 @@ export function positionSummary(m,u) {
   const receivable=pending?p.due[u]:0;
   const cost=S[0].c+S[1].c;
   const settlement=p&&!pending?p.amounts[u]-cost:null;
-  const a=m.adjust, refund=(p?.feeRefunds?.[u]||0)+(a?.feeRefunds[u]||0);
-  const adjusted=(a?a.credits[u]-a.recovered[u]:0)+(m.d2?m.d2.credits[u]-m.d2.recovered[u]:0);
+  const a=m.adjust, refund=p?.feeRefunds?.[u]||0;
+  const adjusted=a?a.credits[u]-a.recovered[u]:0;
   return {S,resale,purchases,grossSales,netSales,receivable,pending,cost,
     settlement,refund,adjusted,realized:resale,settle:(settlement??0)+refund+adjusted};
 }
@@ -631,8 +621,8 @@ export function marketAccounting(m) {
   const sum=(items,fn)=>items.reduce((a,x)=>a+fn(x),0);
   const opening=sum(m.fills,f=>f.d===f.makerSide?0:f.q*U);
   const payouts=sum(m.paid?.amounts||[],v=>v);
-  const refunds=sum(m.paid?.feeRefunds||[],v=>v)+sum(m.adjust?.feeRefunds||[],v=>v);
-  const adjusted=m.adjust?sum(m.adjust.credits,v=>v)-m.adjust.fromReserve:0; // paid from collateral
+  const refunds=sum(m.paid?.feeRefunds||[],v=>v);
+  const adjusted=m.toReserve?.amount||0; // left the collateral for the tenant reserve
   const buyFees=sum(m.fills,f=>f.sell?0:f.f), sellFees=sum(m.fills,f=>f.sell?f.f:0);
   const awaiting=m.paid?m.pot:0;
   return {opening,payouts,refunds,buyFees,sellFees,awaiting,locked:m.pot-awaiting,
@@ -643,6 +633,6 @@ export function marketFlows(m) {
   const p=m.paid, out=[];
   for(const f of m.fills) if(f.d!==f.makerSide) out.push({time:f.time,kind:"opening",amount:f.q*U});
   (p?.amounts||[]).forEach((v,u)=>{if(v)out.push({time:p.creditedAt?.[u]??p.at,kind:"payouts",amount:-v})});
-  for(const r of m.adjust?.rounds||[]) if(r.fromPot) out.push({time:r.at,kind:"adjusted",amount:-r.fromPot});
+  if(m.toReserve) out.push({time:m.toReserve.at,kind:"adjusted",amount:-m.toReserve.amount});
   return out;
 }
