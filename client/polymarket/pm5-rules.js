@@ -1,6 +1,6 @@
 // PM-V5 rules outside continuous matching: limits, order charge and refund, retro close, void, correction.
 // Pure functions over the pm5-book state (integer micro-U). Shared by the back office and the team-page lab.
-import { U, peakBuyFreeze, post, memberLeg, closed, quarantined } from "./pm5-book.js";
+import { U, peakBuyFreeze, post, memberLeg, closed, quarantined, cancelOrders } from "./pm5-book.js";
 
 export const DEFAULT_LIMITS = { maxOrderAmount: 500, maxOrderShares: 1000, maxPosition: 2000, maxOpenBuy: 1000, maxOpenOrders: 20, dailyBuyLimit: 2000 };
 export const QUOTE_MS = 30000; // prototype value, the real lifetime is a technical setting
@@ -53,7 +53,8 @@ export function countCheck(s, u, limits) {
 export const siteLimits = (s) => ({ ...DEFAULT_LIMITS, ...(s.ops?.cfg?.limits || {}) });
 export function orderCheck(s, m, u, d, sell, p, q, ioc) {
   const site = siteLimits(s);
-  if (sell) return ioc ? null : countCheck(s, u, site);
+  // The share cap covers sells as well, including ones that never rest.
+  if (sell) return site.maxOrderShares && q > site.maxOrderShares ? { code: "ORDER_LIMIT" } : ioc ? null : countCheck(s, u, site);
   const own = s.ops?.cfg?.marketLimits?.[m.id] || {};
   return limitCheck(s, m, u, d, p, q, site, ioc) ||
     limitCheck(s, m, u, d, p, q, { maxOrderAmount: own.maxOrderAmount }, ioc) ||
@@ -77,7 +78,7 @@ export function limitCheck(s, m, u, d, p, q, limits, ioc = false) {
 }
 
 // Lowered limits or a new site day: keep the oldest orders that fit, cancel the others whole. Positions stay.
-export function enforceLimits(s, limits, perMarket = {}) {
+export function enforceLimits(s, limits, perMarket = {}, why = "limit") {
   const cancelled = [];
   for (const u of members) {
     let used = 0, count = 0;
@@ -86,17 +87,16 @@ export function enforceLimits(s, limits, perMarket = {}) {
     for (const { m, o, amount } of orders.sort((a, b) => a.o.n - b.o.n)) {
       const own = perMarket[m.id] || {}, inMarket = marketUsed[m.id] || 0;
       const key = m.id + "-" + o.d, held = m.pos[u][o.d];
-      const over = o.sell ? limits.maxOpenOrders && count + 1 > limits.maxOpenOrders :
+      const over = (limits.maxOrderShares && o.q > limits.maxOrderShares) || (o.sell ? limits.maxOpenOrders && count + 1 > limits.maxOpenOrders :
         (limits.maxPosition && held + (waiting[key] || 0) + o.q > limits.maxPosition) ||
         (limits.maxOrderAmount && amount > limits.maxOrderAmount * U) ||
-        (limits.maxOrderShares && o.q > limits.maxOrderShares) ||
         (limits.maxOpenBuy && used + amount > limits.maxOpenBuy * U) ||
         (limits.maxOpenOrders && count + 1 > limits.maxOpenOrders) ||
         (limits.dailyBuyLimit && spent + used + amount > limits.dailyBuyLimit * U) ||
         (own.maxOrderAmount && amount > own.maxOrderAmount * U) ||
-        (own.maxOpenBuy && inMarket + amount > own.maxOpenBuy * U);
+        (own.maxOpenBuy && inMarket + amount > own.maxOpenBuy * U));
       if (over) {
-        m.orders = m.orders.filter((x) => x.n !== o.n);
+        cancelOrders(s, m, (x) => x.n === o.n, why);
         cancelled.push({ u, market: m.id, n: o.n, amount });
       } else {
         used += amount;
@@ -146,18 +146,19 @@ export function voidPlan(s, m) {
 export function applyVoid(s, m, plan) {
   if (m.paid) throw Error("已開始派付，請改用改判更正");
   if (!closed(s, m)) throw Error("尚未截止，不能作廢結算");
+  if (!Number.isFinite(m.source.officialEnd) || s.now < m.source.officialEnd) throw Error("還沒到官方開獎時刻，不能作廢入帳");
   if (m.source.voidAllowed !== true) throw Error("原約沒有允許作廢，不能執行");
   if (quarantined(s, m)) throw Error("成交還在隔離核對，不能作廢");
   if (plan.stamp !== stamp(s, m, -1)) throw Error("試算已過期，請重新預覽");
   if (plan.principal !== m.pot) throw Error("應派金額與履約款不符");
   const key = [s.site, m.id, "VOID"].join("-");
   for (const x of plan.items) {
-    post(s, m, x.u, "作廢返還", x.principal, key + "-P-" + x.u);
-    post(s, m, x.u, "退費", x.feeRefund, key + "-F-" + x.u);
+    post(s, m, x.u, "派付", x.principal, key + "-P-" + x.u, { why: "void" });
+    post(s, m, x.u, "退款", x.feeRefund, key + "-F-" + x.u, { why: "fee" });
   }
   s.fees -= plan.feeRefund;
   m.pot = 0;
-  m.orders = [];
+  cancelOrders(s, m, () => true, "closed");
   m.paid = { id: "VOID", d: -1, void: true, at: s.now,
     amounts: plan.items.map((x) => x.principal), feeRefunds: plan.items.map((x) => x.feeRefund) };
 }
@@ -188,12 +189,13 @@ export function applyCorrection(s, m, plan, reserve) {
   if (plan.fromReserve > reserve) throw Error("更正預備款不足，整批暫停，請先補足");
   const zero = () => members.map(() => 0);
   const a = (m.adjust ??= { d: null, round: 0, credits: zero(), recovered: zero(), feeRefunds: zero(),
-    fromReserve: 0, cases: members.map(() => null), history: [] });
+    fromReserve: 0, cases: members.map(() => null), history: [], rounds: [] });
   a.round += 1;
+  a.rounds.push({ at: s.now, d: plan.d, credit: plan.credit, fromPot: plan.fromPot, fromReserve: plan.fromReserve });
   const key = [s.site, m.id, "ADJ" + a.round].join("-");
   for (const x of plan.items) {
-    post(s, m, x.u, "改判補派", x.credit, key + "-P-" + x.u);
-    post(s, m, x.u, "退費", x.feeRefund, key + "-F-" + x.u);
+    post(s, m, x.u, "補派", x.credit, key + "-P-" + x.u, { why: "correct" });
+    post(s, m, x.u, "退款", x.feeRefund, key + "-F-" + x.u, { why: "fee" });
     a.credits[x.u] += x.credit;
     a.feeRefunds[x.u] += x.feeRefund;
     // One live claim per account. The previous one becomes history, never an extra debt.
@@ -214,8 +216,44 @@ export function recover(s, m, u, amount, spendable) {
   const c = m.adjust?.cases[u];
   if (!c || !Number.isSafeInteger(amount) || amount <= 0 || amount > c.amount - c.recovered) throw Error("超過待追回金額");
   if (amount > spendable) throw Error("會員可用餘額不足，不可產生負餘額");
-  post(s, m, u, "已授權返還", -amount, [s.site, m.id, "REC", c.round, u, c.recovered].join("-"));
+  post(s, m, u, "追回", -amount, [s.site, m.id, "REC", c.round, u, c.recovered].join("-"), { why: "correct" });
   c.recovered += amount;
   m.adjust.recovered[u] += amount;
+  return amount;
+}
+
+// ---- D2 invalid fills: people decide each amount, the market then pays by holdings as usual (R1223.15).
+// Credits come from the tenant reserve. A claim is only listed, never debited. Fills and holdings stay. ----
+export function d2Members(m, info) {
+  const refs = new Set(info?.suspectFills || []), gs = new Set(info?.suspectMerges || []);
+  const ids = new Set(m.fills.filter((f) => refs.has(f.ref)).flatMap((f) => [f.maker, f.taker]));
+  for (const g of m.mergeLog || []) if (gs.has("G" + g.seq)) ids.add(g.u);
+  return [...ids].sort();
+}
+export function applyD2(s, m, info, items, reserve) {
+  if (info?.status !== "adjusted" || m.d2) throw Error("這個案件目前不能結案");
+  if (m.paid) throw Error("這場已派付，請改用改判更正");
+  const want = d2Members(m, info);
+  if (items.length !== want.length || want.some((u) => items.filter((x) => x.u === u).length !== 1)) throw Error("每位受影響會員都要有處理結果");
+  if (items.some((x) => !Number.isSafeInteger(x.amount) || !x.note?.trim())) throw Error("請填每位會員的差額與處理說明，不需調整請填 0");
+  const need = sum(items, (x) => Math.max(x.amount, 0));
+  if (need > reserve) throw Error("更正預備款不足，請先補足再結案");
+  const zero = () => members.map(() => 0);
+  m.d2 = { at: s.now, credits: zero(), recovered: zero(), cases: members.map(() => null), items: structuredClone(items) };
+  for (const x of items) {
+    post(s, m, x.u, "補派", Math.max(x.amount, 0), [s.site, m.id, "D2", "P", x.u].join("-"), { why: "d2" });
+    m.d2.credits[x.u] = Math.max(x.amount, 0);
+    if (x.amount < 0) m.d2.cases[x.u] = { u: x.u, amount: -x.amount, recovered: 0 };
+  }
+  info.status = "completed";
+  return reserve - need;
+}
+export function recoverD2(s, m, u, amount, spendable) {
+  const c = m.d2?.cases[u];
+  if (!c || !Number.isSafeInteger(amount) || amount <= 0 || amount > c.amount - c.recovered) throw Error("超過待追回金額");
+  if (amount > spendable) throw Error("會員可用餘額不足，不可產生負餘額");
+  post(s, m, u, "追回", -amount, [s.site, m.id, "D2", "REC", u, c.recovered].join("-"), { why: "d2" });
+  c.recovered += amount;
+  m.d2.recovered[u] += amount;
   return amount;
 }

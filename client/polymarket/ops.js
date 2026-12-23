@@ -1,6 +1,6 @@
 import { report, bindReport, clearReport } from "./reports.js";
 import { toZhCN, applyZhCN } from "./zh-cn.js";
-import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout, setSuspended, isSuspended, quarantined, TERMS } from "./pm5-book.js";
+import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout, setSuspended, isSuspended, quarantined, ruleBlocked, addRevision, syncCatalog, cancelOrders, orderCharge, marketFlows, WHY, TERMS } from "./pm5-book.js";
 import {
   catalog as C,
   U,
@@ -14,11 +14,11 @@ import {
   settle,
   audit,
 } from "./pm5-book.js";
-import { voidPlan, applyVoid, correctionPlan, applyCorrection, currentResult, recover, enforceLimits, retroTrace, newDay, DEFAULT_LIMITS } from "./pm5-rules.js";
+import { voidPlan, applyVoid, correctionPlan, applyCorrection, currentResult, recover, enforceLimits, retroTrace, newDay, applyD2, recoverD2, d2Members, DEFAULT_LIMITS } from "./pm5-rules.js";
 
 /* =========================================================================
  * PM-V5 Tenant Backoffice (ADMIN ONLY)
- * Shared state key: pm5.4-{site} (A / B), synced via localStorage storage event.
+ * Shared state key: pm5.5-{site} (A / B), synced via localStorage storage event.
  * Uses the shared PM-V5 trading gate. No tenant inventory / market-making supply UI.
  * Synthetic prototype — no external provider, wallet, or network calls.
  * ========================================================================= */
@@ -83,7 +83,7 @@ const sideLabel = (d) => (d === 0 ? "YES" : d === 1 ? "NO" : "作廢");
 const cash = (micro) => +(micro / U).toFixed(6);
 const cashFixed = (micro) => cash(micro).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});
 const px = (cents) => (cents / 100).toFixed(2);
-const key = (st = site) => "pm5.4-" + st;
+const key = (st = site) => "pm5.5-" + st;
 
 function fmt(ts, tz = s.zone) {
   if (!ts) return "—";
@@ -126,8 +126,9 @@ function defaultOps(baseState) {
       lastSyncSummary: m.sync ? "最近同步無異動" : "尚未手動同步",
       pendingSyncChange: null, // null | "copy" | "extend" | "rule_change"
       payoutStates: {}, // { [u]: "paid" | "failed" | "unknown" }
-      draftV2: null,
-      retroCloseInfo: null,
+      draftV2: null, // the revised question: { state: draft | published | dropped, newId }
+      ruleChange: null, // the original after a revision: { status: review | confirmed | unresolved }
+      retroCloseInfo: null, // status: pending | validated | adjusted | completed
       officialNotice: null, // { d: 0 | 1 | -1, revision } from the provider, never typed by an operator
     };
   }
@@ -168,6 +169,7 @@ function defaultOps(baseState) {
 
 function hydrate(raw) {
   const base = raw || initial(site);
+  syncCatalog(base);
   const def = defaultOps(base);
   if (!base.ops) {
     base.ops = def;
@@ -252,6 +254,7 @@ const ui = {
 
   finTab: "markets", // markets | ledger | crosscheck
   finMember: "all",
+  finDay: "", // site day, empty for the running total
 
   logStart: "",
   logEnd: "",
@@ -266,7 +269,7 @@ const ui = {
 };
 
 // Apply saved theme
-if (localStorage.getItem("pm5.4-theme") === "light") {
+if (localStorage.getItem("pm5.5-theme") === "light") {
   document.documentElement.classList.add("light");
 }
 
@@ -371,7 +374,7 @@ function commit(mutator, toastMsg, logInfo = null) {
     for (const m of clone.ms) {
       const meta = clone.ops.markets[m.id];
       m.paused = !!m.hold || ["paused","conflict","retro_close"].includes(meta.mode);
-      if(m.paused || closed(clone,m)) m.orders=[];
+      if(m.paused || closed(clone,m)) cancelOrders(clone,m,()=>true,closed(clone,m)?"closed":"halt");
       meta.payoutStates=m.paid?.states || meta.payoutStates;
     }
     if (!audit(clone)) { // commit all mutations together
@@ -394,6 +397,7 @@ function commit(mutator, toastMsg, logInfo = null) {
     render();
     return true;
   } catch (err) {
+    syncCatalog(s);
     show(err?.message || "操作未完成，請確認場次狀態與餘額。");
     return false;
   }
@@ -411,15 +415,27 @@ const hasFailedPayout = m => !!m.paid?.states?.some(x=>x==="failed" || x==="unkn
 function canResolve(state,m) {
   const meta=state.ops.markets[m.id];
   return (m.on || m.fills.length>0) && !m.paid && closed(state,m) && state.now>=m.source.officialEnd && m.source.fresh &&
-    !meta.draftV2 && meta.pendingSyncChange!=="rule_change" && !quarantined(state,m) &&
+    !ruleBlocked(state,m) && !quarantined(state,m) &&
     meta.officialNotice?.d!==-1;
 }
 // A void needs an official void, terms that allow it, and no payout yet (08A).
 function canVoid(state,m) {
   const meta=state.ops.markets[m.id];
-  return (m.on || m.fills.length>0) && !m.paid && closed(state,m) && m.source.fresh && m.source.voidAllowed===true &&
-    meta.officialNotice?.d===-1 && !meta.draftV2 && meta.pendingSyncChange!=="rule_change" && !quarantined(state,m);
+  return (m.on || m.fills.length>0) && !m.paid && closed(state,m) && state.now>=m.source.officialEnd && m.source.fresh &&
+    m.source.voidAllowed===true && meta.officialNotice?.d===-1 && meta.pendingSyncChange!=="rule_change" && !quarantined(state,m);
 }
+const known = (m) => m.on || m.fills.length > 0;
+// Cases that wait for a person on the 異常與更正 page.
+const openCase = (m) => {
+  const meta = getMeta(m);
+  if (!known(m)) return "";
+  // The original may settle first; the draft still needs a decision.
+  if (m.paid) return meta.draftV2?.state === "draft" ? "rule" : "";
+  if (meta.mode === "conflict") return "conflict";
+  if (quarantined(s, m)) return "d2";
+  if (meta.pendingSyncChange !== "rule_change" && (ruleBlocked(s, m) || meta.draftV2?.state === "draft")) return "rule";
+  return "";
+};
 // Pausing never replaces a quarantine mode.
 const park = (meta) => { if (!["conflict","retro_close"].includes(meta.mode)) meta.mode = "paused"; };
 const canCorrect = (m) => !!m.paid && m.notice != null && m.notice.d !== currentResult(m);
@@ -432,8 +448,13 @@ function marketStatus(m) {
   if(hasFailedPayout(m)) return tag("payout_issue",m.paid.states.includes("unknown")?"入帳待查":"派付失敗","danger",0,"先查原單，已入帳者跳過");
   if(m.paid) return tag("settled","已結算 · "+sideLabel(currentResult(m)),"good",8,m.adjust?"已依官方更正調整":"");
   if(meta.mode==="conflict") return tag("conflict","結果衝突","danger",0,"核對官方唯一結果");
-  if(quarantined(s,m)) return tag("retro_close","截止異動","danger",0,"核對受影響的成交");
-  if(meta.draftV2 || meta.pendingSyncChange==="rule_change") return tag("paused","題意異動","danger",1,meta.draftV2?"原題保留，草稿待核對":"同步後核對新版本");
+  if(quarantined(s,m)) return tag("retro_close","截止異動","danger",0,getMeta(m).retroCloseInfo?.status==="adjusted"?"人工處理中，結案後才派付":"核對受影響的成交");
+  if(meta.pendingSyncChange==="rule_change") return tag("rule_change","題意異動","danger",1,"同步後核對新版本");
+  if(meta.ruleChange?.status==="review") return tag("rule_change","題意異動","danger",1,"確認原場怎麼結算");
+  if(meta.ruleChange?.status==="unresolved") return tag("rule_change","長期未決","warn",1,"等官方依原規則給結果，或正式作廢");
+  if(meta.draftV2?.state==="draft") return tag("rule_change","新版待決定","warn",2,"決定是否發布新版題目");
+  if(meta.ruleChange && gate.code!=="pending") return tag("paused","停止交易","blue",6,"依原規則等待開獎");
+  if(meta.officialNotice?.d===-1 && s.now<m.source.officialEnd) return tag("pending","等待作廢結算","blue",6,"已收到作廢通知，"+fmtShort(m.source.officialEnd)+" 後執行");
   if(gate.code==="pending") {
     if(!m.source.fresh) return tag("pending","來源待核對","danger",1,"重查來源後才能派付");
     if(s.now<m.source.officialEnd) return tag("pending","等待開獎","blue",6,"預計 "+fmtShort(m.source.officialEnd));
@@ -474,8 +495,11 @@ function totalPositions(m) {
 
 function countPendingTodos() {
   const marketAnomalies = s.ms.filter(m=>(m.on||m.fills.length)&&marketStatus(m).anomaly).length;
-  const pendingReviews = s.ms.filter((m) => canCorrect(m) || canVoid(s, m)).length;
-  return { marketAnomalies, pendingReviews, total: marketAnomalies + pendingReviews };
+  const review = (m) => canCorrect(m) || canVoid(s, m) || !!openCase(m);
+  const pendingReviews = s.ms.filter(review).length;
+  // One market is one task, even when both pages list it.
+  const total = s.ms.filter((m) => review(m) || (known(m) && marketStatus(m).anomaly)).length;
+  return { marketAnomalies, pendingReviews, total };
 }
 
 function buildFillRows() {
@@ -486,18 +510,16 @@ function buildFillRows() {
     rows.push({...l,u,side:l.x,marketId:m.id,marketTitle:c.title,event:c.event,version:meta.version,
       fillId:f.ref+"-"+u, tradeId:f.ref, orderId:site+"-O"+l.seq, role:u===f.maker?"Maker":"Taker",
       time:f.time, status:state==="failed"?"派付失敗":state==="unknown"?"入帳待查":
-        m.paid?(m.paid.void?"已作廢":"已結算"):closed(s,m)?"待開獎":"已成交",
-      suspect:meta.retroCloseInfo?.status!=="validated" && !!meta.retroCloseInfo?.suspectFills?.includes(f.ref)});
+        m.paid?(currentResult(m)===-1?"已作廢":m.adjust?"已更正":"已結算"):closed(s,m)?"待開獎":"已成交",
+      suspect:meta.retroCloseInfo?.status!=="validated" && meta.retroCloseInfo?.status!=="completed" && !!meta.retroCloseInfo?.suspectFills?.includes(f.ref)});
   }
   return rows.sort((a,b)=>b.time-a.time || b.seq-a.seq);
 }
 
 function buildLedgerRows(){
-  const rows=s.ledger.map(e=>({time:e.time,u:e.u,marketId:e.market,marketTitle:C[e.market].title,
-    type:e.type,amount:e.delta,kind:"cash",ref:e.ref}));
-  for(const m of s.ms)for(const o of m.orders)if(!o.sell)rows.push({time:o.time,u:o.u,marketId:m.id,
-    marketTitle:C[m.id].title,type:"委託扣款（掛單中）",kind:"order",amount:o.p*10000*o.q,ref:site+"-O"+o.n});
-  return rows.sort((a,b)=>b.time-a.time);
+  // The same entries as 財務管理 → 帳變紀錄 and the member wallet.
+  return s.ledger.map(e=>({time:e.time,u:e.u,marketId:e.market,marketTitle:C[e.market].title,
+    type:e.type,why:WHY[e.why]?.[0]||"",amount:e.delta,after:e.after,ref:e.ref}));
 }
 
 // ---- Dialog Helpers ----
@@ -723,7 +745,7 @@ function eventRows() {
   return s.ms.filter(m=>m.on || pendingSchedule(m.id) || m.wasShown).map(m=>{
     const c=C[m.id], sc=pendingSchedule(m.id);
     const st=sc?{code:"scheduled",label:"已預約",cls:"blue",priority:3}:marketStatus(m);
-    const group=st.code==="conflict"||st.code==="retro_close"?"paused":
+    const group=["conflict","retro_close","rule_change"].includes(st.code)?"paused":
       st.code==="payout_issue"?"pending":st.code==="voided"?"settled":st.code;
     return {m,c,sc,st,group};
   }).filter(({m,c})=>(!ui.evCat||ui.evCat===c.group) &&
@@ -789,9 +811,9 @@ function renderMarketRow({m,c,sc,st}) {
   if(sc) primary=btn("schedule-view","管理預約","primary");
   else if(hasFailedPayout(m)) primary=btn("retry-pay",m.paid.states.includes("unknown")?"查原單":"補派","primary");
   else if(canResolve(s,m) && (meta.missed||meta.blockedResult)) primary=btn("retry-res","補開獎","primary");
-  else if(["conflict","retro_close","correction","void_ready"].includes(st.code)) primary=`<button class="btn sm primary" data-a="nav:reviews">查看異常</button>`;
   else if(meta.pendingSyncChange==="rule_change") primary=btn("sync","同步異動","primary");
-  else if(!done && m.paused && !marketGate(s,m).issue && !meta.draftV2) primary=btn("resume-dlg","覆核復盤","primary");
+  else if(["conflict","retro_close","rule_change","correction","void_ready"].includes(st.code)) primary=`<button class="btn sm primary" data-a="nav:reviews">查看異常</button>`;
+  else if(!done && m.paused && !marketGate(s,m).issue && !meta.ruleChange) primary=btn("resume-dlg","覆核復盤","primary");
   else if(st.anomaly) primary=btn("inspect-market","查看原因","primary");
   else if(st.code==="transfer") primary=btn("inspect-market","查看持倉","ghost");
   const active=m.on && !m.paused && !done && !sc;
@@ -1014,43 +1036,19 @@ function renderTreePage() {
 function renderReviewsPage() {
   const voidable = s.ms.filter((m) => canVoid(s, m));
   const correctable = s.ms.filter(canCorrect);
-  const conflicted = s.ms.filter((m) => m.on && getMeta(m).mode === "conflict");
-  const retroMarkets = s.ms.filter((m) => m.on && getMeta(m).retroCloseInfo);
+  const cases = s.ms.map((m) => [m, openCase(m)]).filter(([, kind]) => kind);
 
   return `
     <div class="page-head">
       <div>
         <h1>異常與更正</h1>
-        <p>作廢與改判由一名有權限的人員查看試算、填寫原因並二次確認。結果只取自官方通知。</p>
+        <p>由一名有權限的人員查看內容、填寫原因並二次確認。比賽結果只取自官方通知。</p>
       </div>
     </div>
 
-    ${
-      conflicted.length || retroMarkets.length
-        ? `<div class="callout danger">
-            <strong>目前隔離案件：</strong>
-            ${conflicted
-              .map(
-                (m) =>
-                  `<div>• [結果衝突] ${esc(C[m.id].title)} — 已隔離，停止自動派付。<button class="btn sm" data-a="resolve-conflict:${m.id}">確認官方唯一結果並解除隔離</button></div>`,
-              )
-              .join("")}
-            ${retroMarkets
-              .map((m) => {
-                const info = getMeta(m).retroCloseInfo;
-                return `<div>• [D2 追溯提前截止] ${esc(C[m.id].title)} — 截止由 ${fmtShort(info.oldClose)} 追溯至 ${fmtShort(info.newClose)}，隔離 ${info.suspectFills.length} 筆成交、${info.suspectMerges.length} 筆合併及 ${info.links.length} 條下游關聯（狀態：${info.status === "pending" ? "待核對" : info.status === "validated" ? "已判定有效" : "人工逐案處理，不派付"}）。
-                  ${
-                    info.status === "pending"
-                      ? `<button class="btn sm" data-a="d2-resolve:${m.id}:validated">依原約認定有效並解隔</button>
-                         <button class="btn sm warn" data-a="d2-resolve:${m.id}:adjusted">認定無效，轉人工處理（不回滾原單）</button>`
-                      : ""
-                  }
-                </div>`;
-              })
-              .join("")}
-          </div>`
-        : ""
-    }
+    ${cases.length ? `<div class="panel case-panel"><div class="panel-head"><h3>隔離與待處理案件 <span class="tab-count needs-work">${cases.length}</span></h3></div>
+      <div class="table-wrap"><table class="el-table"><thead><tr><th>場次</th><th>發生什麼事</th><th>操作</th></tr></thead>
+      <tbody>${cases.map(([m, kind]) => caseRow(m, kind)).join("")}</tbody></table></div></div>` : ""}
 
     <div class="panel">
       <div class="tabs">
@@ -1074,8 +1072,137 @@ function renderReviewsPage() {
   `;
 }
 
+// ---- Cases: conflict, D2 earlier close, changed question. Each step shows the facts, takes a reason and confirms once more. ----
+const officialSide = (id) => C[id].options.find((x) => x.id === C[id].result)?.outcome;
+const CASES = {
+  "conflict": { op: "解除結果衝突隔離", title: "確認官方唯一結果", ok: "確認並解除隔離", hint: "例：供應商確認修訂版為唯一正式結果",
+    facts: (m) => [["官方唯一結果", officialSide(m.id)], ["來源修訂", m.source.revision], ["在倉履約款", cashFixed(m.pot) + " U"]],
+    text: "解除後可補開獎。結果取自官方，不能在這裡改。",
+    run: (z, m, meta) => { if (meta.mode !== "conflict") throw Error("案件已處理"); meta.mode = "normal"; meta.pauseReason = ""; if (z.now >= m.source.officialEnd) meta.blockedResult = true; return "已解除隔離，可以補開獎"; } },
+  "d2-valid": { op: "D2 認定有效", title: "認定成交有效", ok: "確認有效並解除隔離", hint: "例：依原約第 3 條，通知前成交有效", facts: (m) => d2Facts(m),
+    text: "解除後，這場照一般流程結算。",
+    run: (z, m, meta) => { d2Open(meta, "pending"); meta.retroCloseInfo.status = "validated"; meta.mode = "normal"; meta.pauseReason = ""; return "已認定有效並解除隔離"; } },
+  "d2-invalid": { op: "D2 轉人工處理", title: "認定成交無效", ok: "確認無效，轉人工", hint: "例：依原約第 3 條，新截止後成交無效", danger: true, facts: (m) => d2Facts(m),
+    text: "原成交、持倉和錢包都不回滾。每位受影響會員處理完並結案後，這場才會派付。",
+    run: (z, m, meta) => { d2Open(meta, "pending"); meta.retroCloseInfo.status = "adjusted"; return "已轉人工處理，結案前不派付"; } },
+  "rule-settle": { op: "確認原規則可結算", title: "確認官方結果適用原規則", ok: "確認適用", hint: "例：官方公告仍以原條件判定",
+    facts: (m) => [["原題", C[m.id].title], ["官方開獎", fmt(m.source.officialEnd)], ["在倉履約款", cashFixed(m.pot) + " U"]],
+    text: "原場不恢復交易。到官方開獎時刻，依原規則的官方結果派付。",
+    run: (z, m, meta) => { ruleOpen(meta); meta.ruleChange.status = "confirmed"; return "原場將依原規則結算"; } },
+  "rule-unresolved": { op: "原規則無法取得結果", title: "原規則無法取得結果", ok: "確認，列為長期未決", hint: "例：供應商不再依原條件判定", danger: true,
+    facts: (m) => [["原題", C[m.id].title], ["在倉履約款", cashFixed(m.pot) + " U"]],
+    text: "持倉和履約款都保留，不會自動作廢。之後收到適用原規則的官方結果，或正式作廢通知，再回來處理。",
+    run: (z, m, meta) => { ruleOpen(meta); meta.ruleChange.status = "unresolved"; return "已列為長期未決"; } },
+  "rule-publish": { op: "發布新版場次", title: "發布新版題目", ok: "發布新版", hint: "例：核對新規則後重新上架",
+    facts: (m) => [["新版題目", getMeta(m).draftV2.newTitle], ["異動", getMeta(m).draftV2.reason], ["交易截止", fmt(closeAt(s, m))]],
+    text: "新版是另一場，掛單簿和持倉都從零開始，費率依目前設定鎖定。原場不受影響。",
+    run: (z, m, meta) => {
+      if (meta.draftV2?.state !== "draft") throw Error("草稿已處理");
+      const id = addRevision(z, z.ms[m.id], { zh: meta.draftV2.newTitle, en: C[m.id].en + " (revised terms)" });
+      z.ops.markets[id] = { ...defaultOps({ ms: [z.ms[id]] }).markets[id], version: meta.version + 1, lastSyncSummary: `由 M${m.id} 改題建立` };
+      publish(z, id, true);
+      Object.assign(meta.draftV2, { state: "published", newId: id });
+      pushTimeline(z, id, "人員", `由 M${m.id} 題意變更建立並發布`, marketBiz(z, m.id));
+      return `已發布新版 M${id}`;
+    } },
+  "rule-drop": { op: "不發布新版", title: "不發布新版題目", ok: "確認不發布", hint: "例：新條件不符本站選題",
+    facts: (m) => [["新版題目", getMeta(m).draftV2.newTitle]], text: "草稿會關閉。原場的處理不受影響。",
+    run: (z, m, meta) => { if (meta.draftV2?.state !== "draft") throw Error("草稿已處理"); meta.draftV2.state = "dropped"; return "已關閉草稿"; } },
+};
+const d2Open = (meta, status) => { if (meta.retroCloseInfo?.status !== status) throw Error("案件狀態已變更，請重新核對"); };
+const ruleOpen = (meta) => { if (!meta.ruleChange || meta.ruleChange.status === "confirmed") throw Error("案件狀態已變更，請重新核對"); };
+function d2Facts(m) {
+  const x = getMeta(m).retroCloseInfo;
+  return [["原截止", fmt(x.oldClose)], ["新截止", fmt(x.newClose)], ["隔離成交", x.suspectFills.length + " 筆"], ["隔離合併", x.suspectMerges.length + " 筆"], ["後續轉售或合併", x.links.length + " 筆"]];
+}
+const factList = (rows) => `<div class="kv-list">${rows.map(([a, b]) => `<div class="kv-row"><span>${a}</span><strong>${esc(b)}</strong></div>`).join("")}</div>`;
+function caseRow(m, kind) {
+  const meta = getMeta(m), id = m.id, d2 = meta.retroCloseInfo, rule = meta.ruleChange, draft = meta.draftV2;
+  const b = (k, label, cls = "") => `<button class="btn sm ${cls}" data-a="case-dlg:${k}:${id}">${label}</button>`;
+  const [label, text, acts] = kind === "conflict"
+    ? ["結果衝突", "官方結果與選項對不上，已停止派付。", b("conflict", "確認官方唯一結果", "primary")]
+    : kind === "d2"
+      ? ["截止提前", d2.status === "pending"
+          ? `截止由 ${fmtShort(d2.oldClose)} 提前到 ${fmtShort(d2.newClose)}，隔離 ${d2.suspectFills.length} 筆成交、${d2.suspectMerges.length} 筆合併。`
+          : `已認定無效，${d2Members(m, d2).length} 位會員待人工處理。結案前不派付。`,
+        d2.status === "pending" ? b("d2-valid", "認定有效") + b("d2-invalid", "認定無效，轉人工", "warn") : b("d2-close", "填寫處理結果並結案", "primary")]
+      : ["題意變更", [
+          rule?.status === "review" ? "原場已停止交易，請確認怎麼結算。" : rule?.status === "unresolved" ? "原規則取不到結果，等官方通知。" : m.paid ? "原場已依原規則結算。" : "原場依原規則結算。",
+          draft?.state === "draft" ? closed(s, m) ? "交易截止已過，新版不能再發布，請關閉草稿。" : "新版題目還沒決定是否發布。" : draft?.state === "published" ? `新版已發布為 M${draft.newId}。` : "",
+        ].join(""),
+        (rule?.status !== "confirmed" ? b("rule-settle", "官方結果適用原規則", "primary") : "") + (rule?.status === "review" ? b("rule-unresolved", "原規則取不到結果") : "") +
+        (draft?.state === "draft" ? (closed(s, m) ? "" : b("rule-publish", "發布新版")) + b("rule-drop", "不發布") : "")];
+  return `<tr data-case="${kind}"><td class="wrap"><strong>${esc(C[id].title)}</strong><span class="sub-text">${marketBiz(s, id)}</span></td>
+    <td class="wrap"><span class="tag danger">${label}</span> ${text}</td><td><div class="action-cell">${acts}</div></td></tr>`;
+}
+const caseReason = () => {
+  const el = $("#caseReason"), v = el?.value?.trim() || "";
+  if (!v) { show("請填寫原因與依據。"); el?.focus(); }
+  return v;
+};
+const caseReasonField = (hint) => `<div class="field"><label>原因與依據 <span class="text-danger">*</span></label><input id="caseReason" type="text" placeholder="${hint}"></div>`;
+function openCaseDialog(kind, id) {
+  const m = s.ms[id];
+  if (kind === "d2-close") {
+    const info = getMeta(m).retroCloseInfo;
+    return openDialog("截止提前 · 人工結案", `
+      ${factList([["場次", C[id].title], ...d2Facts(m), ["更正預備款", s.ops.cfg.reserveBalance.toFixed(2) + " U"]])}
+      <div class="callout info">逐位填寫核定的差額。應補填正數，結案時由更正預備款入帳。應追填負數，只列為待追回，不自動扣款。不需調整填 0。結案後，這場照現有持倉派付。</div>
+      <div class="table-wrap"><table class="el-table"><thead><tr><th>會員</th><th>現持 YES / NO</th><th>隔離成交淨收支</th><th>核定差額（U）</th><th>處理說明</th></tr></thead><tbody>
+      ${d2Members(m, info).map((u) => {
+        const net = m.fills.filter((f) => info.suspectFills.includes(f.ref)).reduce((a, f) => a + (memberLeg(f, u)?.netCash || 0), 0);
+        return `<tr data-d2="${u}"><td>${esc(MEMBERS[u]?.name || "會員 " + (u + 1))}</td><td>${m.pos[u].join(" / ")}</td><td>${cashFixed(net)} U</td>
+          <td><input class="d2-amount" type="number" step="0.01" aria-label="核定差額" style="width:110px"></td><td><input class="d2-note" type="text" aria-label="處理說明" placeholder="必填"></td></tr>`;
+      }).join("")}</tbody></table></div>
+      ${caseReasonField("例：依原約第 3 條與會員協議結案")}
+      <label class="case-ack"><input id="d2Ack" type="checkbox"> 已核對每位會員的金額，確認後立即入帳且不能撤回</label>`,
+      `<button class="btn" data-a="dlg-close">取消</button><button class="btn primary" data-a="case-confirm:d2-close:${id}">確認結案</button>`);
+  }
+  const c = CASES[kind];
+  openDialog(c.title, `${factList([["場次", C[id].title + "（" + marketBiz(s, id) + "）"], ...c.facts(m)])}
+    <div class="callout ${c.danger ? "danger" : "info"}">${c.text}</div>${caseReasonField(c.hint)}`,
+    `<button class="btn" data-a="dlg-close">取消</button><button class="btn ${c.danger ? "danger-solid" : "primary"}" data-a="case-confirm:${kind}:${id}">${c.ok}</button>`);
+}
+function runCase(kind, id) {
+  const reason = caseReason();
+  if (!reason) return;
+  let ok;
+  if (kind === "d2-close") {
+    const items = [...document.querySelectorAll("[data-d2]")].map((tr) => {
+      const raw = tr.querySelector(".d2-amount").value;
+      return { u: Number(tr.dataset.d2), amount: raw === "" ? NaN : Math.round(Number(raw) * U), note: tr.querySelector(".d2-note").value.trim() };
+    });
+    if (!$("#d2Ack").checked) return show("請先勾選已核對每位會員的金額。");
+    const paid = items.reduce((a, x) => a + Math.max(x.amount, 0), 0), claim = items.reduce((a, x) => a + Math.max(-x.amount, 0), 0);
+    const summary = `補派 ${cashFixed(paid)} U · 待追回 ${cashFixed(claim)} U`;
+    let caseId = "";
+    ok = commit((z) => {
+      const m = z.ms[id], meta = z.ops.markets[id];
+      z.ops.cfg.reserveBalance = applyD2(z, m, meta.retroCloseInfo, items, Math.round(z.ops.cfg.reserveBalance * U)) / U;
+      meta.mode = "normal"; meta.pauseReason = "";
+      if (z.now >= m.source.officialEnd) meta.blockedResult = true;
+      caseId = "D2-" + (++z.seq);
+      z.ops.reviews.unshift({ id: caseId, type: "d2", marketId: id, operator: currentActor().name, createdAt: z.now, decidedAt: z.now, status: "approved", reason, summary, items });
+      pushTimeline(z, id, "人員", "截止提前案件已結案，恢復派付", caseId);
+      return `${C[id].title}：已結案，${summary}。`;
+    }, "", (z) => ({ op: "D2 人工結案", biz: marketBiz(z, id), caseId, reason, before: { retroStatus: "adjusted" },
+      after: { retroStatus: "completed", items: items.map((x) => ({ member: MEMBERS[x.u]?.masked, amountU: cash(x.amount), note: x.note })) }, detail: summary }));
+  } else {
+    const c = CASES[kind], state = (m) => ({ mode: m.mode, retro: m.retroCloseInfo?.status, rule: m.ruleChange?.status, draft: m.draftV2?.state });
+    const before = state(s.ops.markets[id]);
+    ok = commit((z) => {
+      const text = c.run(z, z.ms[id], z.ops.markets[id]);
+      pushTimeline(z, id, "人員", text, "");
+      return `${C[id].title}：${text}。`;
+    }, "", (z) => ({ op: c.op, biz: marketBiz(z, id), reason, before,
+      after: { ...state(z.ops.markets[id]), sourceRevision: z.ms[id].source.revision, ...(kind === "conflict" ? { officialResult: officialSide(id) } : {}) } }));
+  }
+  if (ok) closeDialog();
+}
+
+const REVIEW_TYPE = { void: "正式作廢", correct: "改判更正", d2: "截止提前結案" };
 function renderExecuted() {
-  if (!s.ops.reviews.length) return `<div class="empty-box">尚無作廢或改判紀錄。</div>`;
+  if (!s.ops.reviews.length) return `<div class="empty-box">尚無作廢、改判或結案紀錄。</div>`;
   const label = { approved: ["已執行", "good"], rejected: ["已駁回", "danger"], expired: ["舊申請已失效", "warn"] };
   return `
     <div class="table-wrap">
@@ -1085,7 +1212,7 @@ function renderExecuted() {
           ${s.ops.reviews.map((r) => `
             <tr>
               <td><code>${r.id}</code></td>
-              <td><span class="tag ${r.type === "void" ? "purple" : "warn"}">${r.type === "void" ? "正式作廢" : "改判更正"}</span></td>
+              <td><span class="tag ${r.type === "void" ? "purple" : "warn"}">${REVIEW_TYPE[r.type]}</span></td>
               <td class="wrap"><strong>${esc(C[r.marketId].title)}</strong><span class="sub-text">原因：${esc(r.reason)}</span></td>
               <td class="nowrap"><div>${esc(r.operator || r.submitter)}</div><span class="sub-text">${fmtShort(r.decidedAt || r.createdAt)}</span></td>
               <td class="wrap">${esc(r.summary)}</td>
@@ -1171,7 +1298,10 @@ function renderCorrectionForm(list) {
 
 function renderTicketsTab() {
   const corrCases = [];
-  for (const m of s.ms) for (const c of m.adjust?.cases || []) if (c) corrCases.push({ marketId: m.id, ...c });
+  for (const m of s.ms) {
+    for (const c of m.adjust?.cases || []) if (c) corrCases.push({ marketId: m.id, ref: "ADJ" + c.round, act: "recover-case", ...c });
+    for (const c of m.d2?.cases || []) if (c) corrCases.push({ marketId: m.id, ref: "D2", act: "recover-d2", ...c });
+  }
   return `
     <div style="display:grid;gap:14px">
       <div class="callout info">
@@ -1180,7 +1310,7 @@ function renderTicketsTab() {
       ${
         corrCases.length
           ? `<div class="panel">
-              <div class="panel-head"><h3>08B 待追回差額案件（不自扣、不產負餘額）</h3></div>
+              <div class="panel-head"><h3>待追回差額案件（不自動扣款）</h3></div>
               <div class="table-wrap">
                 <table class="el-table">
                   <thead><tr><th>案件／場次</th><th>會員</th><th>待追回</th><th>已實際追回</th><th>狀態（D5）</th><th>操作</th></tr></thead>
@@ -1189,15 +1319,15 @@ function renderTicketsTab() {
                       .map(
                         (c) => `
                           <tr>
-                            <td><code>ADJ${c.round}</code> · ${esc(C[c.marketId].title)}</td>
+                            <td><code>${c.ref}</code> · ${esc(C[c.marketId].title)}</td>
                             <td>${MEMBERS[c.u].name}（${MEMBERS[c.u].code}）</td>
                             <td class="text-danger">${cashFixed(c.amount - c.recovered)} U</td>
                             <td class="text-good">${cashFixed(c.recovered)} U</td>
                             <td><span class="tag ${c.manual ? "purple" : "warn"}">${c.manual ? "協商／分期中（轉人工處理）" : c.recovered >= c.amount ? "已全額回補" : "待處理"}</span></td>
                             <td>
                               <div class="action-cell">
-                                <button class="btn sm" data-a="recover-case:${c.marketId}:${c.u}" ${c.recovered >= c.amount ? "disabled" : ""}>登錄已授權返還（回補預備款）</button>
-                                <button class="btn sm" data-a="flag-negotiate:${c.marketId}:${c.u}" ${c.manual ? "disabled" : ""}>標記協商／分期（D5）</button>
+                                <button class="btn sm" data-a="${c.act}:${c.marketId}:${c.u}" ${c.recovered >= c.amount ? "disabled" : ""}>登錄已授權返還（回補預備款）</button>
+                                <button class="btn sm" data-a="flag-negotiate:${c.marketId}:${c.u}" ${c.manual || c.ref === "D2" ? "disabled" : ""}>標記協商／分期（D5）</button>
                               </div>
                             </td>
                           </tr>
@@ -1348,7 +1478,7 @@ function renderSettingsPage() {
               <input id="limOrderAmt" type="number" min="1" value="${cfg.limits.maxOrderAmount}">
             </div>
             <div class="field">
-              <label>單筆份數上限</label>
+              <label>單筆份數上限（買單、賣單都適用）</label>
               <input id="limOrderShares" type="number" min="1" value="${cfg.limits.maxOrderShares}">
             </div>
             <div class="field">
@@ -1698,7 +1828,7 @@ function renderHelpPage() {
     </div>
 
     <div class="callout warn">
-      <strong>合成模擬邊界：</strong>本原型以瀏覽器 <code>localStorage</code>（鍵名 <code>pm5.4-${site}</code>）與合成時鐘運作，未串接真實供應商與主錢包。開新分頁開啟玩家端下單後，本頁會自動透過 <code>storage</code> 事件同步更新注單與財務報表。
+      <strong>合成模擬邊界：</strong>本原型以瀏覽器 <code>localStorage</code>（鍵名 <code>pm5.5-${site}</code>）與合成時鐘運作，未串接真實供應商與主錢包。開新分頁開啟玩家端下單後，本頁會自動透過 <code>storage</code> 事件同步更新注單與財務報表。
     </div>
 
     <div class="help-grid">
@@ -1903,48 +2033,64 @@ function renderBetsPage() {
 
 // ---- PAGE 8: 財務報表 (Finance & Reconciliation) ----
 const financeTabs={markets:"履約收支",pnl:"會員交易損益",fees:"租戶手續費",ledger:"帳變與委託扣款",crosscheck:"全站核對"};
+const siteDay=t=>new Intl.DateTimeFormat("sv-SE",{timeZone:s.zone}).format(t);
+const financeDays=()=>[...new Set([...s.ledger.map(e=>e.time),...s.ms.flatMap(m=>m.fills.map(f=>f.time)),s.now].map(siteDay))].sort().reverse();
 function financeTable(){
   const money=v=>v==null?"—":Number.isFinite(v)?cashFixed(v).replaceAll(",",""):"待核對";
   const markets=s.ms.filter(m=>m.on||m.fills.length||m.paid);
-  const title=m=>C[m.id].title;
+  const title=m=>C[m.id].title, day=ui.finDay;
+  const inDay=t=>!day||siteDay(t)===day, before=t=>!!day&&siteDay(t)<day;
+  const add=(list,fn)=>list.reduce((a,x)=>a+fn(x),0);
+  const entries=(m,test)=>add(s.ledger.filter(e=>e.market===m.id&&inDay(e.time)&&test(e)),e=>e.delta);
+  const isFeeBack=e=>e.type==="退款"&&e.why==="fee";
   if(ui.finTab==="pnl"){
     const rows=[];
+    // A day is the difference between the position replayed to its end and to its start.
+    const upTo=(m,u,keep)=>positionSummary({fills:m.fills.filter(f=>keep(f.time)),mergeLog:(m.mergeLog||[]).filter(g=>keep(g.time))},u);
     for(const m of markets) for(const {id:u,name,masked} of MEMBERS) {
       if(ui.finMember!=="all" && Number(ui.finMember)!==u || !m.fills.some(f=>f.taker===u||f.maker===u))continue;
-      const r=positionSummary(m,u);
-      rows.push([name+" · "+masked,title(m),money(r.purchases),money(r.netSales),money(r.resale),money(r.merged),
-        r.pending?"待入帳 "+money(r.receivable):money(r.settlement),money(r.adjusted),money(r.refund),money(r.realized+r.settle)]);
+      const full=positionSummary(m,u), end=upTo(m,u,t=>inDay(t)||before(t)), start=upTo(m,u,before), diff=k=>end[k]-start[k];
+      const paidHere=full.settlement!=null&&inDay(m.paid.creditedAt?.[u]??m.paid.at);
+      const own=test=>add(s.ledger.filter(e=>e.u===u&&e.market===m.id&&inDay(e.time)&&test(e)),e=>e.delta);
+      const adjusted=own(e=>["補派","追回"].includes(e.type)), refund=own(isFeeBack), settled=paidHere?full.settlement:null;
+      if(day&&![diff("purchases"),diff("netSales"),diff("merged"),adjusted,refund].some(Boolean)&&!paidHere)continue;
+      rows.push([name+" · "+masked,title(m),money(diff("purchases")),money(diff("netSales")),money(diff("resale")),money(diff("merged")),
+        full.pending?"待入帳 "+money(full.receivable):money(settled),money(adjusted),money(refund),money(diff("resale")+diff("merged")+(settled||0)+adjusted+refund)]);
     }
     return {headers:["會員","場次","買入本金","轉售淨收","轉售損益","合併損益","結算損益","更正淨額","退費","已實現合計"],rows,
-      note:"買入費計入移動平均成本。更正淨額為補派減已授權返還。未確認的派付不計損益，也不會計成虧損。"};
+      note:"買入費計入移動平均成本。更正淨額為補派減追回。未確認的派付不計損益，也不會計成虧損。選單日時，只算當天發生的部分。"};
   }
   if(ui.finTab==="fees") return {
     headers:["場次","買方實收","賣方實收","已退費","沖正","淨實收"],
-    rows:markets.map(m=>{const x=marketAccounting(m);return [title(m),money(x.buyFees),money(x.sellFees),money(x.refunds),"—",money(x.netFees)]}),
-    note:"只收吃單方的費用。買入加收，賣出扣除。退費扣回原收費，沖正未接入。"};
+    rows:markets.map(m=>{const fs=m.fills.filter(f=>inDay(f.time)),buy=add(fs,f=>f.sell?0:f.f),sell=add(fs,f=>f.sell?f.f:0),back=entries(m,isFeeBack);
+      return [title(m),money(buy),money(sell),money(back),"—",money(buy+sell-back)]}),
+    note:"只收吃單方的費用。買入加收，賣出扣除。退費記在實際退回當天，沖正未接入。"};
   if(ui.finTab==="ledger")return {
-    headers:["站點時間","會員","場次","類型","收支","掛單已扣款","關聯單號"],
-    rows:buildLedgerRows().filter(r=>ui.finMember==="all"||r.u===Number(ui.finMember)).map(r=>[
-      fmt(r.time),MEMBERS[r.u].masked,r.marketTitle,r.type,money(r.kind==="order"?-r.amount:r.amount),
-      r.kind==="order"?money(r.amount):"—",r.ref]),
-    note:"下單時錢包先扣款，未用或撤單的金額退回。買入與掛單列扣款減退款後的淨額。"};
+    headers:["站點時間","會員","場次","類型","說明","收支","變動後餘額","關聯單號"],
+    rows:buildLedgerRows().filter(r=>inDay(r.time)&&(ui.finMember==="all"||r.u===Number(ui.finMember))).map(r=>[
+      fmt(r.time),MEMBERS[r.u]?.masked||"M-****",r.marketTitle,r.type,r.why||"—",money(r.amount),money(r.after),r.ref]),
+    note:"與「財務管理 → 帳變紀錄」同一來源。下單先扣款，未用、撤單或到期的金額各記一筆退款。用委託號可查到同一張單的全部扣退。"};
   if(ui.finTab==="crosscheck")return {
-    headers:["場次","撮合次數","市場成交份數","會員側筆數","未結清對數","已派付","待派付","差額"],
-    rows:markets.map(m=>{const x=marketAccounting(m);return [title(m),m.fills.length,marketVolumeShares(m),
-      buildFillRows().filter(r=>r.marketId===m.id).length,m.pot/U,money(x.payouts+x.adjusted),money(x.awaiting),money(x.difference)]}),
-    note:"撮合按成交號去重。每次會員互撮產生兩筆會員側紀錄，持倉派付只計一次。"};
-  return {headers:["場次","開倉收款","合併兌付","已派付","在倉履約款","待派付","差額","狀態"],
+    headers:["場次","撮合次數","市場成交份數","會員側筆數","派付","補派","其中預備款支付","追回","掛單已扣款","差額"],
+    rows:markets.map(m=>{const x=marketAccounting(m),fs=m.fills.filter(f=>inDay(f.time));
+      const reserve=add((m.adjust?.rounds||[]).filter(r=>inDay(r.at)),r=>r.fromReserve)+(m.d2&&inDay(m.d2.at)?add(m.d2.credits,v=>v):0);
+      return [title(m),fs.length,add(fs,f=>f.q),fs.length*2,money(entries(m,e=>e.type==="派付")),money(entries(m,e=>e.type==="補派")),money(reserve),
+        money(-entries(m,e=>e.type==="追回")),money(add(m.orders,orderCharge)),money(x.difference)]}),
+    note:"派付、補派和追回與「報表統計」同口徑。補派先用履約款，不足由預備款支付，所以會大於履約收支的更正補派。掛單已扣款是目前金額。"};
+  return {headers:["場次","期初履約款","開倉收款","合併兌付","派付","更正補派","期末履約款","其中待派付","差額","狀態"],
     rows:markets.map(m=>{
-      const x=marketAccounting(m);
-      return [title(m),money(x.opening),money(x.merges),money(x.payouts+x.adjusted),money(x.locked),money(x.awaiting),
-        money(x.difference),marketStatus(m).label];
-    }),note:"逐場累計。開倉收入扣除合併、派付和剩餘履約款後，差額應為零。轉售不改變履約款。"};
+      const x=marketAccounting(m), flows=marketFlows(m), of=k=>add(flows.filter(f=>f.kind===k&&inDay(f.time)),f=>f.amount);
+      const opening=add(flows.filter(f=>before(f.time)),f=>f.amount), closing=opening+add(flows.filter(f=>inDay(f.time)),f=>f.amount);
+      const now=!day||day===siteDay(s.now);
+      return [title(m),money(opening),money(of("opening")),money(-of("merges")),money(-of("payouts")),money(-of("adjusted")),money(closing),
+        now?money(x.awaiting):"—",now?money(closing-m.pot):money(x.difference),marketStatus(m).label];
+    }),note:"期初＋開倉收款－合併－派付－更正補派＝期末。選全部時期初為零，期末應等於目前履約款。轉售不改變履約款。預備款支付的補派不在這張表。"};
 }
 function renderFinancePage(){
   const {headers,rows,note}=financeTable();
   const sum=k=>s.ms.reduce((n,m)=>n+marketAccounting(m)[k],0);
   const balanced=audit(s)&&s.ms.every(m=>marketAccounting(m).difference===0)&&sum("netFees")===s.fees;
-  return `<div class="page-head"><div><h1>財務與對帳</h1><p>${esc(s.zone)}　·　本站累計　·　單位 U</p></div>
+  return `<div class="page-head"><div><h1>財務與對帳</h1><p>${esc(s.zone)}　·　${ui.finDay||"本站累計"}　·　單位 U</p></div>
     <button class="btn primary" data-a="export-finance">匯出本表 CSV</button></div>
     <div class="kpi-grid finance-summary">
       <div class="kpi-card"><div class="kpi-label">在倉履約款</div><div class="kpi-val">${cashFixed(sum("locked"))}</div></div>
@@ -1955,6 +2101,7 @@ function renderFinancePage(){
     <div class="panel">
       <div class="tabs">${Object.entries(financeTabs).map(([key,name])=>`<button class="tab-btn ${key===ui.finTab?"active":""}" data-a="fin-tab:${key}">${name}</button>`).join("")}</div>
       <div class="toolbar"><span>${financeTabs[ui.finTab]} ${tip("計算方式",note)}</span>
+        <select aria-label="站點日期" id="finDay"><option value="">全部累計</option>${financeDays().map(d=>`<option value="${d}" ${ui.finDay===d?"selected":""}>${d}</option>`).join("")}</select>
         ${["pnl","ledger"].includes(ui.finTab)?`<select aria-label="會員" id="finMember"><option value="all">全部會員</option>${MEMBERS.map(x=>`<option value="${x.id}" ${ui.finMember===String(x.id)?"selected":""}>${x.name}</option>`).join("")}</select>`:""}
       </div>
       <div class="table-wrap"><table class="el-table finance-table"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead>
@@ -2007,6 +2154,7 @@ function openPublishPreviewDialog() {
   );
 }
 
+const setHoldSafe = (z, m) => { if (!closed(z, m) && !m.paid) setHold(z, m, true); };
 function syncOneMarket(z, id, opts = {}) {
   const m = z.ms[id];
   const meta = z.ops.markets[id];
@@ -2023,8 +2171,11 @@ function syncOneMarket(z, id, opts = {}) {
     park(meta);
     meta.pauseSeverity = "major";
     meta.pauseReason = opts.pauseReason || "三方題意異動，原場停盤並建 v2 草稿";
-    m.orders = [];
+    cancelOrders(z, m, () => true, "source");
+    setHoldSafe(z, m);
+    meta.ruleChange = { status: "review", at: z.now };
     meta.draftV2 = {
+      state: "draft",
       createdAt: z.now,
       reason: opts.draftReason || "供應商修訂判定條件",
       oldTitle: C[id].title,
@@ -2187,7 +2338,7 @@ function openMarketInspectDialog(id) {
     `<div class="detail-state"><span class="tag ${st.cls}">${st.label}</span>
         <span>${esc(st.reason || meta.pauseReason || (m.visible?"一般展示已開啟":"一般展示已關閉"))}</span></div>
       <div class="ops-links">
-        ${["conflict","retro_close","correction","void_ready"].includes(st.code)?`<button class="btn primary" data-a="nav:reviews">前往處理</button>`:""}
+        ${meta.pendingSyncChange!=="rule_change"&&["conflict","retro_close","rule_change","correction","void_ready"].includes(st.code)?`<button class="btn primary" data-a="nav:reviews">前往處理</button>`:""}
         ${hasFailedPayout(m)?`<button class="btn primary" data-a="retry-pay:${id}">查單與補派</button>`:""}
         ${canResolve(s,m)&&meta.missed?`<button class="btn primary" data-a="retry-res:${id}">補開獎</button>`:""}
         ${m.on?`<button class="btn" data-a="sync:${id}">同步三方數據</button>`:""}
@@ -2259,6 +2410,15 @@ function openMarketInspectDialog(id) {
   $("dialog").classList.add("market-side");
 }
 
+// What the member was paid at each stage. The original batch is kept next to later corrections.
+function moneyTrail(m, u) {
+  if (!m.paid && !m.d2) return "";
+  const of = (test) => s.ledger.filter((e) => e.u === u && e.market === m.id && test(e)).reduce((a, e) => a + e.delta, 0);
+  const rows = [["派付", of((e) => e.type === "派付")], ["退手續費", of((e) => e.type === "退款" && e.why === "fee")], ["補派", of((e) => e.type === "補派")], ["追回", of((e) => e.type === "追回")]];
+  return rows.filter(([k, v]) => v || k === "派付").concat([["實際淨入帳", rows.reduce((a, [, v]) => a + v, 0)]])
+    .map(([k, v]) => `<div class="kv-row"><span>${k}</span><strong>${cashFixed(v)} U</strong></div>`).join("");
+}
+
 function openOrderTraceDialog(marketId, seq, u) {
   const m = s.ms[marketId];
   const mb = MEMBERS[u];
@@ -2277,11 +2437,12 @@ function openOrderTraceDialog(marketId, seq, u) {
         <div class="kv-row"><span>場次</span><strong>M${marketId} · ${esc(C[marketId].title)}</strong></div>
         <div class="kv-row"><span>目前持倉（YES / NO）</span><strong>${m.pos[u][0]} / ${m.pos[u][1]}</strong></div>
         <div class="kv-row"><span>剩餘未成交掛單</span><strong>${openOrder ? `${openOrder.sell ? "賣" : "買"} ${sideLabel(openOrder.d)} ${openOrder.q} 份 @ ${px(openOrder.p)} U` : "無剩餘掛單"}</strong></div>
-        <div class="kv-row"><span>結算狀態</span><strong>${m.paid ? `${m.paid.void ? "已作廢結算" : marketStatus(m).label} · 已入帳 ${cashFixed(m.paid.amounts[u])} U` : marketStatus(m).label}</strong></div>
+        <div class="kv-row"><span>結算狀態</span><strong>${marketStatus(m).label}</strong></div>
+        ${moneyTrail(m, u)}
       </div>
       <div>
         <details class="source-info"><summary>相關帳變與持倉流水</summary>
-          ${s.ledger.filter(e=>e.u===u && e.market===marketId).map(e=>`<div class="kv-row"><span>${fmtShort(e.time)}　${esc(e.type)} · ${esc(e.ref)}</span><strong>${cashFixed(e.delta)} U</strong></div>`).join("")||"尚無已入帳款項"}
+          ${s.ledger.filter(e=>e.u===u && e.market===marketId).map(e=>`<div class="kv-row"><span>${fmtShort(e.time)}　${esc(e.type)}${WHY[e.why] ? "（" + WHY[e.why][0] + "）" : ""} · ${esc(e.ref)}</span><strong>${cashFixed(e.delta)} U</strong></div>`).join("")||"尚無已入帳款項"}
         </details>
         <strong>關聯成交明細（${fills.length} 筆）</strong>
         ${
@@ -2379,7 +2540,7 @@ function handleAction(actionStr) {
 
   if (cmd === "theme-toggle") {
     const isLight = document.documentElement.classList.toggle("light");
-    localStorage.setItem("pm5.4-theme", isLight ? "light" : "dark");
+    localStorage.setItem("pm5.5-theme", isLight ? "light" : "dark");
     render();
     return;
   }
@@ -2977,7 +3138,7 @@ function handleAction(actionStr) {
     const locked=m.orders.reduce((a,o)=>a+(o.sell?0:o.p*o.q*10000),0);
     const shares=m.orders.reduce((a,o)=>a+(o.sell?o.q:0),0);
     openDialog("關閉一般展示？",`<strong>${esc(C[id].title)}</strong>
-      <p>從一般列表、搜尋和推薦移除。撤銷 ${m.orders.length} 筆掛單，解鎖 ${cashFixed(locked)} U 和 ${shares} 份。</p>
+      <p>從一般列表、搜尋和推薦移除。撤銷 ${m.orders.length} 筆掛單，退回錢包 ${cashFixed(locked)} U，解鎖 ${shares} 份。</p>
       ${m.pot?`<p>保留 ${totalPositions(m)[0]} 對持倉與 ${cashFixed(m.pot)} U 履約款。${m.paused?"停盤持續中。通過覆核才可轉讓。":"會員仍可從「只轉讓」掛售或承接既有份額，無法新開倉。"}</p>`:""}`,
       `<button class="btn" data-a="dlg-close">取消</button><button class="btn warn" data-a="unlist-confirm:${id}">確認關閉</button>`);
     return;
@@ -3047,14 +3208,13 @@ function handleAction(actionStr) {
     }
     const prevM = s.ms[id];
     const prevMeta = s.ops.markets[id];
-    const releasedCash = prevM.orders.reduce((a, o) => a + (o.sell ? 0 : o.p * 10000 * o.q), 0);
+    const releasedCash = prevM.orders.reduce((a, o) => a + orderCharge(o), 0);
     const unlockedShares = prevM.orders.reduce((a, o) => a + (o.sell ? o.q : 0), 0);
     const prev = { mode: prevMeta.mode, paused: prevM.paused, orders: prevM.orders.length };
     commit(
       (z) => {
         const m = z.ms[id];
         const canceled = m.orders.length;
-        m.orders = [];
         setHold(z,m,true);
         park(z.ops.markets[id]);
         z.ops.markets[id].pauseSeverity = severity;
@@ -3095,6 +3255,7 @@ function handleAction(actionStr) {
       `
         <div class="callout info">${modeNote} 復盤後不會恢復已撤銷之舊掛單。</div>
         <p>確認場次 <strong>${esc(C[id].title)}</strong> 尚未到達截止、原權利與判定條件不變且資料來源恢復正常？</p>
+        <div class="field"><label>覆核原因 <span class="text-danger">*</span></label><input id="caseReason" type="text" placeholder="例：來源恢復，題目與截止時間核對無異動"></div>
       `,
       `
         <button class="btn" data-a="dlg-close">取消</button>
@@ -3104,13 +3265,18 @@ function handleAction(actionStr) {
     return;
   }
 
+  if (cmd === "case-dlg") return openCaseDialog(parts[1], Number(parts[2]));
+  if (cmd === "case-confirm") return runCase(parts[1], Number(parts[2]));
+
   if (cmd === "resume-confirm") {
-    const id = Number(parts[1]);
+    const id = Number(parts[1]), reason = caseReason();
+    if (!reason) return;
     const prev = { mode: s.ops.markets[id].mode, paused: s.ms[id].paused };
-    commit(
+    const ok = commit(
       (z) => {
         const meta=z.ops.markets[id];
-        if(meta.draftV2 || meta.mode!=="paused" || meta.pendingSyncChange==="rule_change")throw Error("請先完成來源核對");
+        if(meta.ruleChange)throw Error("題意已變更，原場不再恢復交易");
+        if(meta.mode!=="paused" || meta.pendingSyncChange==="rule_change")throw Error("請先完成來源核對");
         setHold(z,z.ms[id],false);
         z.ops.markets[id].mode = "normal";
         z.ops.markets[id].pauseReason = "";
@@ -3122,10 +3288,11 @@ function handleAction(actionStr) {
         biz: marketBiz(z, id),
         before: prev,
         after: { mode: "normal", paused: false },
+        reason,
         detail: `覆核復盤：${C[id].title}`,
       }),
     );
-    closeDialog();
+    if (ok) closeDialog();
     return;
   }
 
@@ -3135,7 +3302,7 @@ function handleAction(actionStr) {
     const labelMap={disabled:"停用",closed:"關閉並進行中",missing:"缺交易開始",featured:"切換精選",stale:"中斷更新",restore:"來源恢復"};
     const patch={disabled:{enabled:false},closed:{closed:true,ongoing:true},missing:{start:null},
       featured:{featured:!s.ms[id]?.source.featured},stale:{fresh:false},
-      restore:{enabled:true,closed:false,fresh:true,ongoing:s.now>=s.ms[id]?.source.eventStart,start:initial(site).ms[id]?.source.start}}[parts[1]];
+      restore:{enabled:true,closed:false,fresh:true,ongoing:s.now>=s.ms[id]?.source.eventStart,start:initial(site).ms[id]?.source.start ?? s.now-3600000}}[parts[1]];
     if(!patch || !s.ms[id])return;
     commit(z=>{
       const m=z.ms[id], meta=z.ops.markets[id];
@@ -3166,7 +3333,7 @@ function handleAction(actionStr) {
         fail?faultTarget.source.officialEnd:Math.min(...upcoming);
       if(!Number.isFinite(at)) throw Error("沒有可推進的時間");
       const before=z.now, schedules=advance(z,at);
-      const dropped=newDay(z,before)?enforceLimits(z,z.ops.cfg.limits,z.ops.cfg.marketLimits).length:0;
+      const dropped=newDay(z,before)?enforceLimits(z,z.ops.cfg.limits,z.ops.cfg.marketLimits,"day").length:0;
       let paid=0,missed=0,issues=0;
       for(const m of z.ms){
         const meta=z.ops.markets[m.id];
@@ -3209,12 +3376,12 @@ function handleAction(actionStr) {
   if (cmd === "sim-rule-change") {
     commit(
       (z) => {
-        const target = z.ms.find((m) => m.on && !closed(z, m));
+        const usable = (m) => m.on && !closed(z, m) && !z.ops.markets[m.id].ruleChange;
+        const target = z.ms.find((m) => usable(m) && m.fills.length > 0) || z.ms.find(usable);
         if (!target) throw new Error("目前無交易中場次可模擬題意異動");
         z.ops.markets[target.id].pendingSyncChange = "rule_change";
         park(z.ops.markets[target.id]);
-        const canceled = target.orders.length;
-        target.orders=[];
+        const canceled = cancelOrders(z, target, () => true, "source").length;
         pushTimeline(z, target.id, "演示", `模擬三方題意異動，暫停並撤銷 ${canceled} 筆掛單`, "sim-rule-change");
         return `已對「${C[target.id].title}」注入合成題意異動，請點該列「同步三方」觀察停盤與建 v2 草稿。`;
       },
@@ -3233,7 +3400,6 @@ function handleAction(actionStr) {
         const newClose = z.now - 15 * 60 * 1000;
         const trace = retroTrace(target, newClose);
         updateSource(z,target,{tradeClose:newClose},target.source.revision+1);
-        target.orders = [];
         z.ops.markets[target.id].mode = "retro_close";
         z.ops.markets[target.id].pauseReason = "D2 追溯提前截止隔離中";
         z.ops.markets[target.id].retroCloseInfo = {
@@ -3265,53 +3431,6 @@ function handleAction(actionStr) {
       },
       "",
       null,
-    );
-    return;
-  }
-
-  if (cmd === "resolve-conflict") {
-    const id = Number(parts[1]);
-    commit(
-      (z) => {
-        z.ops.markets[id].mode = "normal";
-        z.ops.markets[id].pauseReason = "";
-        return `${C[id].title}：已核對官方唯一結果並解除衝突隔離，現可執行補開獎。`;
-      },
-      "",
-      (z) => ({
-        op: "解除結果衝突隔離",
-        biz: marketBiz(z, id),
-        before: { mode: "conflict" },
-        after: { mode: "normal" },
-        detail: `解除結果衝突隔離：${C[id].title}`,
-      }),
-    );
-    return;
-  }
-
-  if (cmd === "d2-resolve") {
-    const id = Number(parts[1]);
-    const decision = parts[2];
-    commit(
-      (z) => {
-        const meta = z.ops.markets[id];
-        if (!meta.retroCloseInfo) return;
-        meta.retroCloseInfo.status = decision;
-        if (decision === "validated") {
-          meta.mode = "normal";
-          meta.pauseReason = "";
-          return `${C[id].title}：D2 可疑成交已依原約認定有效並解除隔離。`;
-        }
-        return `${C[id].title}：已認定無效並保留隔離。差額由人工逐案處理，該場不派付，也不回滾原單。`;
-      },
-      "",
-      (z) => ({
-        op: decision === "validated" ? "D2 認定有效" : "D2 轉人工處理",
-        biz: marketBiz(z, id),
-        before: { retroStatus: "pending" },
-        after: { retroStatus: decision },
-        detail: `D2 追溯提前截止處置：${decision === "validated" ? "認定有效" : "轉人工處理"}`,
-      }),
     );
     return;
   }
@@ -3378,11 +3497,12 @@ function handleAction(actionStr) {
       `案件明細 · ${r.id}`,
       `
         <div class="kv-list">
-          <div class="kv-row"><span>類型</span><strong>${r.type === "void" ? "08A 正式作廢" : "08B 改判更正"}</strong></div>
+          <div class="kv-row"><span>類型</span><strong>${REVIEW_TYPE[r.type]}</strong></div>
           <div class="kv-row"><span>場次</span><strong>M${r.marketId} · ${esc(C[r.marketId].title)}</strong></div>
           <div class="kv-row"><span>執行人</span><strong>${esc(r.operator || r.submitter)}</strong></div>
           <div class="kv-row"><span>原因</span><strong>${esc(r.reason)}</strong></div>
           <div class="kv-row"><span>試算摘要</span><strong>${esc(r.summary)}</strong></div>
+          ${(r.items || []).map((x) => `<div class="kv-row"><span>${esc(MEMBERS[x.u]?.name)}</span><strong>${cashFixed(x.amount)} U · ${esc(x.note)}</strong></div>`).join("")}
         </div>
       `,
       `<button class="btn" data-a="dlg-close">關閉</button>`,
@@ -3405,6 +3525,20 @@ function handleAction(actionStr) {
       after: { addedU: cash(step), recoveredU: cash(z.ms[mId].adjust.cases[u].recovered) },
       detail: `會員授權返還，回補預備款（${MEMBERS[u].code}）`,
     }));
+    return;
+  }
+
+  if (cmd === "recover-d2") {
+    const mId = Number(parts[1]), u = Number(parts[2]);
+    let step = 0;
+    commit((z) => {
+      const m = z.ms[mId], c = m.d2?.cases[u];
+      if (!c) throw new Error("找不到這筆待追回");
+      step = recoverD2(z, m, u, Math.min(c.amount - c.recovered, 30 * U), available(z, u));
+      z.ops.cfg.reserveBalance = +(z.ops.cfg.reserveBalance + step / U).toFixed(6);
+      return `已登錄 ${MEMBERS[u].name} 授權返還 ${cashFixed(step)} U，並回補更正預備款。`;
+    }, "", (z) => ({ op: "登錄D2返還", biz: marketBiz(z, mId), after: { addedU: cash(step), recoveredU: cash(z.ms[mId].d2.cases[u].recovered) },
+      detail: `會員授權返還，回補預備款（${MEMBERS[u].code}）` }));
     return;
   }
 
@@ -3783,7 +3917,7 @@ function handleAction(actionStr) {
 
   if (cmd === "export-finance") {
     const {headers,rows}=financeTable();
-    downloadCsv(`pm5-${ui.finTab}-${site}.csv`,["站點","時區","單位",...headers],rows.map(row=>[site,s.zone,"U",...row]));
+    downloadCsv(`pm5-${ui.finTab}-${site}${ui.finDay?"-"+ui.finDay:""}.csv`,["站點","時區","日期","單位",...headers],rows.map(row=>[site,s.zone,ui.finDay||"全部累計","U",...row]));
     commit(()=>{},"已匯出 "+financeTabs[ui.finTab],{
       op:"匯出財務報表",
       biz:`export.${ui.finTab}`,
@@ -3796,7 +3930,7 @@ function handleAction(actionStr) {
   if (cmd === "reset") {
     openDialog(
       `重設本站合成示範資料？`,
-      `<p>將把 <code>pm5.4-${site}</code> 恢復為初始狀態（與玩家端同步重置），所有操作日誌、時間軸、模擬交易與設定將清除。</p>`,
+      `<p>將把 <code>pm5.5-${site}</code> 恢復為初始狀態（與玩家端同步重置），所有操作日誌、時間軸、模擬交易與設定將清除。</p>`,
       `
         <button class="btn" data-a="dlg-close">取消</button>
         <button class="btn danger-solid" data-a="reset-confirm">確認重設本站</button>
@@ -3886,6 +4020,7 @@ document.addEventListener("change", (e) => {
   if (t.id === "betMember") { ui.betMember = t.value; render(); return; }
   if (t.id === "betMarket") { ui.betMarket = t.value; render(); return; }
   if (t.id === "betSide") { ui.betSide = t.value; render(); return; }
+  if (t.id === "finDay") { ui.finDay = t.value; render(); return; }
   if (t.id === "finMember") { ui.finMember = t.value; render(); return; }
   if (t.id === "cfgFeeModel") {
     ui.draftFeeModel = t.value;
