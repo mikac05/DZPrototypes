@@ -7,8 +7,9 @@ import mimetypes
 root = Path(__file__).resolve().parents[1]
 client = "/client/polymarket/"
 files = {client + f for f in ("self.html", "team.html", "pm5.js", "pm5.css",
-                              "pm5-book.js", "pm5-rules.js", "zh-cn.js", "ops.js", "ops.css", "reports.js")}
+                              "pm5-book.js", "pm5-rules.js", "pm5-site.js", "pm5-map.js", "pm5-site.css", "zh-cn.js", "ops.js", "ops.css", "reports.js")}
 files.add("/backoffice/polymarket/self.html")
+files |= {client + "screens/" + f.name for f in (root / "client/polymarket/screens").glob("*.jpg")}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -29,7 +30,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.send_response(200)
         self.send_header("Content-Type", ("text/javascript" if url.endswith(".js")
-                         else mimetypes.guess_type(url)[0]) + "; charset=utf-8")
+                         else mimetypes.guess_type(url)[0])
+                         + ("" if url.endswith(".jpg") else "; charset=utf-8"))
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()

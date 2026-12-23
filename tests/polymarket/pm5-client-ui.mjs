@@ -56,7 +56,7 @@ try {
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
 
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.waitForSelector("#status");
 
     // P0-01: Focus stays on #status across change renders
@@ -114,7 +114,7 @@ try {
     await p.locator('[data-a="send"]').click();
     await p.locator(".result.ok").waitFor();
 
-    await p.locator('[data-a="nav:my"]').click();
+    await p.locator('[data-a="nav:my"]').first().click();
     await p.waitForSelector("#pairs-0");
     await p.locator("#pairs-0").fill("2");
     await p.evaluate(() => {
@@ -138,11 +138,11 @@ try {
       localStorage.setItem("pm5.4-A", JSON.stringify(s));
       window.dispatchEvent(new StorageEvent("storage", { key: "pm5.4-A" }));
     });
-    const mySumText = await p.locator(".sum").innerText();
+    const mySumText = await p.locator(".my-hero").innerText();
     assert.match(mySumText, /—/);
     assert.match(mySumText, /個部位無參考價/);
     assert.doesNotMatch(
-      await p.locator(".sum > div").nth(2).innerText(),
+      await p.locator(".my-hero .big").innerText(),
       /0\.00\s*U/,
     );
     await p.locator('[data-a="sn:wallet"]:visible').first().click();
@@ -169,8 +169,8 @@ try {
 
     // P0-08 & P1-13: Guest login preserves typed limit price & qty; hides 0.00 U balance in limit mode
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=guest&m=0`);
-    await p.waitForSelector('[data-a="mode:limit"]');
-    await p.locator('[data-a="mode:limit"]').click();
+    await p.waitForSelector("#ordtype");
+    await p.selectOption("#ordtype", "limit");
     assert.doesNotMatch(await p.locator(".ticket").innerText(), /可用\s*0\.00\s*U/);
     await p.locator("#price").fill("0.42");
     await p.locator("#qty").fill("33");
@@ -187,20 +187,17 @@ try {
     const look = () => p.evaluate(() => {
       const css = (q, k) => getComputedStyle(document.querySelector(q))[k];
       return {
-        edge: css(".ticket", "borderTopColor"), wash: css(".ticket", "backgroundColor"),
-        seg: css('.seg.big [aria-pressed="true"]', "backgroundImage"),
-        tab: css('.mode-tabs [aria-pressed="true"]', "backgroundColor"),
-        panel: css(".mode-panel", "backgroundColor"),
+        wash: css(".ticket", "backgroundColor"),
+        seg: css('.seg.big [aria-pressed="true"]', "background"),
         cta: document.querySelector('[data-a="review"]').textContent,
       };
     });
     const buyLook = await look();
     await p.locator('[data-a="sell"]').click();
-    // Direction recolors the whole ticket; the order-type tab stays neutral and joined to its fields.
+    // Direction colors the active Buy/Sell button and the label only; the ticket surface stays gray (R1223.9).
     const sellLook = await look();
-    for (const k of ["edge", "wash", "seg", "cta"]) assert.notEqual(buyLook[k], sellLook[k], `${k} must change with direction`);
-    assert.equal(buyLook.tab, sellLook.tab);
-    assert.equal(sellLook.tab, sellLook.panel);
+    for (const k of ["seg", "cta"]) assert.notEqual(buyLook[k], sellLook[k], `${k} must change with direction`);
+    assert.equal(buyLook.wash, sellLook.wash);
     assert.match(sellLook.cta, /賣出 NO|sell NO/);
     // P1-09: freeQ === 0 disables sell #qty input
     assert.equal(await p.locator("#qty").isDisabled(), true);
@@ -253,10 +250,10 @@ try {
     // Reset state for cancel/edit/concurrent tests
     await p.evaluate(() => localStorage.removeItem("pm5.4-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
-    await p.waitForSelector('[data-a="mode:limit"]');
+    await p.waitForSelector("#ordtype");
 
     // Place resting limit buy (20 @ 0.50)
-    await p.locator('[data-a="mode:limit"]').click();
+    await p.selectOption("#ordtype", "limit");
     await p.locator("#price").fill("0.50");
     await p.locator("#qty").fill("20");
     await p.locator('[data-a="review"]').click();
@@ -264,7 +261,7 @@ try {
     await p.locator(".result.wait").waitFor();
 
     // P0-05: Single-order cancel opens confirmation dialog (does NOT silently cancel)
-    await p.locator('[data-a="mytab:orders"]').click();
+    await p.locator('[data-a="mytab:orders"]').first().click();
     await p.waitForSelector('[data-a^="cancel:0:"]');
     const ordTxt = await p.locator(".mybody").innerText();
     assert.match(ordTxt, /已成交\s*0\s*\/\s*20/); // P1-21
@@ -334,13 +331,13 @@ try {
     // P0-06 partly-filled edit race: prefills remaining qty only + explains in #ticket-msg
     await p.evaluate(() => localStorage.removeItem("pm5.4-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=2`);
-    await p.locator('[data-a="mode:limit"]').first().click();
+    await p.selectOption("#ordtype", "limit");
     await p.locator("#price").fill("0.50");
     await p.locator("#qty").fill("20");
     await p.locator('[data-a="review"]').click();
     await p.locator('[data-a="send"]').click();
     await p.locator(".result.wait").waitFor();
-    await p.locator('[data-a="mytab:orders"]').click();
+    await p.locator('[data-a="mytab:orders"]').first().click();
     await p.locator('[data-a^="edit:2:"]').first().click();
     await p.locator("dialog[open]").waitFor();
     await p.evaluate(async () => {
@@ -433,7 +430,7 @@ try {
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
 
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.waitForSelector("#list");
 
     // P1-02: Void card checks m.paid.void before m.paid.d (-1 is truthy!)
@@ -452,7 +449,7 @@ try {
 
     // P1-04: Orphan cat resets to All when entering transfer
     await p.evaluate(() => localStorage.removeItem("pm5.4-A"));
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.evaluate(async () => {
       const { initial } = await import("/client/polymarket/pm5-book.js");
       const s = JSON.parse(localStorage.getItem("pm5.4-A") || "null") || initial("A");
@@ -475,7 +472,7 @@ try {
 
     // P1-16 & P2-05: IME guard & Esc clear
     await p.evaluate(() => localStorage.removeItem("pm5.4-A"));
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.locator("#q").focus();
     await p.evaluate(() => {
       const q = document.getElementById("q");
@@ -505,14 +502,15 @@ try {
     assert.match(await p.locator("p.when").innerText(), /<1 分後截止/);
 
     // P1-03: Full rules show eventStart, receivedAt, and resolution criteria placeholder
-    await p.locator('details[data-k="rules"] summary').click();
-    const rulesTxt = await p.locator('details[data-k="rules"]').innerText();
+    const rules = p.locator('details[data-k="rules-0"]');
+    assert.equal(await rules.evaluate((e) => e.open), true, "full rules start open");
+    const rulesTxt = await rules.innerText();
     assert.match(rulesTxt, /判定規則待供應商提供/);
     assert.match(rulesTxt, /事件開始/);
     assert.match(rulesTxt, /來源更新/);
 
     // P1-22: lang="zh-TW" on title when UI is EN on Site A
-    await p.selectOption("#top-lang", "en");
+    await p.selectOption("#rail-lang", "en");
     assert.equal(await p.locator("h1.d-h1").getAttribute("lang"), "zh-TW");
 
     assert.deepEqual(errors, []);
@@ -532,7 +530,7 @@ try {
 
     // Overflow across 320, 375, 390, 768, 1024, 1280, 1440 (zh-TW & en)
     for (const loc of ["zh-TW", "en"]) {
-      await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=${loc}`);
+      await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=${loc}&view=market`);
       for (const w of [320, 375, 390, 768, 1024, 1280, 1440]) {
         await p.setViewportSize({ width: w, height: 800 });
         const ov = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -542,7 +540,7 @@ try {
 
     // P0-16: 320x568 EN search width & first card YES/NO above nav (507px)
     await p.setViewportSize({ width: 320, height: 568 });
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=en`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=en&view=market`);
     const qBox320 = await p.locator("#q").boundingBox();
     const pxBox320 = await p.locator(".px").first().boundingBox();
     metrics.en320SearchWidth = Math.round(qBox320.width);
@@ -570,13 +568,14 @@ try {
     // P0-11: Mobile detail 375x667 (zh-TW & en): BOTH YES & NO .side buttons above bottom nav (607px)
     for (const loc of ["zh-TW", "en"]) {
       await p.setViewportSize({ width: 375, height: 667 });
-      await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=${loc}&m=0`);
+      await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=${loc}&m=0&ticket=1`);
       await p.waitForSelector(".side");
       const sides = await p.locator(".side").evaluateAll((els) => els.map((e) => {
         const r = e.getBoundingClientRect();
         return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
       }));
-      const navTop = await p.locator(".bottom").evaluate((e) => Math.round(e.getBoundingClientRect().top));
+      assert.equal(await p.locator(".bottom").count(), 0, "No bottom nav inside Prediction Market");
+      const navTop = 607; // keep the tighter fold from when a 60px bottom nav was shown
       metrics[`mobile375_${loc}_sidesBottom`] = Math.max(...sides.map((s) => s.bottom));
       metrics[`mobile375_${loc}_navTop`] = navTop;
       assert.ok(
@@ -587,8 +586,8 @@ try {
 
     // P0-13: Confirm dialog submit button visible at 375x667 EN limit
     await p.setViewportSize({ width: 375, height: 667 });
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=en&m=0`);
-    await p.locator('[data-a="mode:limit"]').click();
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=en&m=0&ticket=1`);
+    await p.selectOption("#ordtype", "limit");
     await p.locator('[data-a="review"]').click();
     await p.locator("dialog[open]").waitFor();
     const sendBox375 = await p.locator('dialog [data-a="send"]').boundingBox();
@@ -605,7 +604,7 @@ try {
     ]) {
       await p.setViewportSize({ width: w, height: h });
       await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&lang=${loc}&m=0`);
-      if (lim) await p.locator('[data-a="mode:limit"]').click();
+      if (lim) await p.selectOption("#ordtype", "limit");
       const btnBox = await p.locator('[data-a="review"]').boundingBox();
       metrics[`desktop_${w}x${h}_${loc}${lim ? "_lim" : ""}_ctaBottom`] = Math.round(btnBox.y + btnBox.height);
       assert.ok(
@@ -616,12 +615,10 @@ try {
 
     // P0-15 & P1-01: Touch targets >= 44px on tablet (768px) & min label >= 12px
     await p.setViewportSize({ width: 768, height: 1024 });
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     const chipH768 = (await p.locator(".chip").first().boundingBox()).height;
-    const itabH768 = (await p.locator(".itabs button").first().boundingBox()).height;
     metrics.tablet768ChipHeight = Math.round(chipH768);
     assert.ok(chipH768 >= 44, `Tablet chip height ${chipH768} < 44`);
-    assert.ok(itabH768 >= 44, `Tablet itab height ${itabH768} < 44`);
     const minFont = await p.evaluate(() => {
       const els = [...document.querySelectorAll("span.st, .bottom button, .q-meta, .list-foot, .chip")];
       return Math.min(...els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
@@ -644,7 +641,7 @@ try {
         const unsel = document.querySelector('.side[aria-pressed="false"]');
         const unselB = unsel.querySelector("b");
         const unselSm = unsel.querySelector("small");
-        const itabAct = document.querySelector('.itabs [aria-current]');
+        const itabAct = document.querySelector('.quick [aria-pressed="true"]');
         return {
           sideBg: getComputedStyle(unsel).backgroundColor,
           sideValFg: getComputedStyle(unselB).color,
@@ -681,14 +678,14 @@ try {
     p.on("pageerror", (e) => errors.push(e.message));
 
     // S6: Browser Back returns to saved scroll offset (250px), not 0; M2: .q-title >= 44px at 390px
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.waitForSelector(".q-title");
     const qTitleBox = await p.locator(".q-title").first().boundingBox();
     assert.ok(qTitleBox.height >= 44, `M2: .q-title height ${qTitleBox.height} < 44 at 390px`);
     await p.evaluate(() => window.scrollTo(0, 250));
     const beforeScroll = await p.evaluate(() => window.scrollY);
     assert.ok(beforeScroll >= 180, `Expected scrollable list >= 180px at 390x500, got ${beforeScroll}`);
-    await p.locator('[data-a="open:0:0"]').first().click();
+    await p.locator('[data-a="open:2:0"]').first().click();
     await p.waitForSelector(".d-h1");
     await p.goBack();
     await p.waitForSelector("#list");
@@ -701,14 +698,14 @@ try {
 
     // S5: Browser Back never carries market 2's limit price/qty onto market 0
     await p.setViewportSize({ width: 1280, height: 800 });
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.locator('[data-a="open:0:0"]').first().click();
-    await p.locator('[data-a="mode:limit"]').first().click();
+    await p.selectOption("#ordtype", "limit");
     await p.locator("#price").fill("0.42");
     await p.locator("#qty").fill("33");
-    await p.locator('[data-a="nav:home"]').first().click();
+    await p.locator('[data-a="pmback"]').click();
     await p.locator('[data-a="open:2:0"]').first().click();
-    await p.locator('[data-a="mode:limit"]').first().click();
+    await p.selectOption("#ordtype", "limit");
     await p.locator("#price").fill("0.91");
     await p.locator("#qty").fill("7");
     await p.goBack(); // back to home
@@ -785,8 +782,8 @@ try {
       order(s, 0, 0, 1, false, 45, 5, true);
       localStorage.setItem("pm5.4-A", JSON.stringify(s));
     });
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
-    await p.locator('[data-a="nav:my"]').click();
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
+    await p.locator('[data-a="nav:my"]').first().click();
     await p.waitForSelector("#pairs-0");
     assert.equal(await p.locator("#pairs-0").inputValue(), "9");
     // Lock 3 YES shares while #pairs-0 is untouched -> must update to 6 with no error
@@ -813,16 +810,16 @@ try {
     assert.equal(await p.locator("#pairs-0").inputValue(), "5", "S3: Switching user must never leak merge draft");
 
     // M3: Focus after single-order cancel does not fall to <body>
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
-    await p.locator('[data-a="nav:my"]').click();
-    await p.locator('[data-a="mytab:orders"]').click();
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
+    await p.locator('[data-a="nav:my"]').first().click();
+    await p.locator('[data-a="mytab:orders"]').first().click();
     await p.locator('[data-a^="cancel:0:"]').first().click();
     await p.locator('[data-a^="doCancel:0:"]').click();
     const activeTagAfterCancel = await p.evaluate(() => document.activeElement?.tagName);
     assert.notEqual(activeTagAfterCancel, "BODY", "M3: Focus must not drop to <body> after cancel");
 
     // S4: Mid-debounce storage update keeps raw typed text in #q; IME never gets stuck
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.locator("#q").focus();
     await p.locator("#q").fill("藍隊");
     // Immediately trigger storage update BEFORE 180ms debounce fires
@@ -857,7 +854,7 @@ try {
       pref.fav = { "A:1": [2] }; // favorited m2 (娛樂); 體育 is absent from pub
       localStorage.setItem("pm5.4-pref", JSON.stringify(pref));
     });
-    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta`);
+    await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.selectOption("#status", "transfer");
     await p.locator('[data-a="cat:體育"]').click();
     await p.locator('[data-a="fav"]').click();

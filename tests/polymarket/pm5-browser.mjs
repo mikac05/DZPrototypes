@@ -7,12 +7,12 @@ const { chromium } = createRequire(import.meta.url)(
 );
 const server = createServer(async (req, res) => {
   const p = new URL(req.url, "http://localhost").pathname;
-  if (!/^\/(client|backoffice)\/polymarket\/[a-z0-9-]+\.(css|js|html)$/.test(p))
+  if (!/^\/(client|backoffice)\/polymarket\/(screens\/)?[a-z0-9-]+\.(css|js|html|jpg)$/.test(p))
     return res.writeHead(404).end();
   try {
     res.setHeader(
       "Content-Type",
-      { js: "text/javascript", html: "text/html", css: "text/css" }[
+      { js: "text/javascript", html: "text/html", css: "text/css", jpg: "image/jpeg" }[
         p.split(".").pop()
       ] + ";charset=utf-8",
     );
@@ -59,6 +59,21 @@ try {
     const [download]=await Promise.all([p.waitForEvent("download"),p.locator("#save").click()]);
     assert((await readFile(await download.path(),"utf8")).includes("<article id="));
   }
+  // Screen map: deep link, pictures, checklist, filter and a state link that opens the demo.
+  await go(p,"client/polymarket/team.html?#s-my");
+  assert(await p.locator("#member-ui").isVisible());
+  const states=await p.locator(".scr").count();
+  assert(states>80);
+  assert.equal(await p.evaluate(async()=>(await Promise.all([...new Set([...document.querySelectorAll('.scr a[href^="screens/"]')].map(a=>a.href))].map(u=>fetch(u).then(r=>r.ok)))).every(Boolean)),true);
+  await p.locator("#s-my input").check();
+  await p.locator("#map-f").selectOption("todo");
+  assert.equal(await p.locator("#s-my").isVisible(),false);
+  await p.reload();
+  assert.equal(await p.locator("#map-n").innerText(),"已完成 1 / "+states);
+  const [tab]=await Promise.all([p.waitForEvent("popup"),p.locator("#s-my-orders div a").first().click()]);
+  await tab.waitForSelector('html[data-state="my-orders"]',{state:"attached"});
+  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.4-A")),null);
+  await tab.close();
   const [all]=await Promise.all([p.waitForEvent("download"),p.locator("#all").click()]);
   assert.equal((await readFile(await all.path(),"utf8")).split("<article id=").length,9);
   await go(o,"backoffice/polymarket/self.html");
@@ -79,8 +94,8 @@ try {
   await click(o,"publish-confirm");
   assert.deepEqual((await state()).ms.map(m=>m.on),[true,true,true,true,false,false,false]);
   await click(o,"nav:events");
-  await go(p,"client/polymarket/self.html");
-  const action = k=>p.locator('[data-a="'+k+'"]:visible').first().click();
+  await go(p,"client/polymarket/self.html?view=market");
+  const action = k=>k.startsWith("mode:")?p.selectOption("#ordtype",k.slice(5)):p.locator('[data-a="'+k+'"]:visible').first().click();
   // Plan 1221: one status select, no chart or quote table, one-line time, history link, preset default.
   assert.equal(await p.locator("#status").count(),1);
   assert.equal(await p.locator(".st-row").count(),0);
@@ -89,7 +104,7 @@ try {
   assert.equal(await p.locator("p.when").count(),1);
   assert.equal(await p.locator('[data-a="history"]').count(),1);
   assert.equal(await p.locator("#amt").inputValue(),"50");
-  await go(p,"client/polymarket/self.html");
+  await go(p,"client/polymarket/self.html?view=market");
   for(const w of [320,360,375,390,480,768,1440])await fit(p,w);
   await fit(p,390);
   const price=await p.locator(".px").first().boundingBox();
@@ -97,6 +112,9 @@ try {
   await action("guide");
   await action("guide:close");
   await action("open:0:0");
+  await fit(p,390);
+  assert.equal(await p.locator("#amt").isVisible(),false); // mobile: question first, order page on tap
+  await action("open:0:0:t");
   await fit(p,390);
   await action("mode:limit");
   await action("mode:quick");
@@ -106,6 +124,7 @@ try {
   await action("send");
   assert.equal((await state()).cash[1],939040000);
   await o.getByText(/100 份/).first().waitFor();
+  await action("sn:wallet"); // no bottom nav inside the market: balance chip, then site nav
   await action("sn:account");
   assert.equal(await p.locator(".acct tbody tr").count(),1);
   await p.locator(".acct .order-link").click();
@@ -142,7 +161,7 @@ try {
   const reset=async()=>{
     await o.evaluate(()=>localStorage.removeItem("pm5.4-A"));
     await o.reload();
-    await go(p,"client/polymarket/self.html");
+    await go(p,"client/polymarket/self.html?view=market");
   };
   await reset();
   await click(o,"nav:tree");
@@ -165,7 +184,7 @@ try {
   await click(o,"fab");
   for(const kind of ["fail","unknown","void"]){
     await reset();
-    for(const step of ["open:0:0","amt:100","review","send"])await action(step);
+    for(const step of ["open:0:0:t","amt:100","review","send"])await action(step);
     await click(o,"fab");
     await click(o,kind==="void"?"sim-miss":"sim-payout-"+kind);
     await click(o,"fab");

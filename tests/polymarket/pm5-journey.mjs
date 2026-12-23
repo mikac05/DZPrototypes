@@ -8,6 +8,7 @@ const url = (process.env.PM_URL || "http://127.0.0.1:58765").replace(/\/$/, "");
 const stateOf = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("pm5.4-A")));
 const click = (page, a) =>
+  a.startsWith("mode:") ? page.selectOption("#ordtype", a.slice(5)) :
   page.locator(`[data-a="${a}"]:visible`).first().click();
 
 async function openFreshContext(browser) {
@@ -22,7 +23,7 @@ async function openFreshContext(browser) {
 }
 
 async function buyQuickYes100(p) {
-  await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta`);
+  await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=market`);
   await p.waitForSelector('[data-a="open:0:0"]');
   await click(p, "open:0:0");
   await click(p, "mode:quick");
@@ -59,7 +60,7 @@ try {
       assert.equal(s.ms[0].pos[2][1], 100);
 
       // 2) Member 甲 limit buys YES 40 @ 0.75 resting
-      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha`);
+      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha&view=market`);
       await alpha.waitForSelector('[data-a="open:0:0"]');
       await click(alpha, "open:0:0");
       await click(alpha, "mode:limit");
@@ -186,13 +187,13 @@ try {
       assert.equal(s.ms[0].pot, 100000000);
 
       // Guest must not see transfer filter or m0
-      await guestPage.goto(`${url}/client/polymarket/self.html?site=A&user=guest`);
+      await guestPage.goto(`${url}/client/polymarket/self.html?site=A&user=guest&view=market`);
       await guestPage.waitForSelector("main");
       assert.equal(await guestPage.locator('#status option[value="transfer"]').count(), 0);
       assert.doesNotMatch(await guestPage.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
 
       // Member 甲: m0 absent from normal list, disabled with no asks in transfer tab, cannot bid on either mode
-      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha`);
+      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha&view=market`);
       await alpha.waitForSelector("main");
       assert.doesNotMatch(await alpha.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
       await alpha.selectOption("#status", "transfer");
@@ -212,6 +213,7 @@ try {
       await beta.reload();
       await click(beta, "nav:my");
       await click(beta, "mytab:pos");
+      await beta.locator(".prow summary").first().click();
       await click(beta, "exit:0:0");
       await click(beta, "mode:limit");
       await beta.locator("#price").fill("0.70");
@@ -228,9 +230,9 @@ try {
       assert.equal(s.ms[0].pot, 100000000);
 
       // Other member (Member 甲) takes the 5 YES ask via transfer filter (forced IOC, no added pot)
-      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha`);
+      await alpha.goto(`${url}/client/polymarket/self.html?site=A&user=alpha&view=market`);
       await alpha.selectOption("#status", "transfer");
-      const buyBtn = alpha.locator('[data-a="open:0:0"].px');
+      const buyBtn = alpha.locator('[data-a="open:0:0:t"].px');
       assert.equal(await buyBtn.isDisabled(), false);
       assert.match(await buyBtn.innerText(), /0\.70/);
       await buyBtn.click();

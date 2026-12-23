@@ -19,10 +19,10 @@ async function scene(name, fn) {
   const p = await ctx.newPage(), o = await ctx.newPage();
   for (const a of [p, o]) { a.on("pageerror", (e) => errors.push(e.message)); a.setDefaultTimeout(5000); }
   await p.clock.install();
-  const member = (q = "") => p.goto(`${url}/client/polymarket/self.html?site=A&user=beta${q}`);
+  const member = (q = "&view=market") => p.goto(`${url}/client/polymarket/self.html?site=A&user=beta${q}`);
   await member();
   await o.goto(`${url}/backoffice/polymarket/self.html`);
-  const on = (a) => (v) => a.locator(`[data-a="${v}"]`).first().click();
+  const on = (a) => (v) => v.startsWith("mode:") ? a.selectOption("#ordtype", v.slice(5)) : a.locator(`[data-a="${v}"]`).first().click();
   const state = () => o.evaluate(() => JSON.parse(localStorage.getItem("pm5.4-A")));
   const buy = async (m = 0) => { for (const a of [`open:${m}:0`, "amt:100", "review", "send"]) await on(p)(a); };
   await fn({ p, o, act: on(p), op: on(o), state, buy, member, text: (sel) => p.locator(sel).innerText() });
@@ -78,10 +78,10 @@ try {
       const z = await state();
       assert.equal(z.ms[0].orders.filter((x) => x.u === 1).length, 0);
       assert.ok(z.ms[0].pos[1][0] > 0);
-      await member("&m=0"); await p.locator("#amt").fill("10");
+      await member("&m=0"); await act("mode:quick"); await p.locator("#amt").fill("10");
       assert.match(await text("#preview"), /交易權已停用/);
       await op("suspend:1");
-      await member("&m=0"); await p.locator("#amt").fill("10");
+      await member("&m=0"); await act("mode:quick"); await p.locator("#amt").fill("10");
       assert.doesNotMatch(await text("#preview"), /停用/);
     }),
     scene("quote lifetime", async ({ p, act, state, text }) => {
