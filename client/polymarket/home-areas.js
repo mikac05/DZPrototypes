@@ -1,23 +1,27 @@
 // Site home sections (Prototype-only): 遊戲管理 → 所有遊戲 → 主頁遊戲區管理.
-// The production page already exists; Prediction Market only adds one option to its 遊戲區 list.
+// This page already exists in production and stays as it is: Prediction Market is not a game area.
+// Its entry is in the member side menu, switched by state.ops.entryOn (營運與風控設定).
 // The back office writes state.ops.homeAreas and the member home reads it for order and visibility.
 
-// Options in the live dropdown order, with 預測市場 added last. Keys match the member home.
+// Options in the live dropdown order. Keys match the member home.
 export const AREAS = {
   hot: "熱門", featured: "精選", rec: "推薦", bonus: "彩金", own: "自研", fresh: "新遊", live: "真人",
-  slots: "電子", fishing: "捕魚", sports: "體育", cards: "棋牌", esports: "電競", lottery: "彩票", pm: "預測市場",
+  slots: "電子", fishing: "捕魚", sports: "體育", cards: "棋牌", esports: "電競", lottery: "彩票",
 };
 const TABS = { platform: "平台管理", games: "子遊戲管理", areas: "主頁遊戲區管理", areaGames: "遊戲區遊戲管理" };
 
 const CREATED = Date.UTC(2026, 11, 1, 2);
 export const defaultAreas = () =>
-  [["hot", 1], ["featured", 2], ["rec", 3], ["pm", 4], ["slots", 10], ["lottery", 11], ["fishing", 12],
+  [["hot", 1], ["featured", 2], ["rec", 3], ["slots", 10], ["lottery", 11], ["fishing", 12],
     ["live", 13], ["sports", 14], ["esports", 15], ["cards", 16]]
     .map(([key, sort]) => ({ key, sort, on: true, note: "", created: CREATED }));
 
 const bySort = (a, b) => a.sort - b.sort || a.created - b.created;
 export const areaList = (state) =>
-  [...(Array.isArray(state?.ops?.homeAreas) ? state.ops.homeAreas : defaultAreas())].sort(bySort);
+  (Array.isArray(state?.ops?.homeAreas) ? state.ops.homeAreas : defaultAreas())
+    .filter((a) => AREAS[a.key]) // states saved while 預測市場 was a home section
+    .sort(bySort);
+export const entryOn = (state) => state?.ops?.entryOn !== false;
 export const visibleAreas = (state) => areaList(state).filter((a) => a.on).map((a) => a.key);
 
 let tab = "areas", from = "", to = "", status = "";
@@ -34,7 +38,7 @@ export function areasPage(state, fmt, esc) {
     .map(([k, l]) => `<button class="tab-btn ${k === tab ? "active" : ""}" data-a="area-tab:${k}">${l}</button>`).join("")}</div>`;
   const wrap = (body) => `<section class="native areas"><div class="page-head"><h1>所有遊戲</h1></div><div class="panel">${tabs}${body}</div></section>`;
   if (tab === "areaGames")
-    return wrap(`<div class="empty-box">預測市場不用在這裡加遊戲，首頁會自動帶出已開啟「一般展示」的場次。<br><button class="btn sm" data-a="nav:events">前往已選事件</button><br>其他遊戲區的資料未接入此演示。</div>`);
+    return wrap(`<div class="empty-box">此演示未接入遊戲區的遊戲資料。</div>`);
   if (tab !== "areas") return wrap(`<div class="empty-box">此演示未接入遊戲資料。</div>`);
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: state.zone });
   const rows = areaList(state).filter((a) => {

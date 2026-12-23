@@ -34,8 +34,8 @@ const $ = (q) => document.querySelector(q),
 
 // [id, title, query, what to check, { run, back: needs the back office or special timing, pc: also shown on desktop }]
 const list = [
-  ["site", "首頁入口", [
-    ["site-pm", "首頁的預測市場區塊", A, "排在推薦之後、電子之前。點題目開題目，點價格直接開下單頁", { run: () => at("#cat-pm"), pc: 1 }],
+  ["site", "側選單入口", [
+    ["site-pm", "側選單的預測市場入口", A, "緊接提款、存款下方。桌面固定在左欄，收合時只留圖示；手機由左上選單鈕打開", { run: () => c("menu"), pc: 1 }],
   ]],
   ["list", "市場列表", [
     ["list", "市場列表（預設：交易中）", L, "議題標題有底色，題目縮排在下方；兩側各自報價，不合成勝率", { pc: 1 }],
