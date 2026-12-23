@@ -66,7 +66,7 @@ try {
   const entry = home.locator('.rail [data-a="sn:market"]');
   await act("nav:settings");
   assert.equal(await entry.count(), 1);
-  const money = () => ops.evaluate(() => { const { ms, ledger } = JSON.parse(localStorage["pm5.6-A"]); return JSON.stringify([ms, ledger]); });
+  const money = () => ops.evaluate(() => { const { ms, ledger } = JSON.parse(localStorage["pm5.7-A"]); return JSON.stringify([ms, ledger]); });
   const before = await money();
   await act("entry-switch");
   await shot(ops, "entry-off");

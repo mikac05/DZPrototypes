@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)(
 );
 const url = (process.env.PM_URL || "http://127.0.0.1:58765").replace(/\/$/, "");
 const stateOf = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("pm5.6-A")));
+  page.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-A")));
 const click = (page, a) =>
   a.startsWith("mode:") ? page.selectOption("#ordtype", a.slice(5)) :
   page.locator(`[data-a="${a}"]:visible`).first().click();
@@ -47,7 +47,7 @@ try {
 
       // Seed clean state via ops reset/load
       await ops.goto(`${url}/backoffice/polymarket/self.html?site=A`);
-      await ops.evaluate(() => localStorage.removeItem("pm5.6-A"));
+      await ops.evaluate(() => localStorage.removeItem("pm5.7-A"));
       await ops.reload();
       await ops.waitForSelector("main");
 
@@ -167,7 +167,7 @@ try {
       const guestPage = attach(await ctx.newPage());
 
       await ops.goto(`${url}/backoffice/polymarket/self.html?site=A`);
-      await ops.evaluate(() => localStorage.removeItem("pm5.6-A"));
+      await ops.evaluate(() => localStorage.removeItem("pm5.7-A"));
       await ops.reload();
       await ops.waitForSelector("main");
 

@@ -121,12 +121,12 @@ try {
 
     // P0-10: Unpriced positions show "—" + "無參考價" (never "0.00 U") in both my() and wallet()
     await p.evaluate(() => {
-      const s = JSON.parse(localStorage.getItem("pm5.6-A"));
+      const s = JSON.parse(localStorage.getItem("pm5.7-A"));
       // Keep beta's position on m0, remove fills & opposing bids so both last and sell are unpriced
       s.ms[0].fills = [];
       s.ms[0].orders = [];
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     const mySumText = await p.locator(".my-hero").innerText();
     assert.match(mySumText, /—/);
@@ -229,16 +229,16 @@ try {
     // P0-09: ?m=0 deep link uses defaultBudget() when balance is 15 U
     await p.evaluate(async () => {
       const { initial } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A") || "null") || initial("A");
+      const s = JSON.parse(localStorage.getItem("pm5.7-A") || "null") || initial("A");
       s.cash[1] = 15 * 1000000;
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
     await p.waitForSelector("#amt");
     assert.equal(await p.locator("#amt").inputValue(), "10");
 
     // Reset state for cancel/edit/concurrent tests
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
     await p.waitForSelector("#ordtype");
 
@@ -259,12 +259,12 @@ try {
     await p.locator("dialog[open]").waitFor();
     assert.match(await p.locator("dialog").innerText(), /確認撤銷/);
     assert.equal(
-      await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.6-A")).ms[0].orders.filter((o) => o.u === 1).length),
+      await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-A")).ms[0].orders.filter((o) => o.u === 1).length),
       1,
     );
     await p.locator('dialog button[value="x"]').last().click(); // Keep order
     assert.equal(
-      await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.6-A")).ms[0].orders.filter((o) => o.u === 1).length),
+      await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-A")).ms[0].orders.filter((o) => o.u === 1).length),
       1,
     );
 
@@ -273,17 +273,17 @@ try {
     await p.locator("dialog[open]").waitFor();
     assert.match(await p.locator("dialog").innerText(), /重新排隊/);
     assert.equal(
-      await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.6-A")).ms[0].orders.filter((o) => o.u === 1).length),
+      await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-A")).ms[0].orders.filter((o) => o.u === 1).length),
       1,
     );
     // Simulate order fully filling before user confirms edit
     await p.evaluate(async () => {
       const { order, cancelOrders } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A")), m = s.ms[0];
+      const s = JSON.parse(localStorage.getItem("pm5.7-A")), m = s.ms[0];
       const o = m.orders.find((x) => x.u === 1);
       cancelOrders(s, m, (x) => x !== o, "user");
       order(s, 0, 0, 1 - o.d, false, 100 - o.p, o.q, true);
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.locator('[data-a^="doEdit:0:"]').click();
     await p.locator("dialog[open]").waitFor();
@@ -292,7 +292,7 @@ try {
     await p.keyboard.press("Escape");
 
     // P0-06 partly-filled edit race: prefills remaining qty only + explains in #ticket-msg
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=2`);
     await p.selectOption("#ordtype", "limit");
     await p.locator("#price").fill("0.50");
@@ -305,9 +305,9 @@ try {
     await p.locator("dialog[open]").waitFor();
     await p.evaluate(async () => {
       const { order } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A"));
+      const s = JSON.parse(localStorage.getItem("pm5.7-A"));
       order(s, 2, 0, 1, false, 50, 5, true); // fills 5 of beta's 20 resting YES@0.50
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.locator('[data-a^="doEdit:2:"]').click();
     await p.waitForSelector("#qty");
@@ -323,7 +323,7 @@ try {
     await p.waitForSelector("#list");
 
     // P0-07: 3-row live-update matrix + concurrent two-tab commit()
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
     await p.waitForSelector('[data-a="review"]');
     await p2.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=alpha&m=1`);
@@ -349,7 +349,7 @@ try {
     // Concurrent commit: Tab 1 submits m0 -> BOTH m0 and m1 trades must exist!
     await p.locator('dialog [data-a="send"]').click();
     await p.locator(".result.ok").waitFor();
-    const afterBoth = await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.6-A")));
+    const afterBoth = await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-A")));
     assert.ok(afterBoth.ms[0].fills.length > 0, "m0 fill kept");
     assert.ok(afterBoth.ms[1].fills.length > 0, "m1 fill kept");
 
@@ -358,11 +358,11 @@ try {
     await p.locator('[data-a="review"]').click();
     await p.locator('dialog [data-a="send"]').focus();
     await p.evaluate(() => {
-      const s = JSON.parse(localStorage.getItem("pm5.6-A"));
+      const s = JSON.parse(localStorage.getItem("pm5.7-A"));
       s.ms[0].paused = true;
       s.ms[0].hold = true;
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     assert.equal(await p.locator("dialog").evaluate((d) => d.open), true);
     assert.equal(await p.locator('dialog [data-a="send"]').count(), 0);
@@ -370,7 +370,7 @@ try {
     await p.keyboard.press("Escape");
 
     // P1-12: PENDING_HOLD state helper renders card & disables review
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
     await p.evaluate(() => {
       window.__pm5PendingHold({ i: 0, ref: "A-H99", d: 0, sell: false, p: 60, q: 10, startedAt: Date.now(), status: "checking" });
@@ -399,11 +399,11 @@ try {
     // P1-02: Void card checks m.paid.void before m.paid.d (-1 is truthy!)
     await p.evaluate(async () => {
       const { initial } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A") || "null") || initial("A");
+      const s = JSON.parse(localStorage.getItem("pm5.7-A") || "null") || initial("A");
       s.ms[0].paid = { id: "void", d: -1, void: true, due: [0, 0, 0, 0], amounts: [0, 0, 0, 0], states: ["paid", "paid", "paid", "paid"], at: s.now };
       s.ms[1].paid = { id: "1-1", d: 1, due: [0, 0, 0, 0], amounts: [0, 0, 0, 0], states: ["paid", "paid", "paid", "paid"], at: s.now };
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     await p.selectOption("#status", "settled");
     const bands = await p.locator(".q-band").allInnerTexts();
@@ -411,15 +411,15 @@ try {
     assert.ok(bands.some((t) => /✓ 結果 NO.*1\.00 U/.test(t)), "Settled band should show winner NO, got: " + bands.join(" | "));
 
     // P1-04: a category whose last question is unlisted resets to All
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.evaluate(async () => {
       const { initial, setDisplay } = await import("/client/polymarket/pm5-book.js");
       const s = initial("A");
       setDisplay(s, s.ms[2], false);
       document.querySelector('[data-a="cat:娛樂"]').click();
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     assert.equal(await p.locator('[data-a="cat:娛樂"]').count(), 0);
     assert.match(await p.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
@@ -432,7 +432,7 @@ try {
     assert.ok((await p.locator(".ev:not(.skel)").count()) >= 1);
 
     // P1-16 & P2-05: IME guard & Esc clear
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.locator("#q").focus();
     await p.evaluate(() => {
@@ -453,10 +453,10 @@ try {
     // P1-17: Unified final-hour countdown (<1 分) on card & detail
     await p.evaluate(async () => {
       const { initial } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A") || "null") || initial("A");
+      const s = JSON.parse(localStorage.getItem("pm5.7-A") || "null") || initial("A");
       s.now = s.ms[0].source.tradeClose - 30000;
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     assert.match(await p.locator(".q-meta").first().innerText(), /<1 分後截止/);
     await p.locator('[data-a="open:0:0"]').first().click();
@@ -513,18 +513,18 @@ try {
     const gridBefore = await p.locator(".grid").boundingBox();
     await p.evaluate(async () => {
       const { initial } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A") || "null") || initial("A");
+      const s = JSON.parse(localStorage.getItem("pm5.7-A") || "null") || initial("A");
       // Swap m0 and m1 volume/ask to force dirty reorder banner
       s.ms[0].orders = [];
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     const gridAfter = await p.locator(".grid").boundingBox();
     metrics.dirtyClsPx = Math.abs(Math.round(gridAfter.y - gridBefore.y));
     assert.equal(metrics.dirtyClsPx, 0, `Expected 0px CLS on dirty update, got ${metrics.dirtyClsPx}`);
 
     // Reset state
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
 
     // P0-11: Mobile detail 375x667 (zh-TW & en): BOTH YES & NO .side buttons above bottom nav (607px)
     for (const loc of ["zh-TW", "en"]) {
@@ -592,9 +592,9 @@ try {
     for (const theme of ["dark", "light"]) {
       await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
       await p.evaluate((th) => {
-        const pref = JSON.parse(localStorage.getItem("pm5.6-pref") || "{}");
+        const pref = JSON.parse(localStorage.getItem("pm5.7-pref") || "{}");
         pref.theme = th;
-        localStorage.setItem("pm5.6-pref", JSON.stringify(pref));
+        localStorage.setItem("pm5.7-pref", JSON.stringify(pref));
       }, theme);
       await p.reload();
       await p.waitForSelector(".side");
@@ -677,7 +677,7 @@ try {
     assert.equal(await p.locator("#qty").inputValue(), "33", "S5: m0 must keep its own 33 qty");
 
     // S1: Once p.invalid is true (e.g. visibilitychange), a later valid storage update NEVER re-enables submit
-    await p.evaluate(() => localStorage.removeItem("pm5.6-A"));
+    await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
     await p.locator('[data-a="amt:10"]').click();
     await p.locator('[data-a="review"]').click();
@@ -690,10 +690,10 @@ try {
     // Add another member's valid order on m0 and fire storage event
     await p.evaluate(async () => {
       const { initial, order } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A") || "null") || initial("A");
+      const s = JSON.parse(localStorage.getItem("pm5.7-A") || "null") || initial("A");
       order(s, 0, 0, 1, false, 45, 20, false);
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     assert.equal(
       await p.locator('dialog [data-a="send"]').isDisabled(),
@@ -716,18 +716,18 @@ try {
     // Unrelated YES fill on m0 must NOT unlock REQ-HOLD-999
     await p.evaluate(async () => {
       const { order } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A"));
+      const s = JSON.parse(localStorage.getItem("pm5.7-A"));
       order(s, 0, 1, 0, false, 60, 5, true);
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.locator('[data-a="checkHold"]').click();
     assert.equal(await p.locator(".pending-hold").count(), 1, "S2: Unrelated fill must not clear pending hold");
     assert.equal(await p.locator('[data-a="review"]').isDisabled(), true);
     // Matching ref clears hold
     await p.evaluate(() => {
-      const s = JSON.parse(localStorage.getItem("pm5.6-A"));
+      const s = JSON.parse(localStorage.getItem("pm5.7-A"));
       s.ms[0].fills[0].clientRef = "REQ-HOLD-999";
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.locator('[data-a="checkHold"]').click();
     assert.equal(await p.locator(".pending-hold").count(), 0, "S2: Matching request ref clears pending hold");
@@ -741,7 +741,7 @@ try {
       order(s, 0, 1, 1, false, 45, 9, true);
       order(s, 0, 0, 0, false, 60, 5, true);
       order(s, 0, 0, 1, false, 45, 5, true);
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.locator('[data-a="nav:my"]').first().click();
@@ -749,10 +749,10 @@ try {
     assert.deepEqual([await sellable(0), await sellable(1)], ["9", "9"]);
     await p.evaluate(async () => {
       const { order } = await import("/client/polymarket/pm5-book.js");
-      const s = JSON.parse(localStorage.getItem("pm5.6-A"));
+      const s = JSON.parse(localStorage.getItem("pm5.7-A"));
       order(s, 0, 1, 0, true, 90, 3, false);
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     assert.deepEqual([await sellable(0), await sellable(1)], ["6", "9"], "S3: Only the locked side changes");
 
@@ -771,7 +771,7 @@ try {
     await p.locator("#q").fill("藍隊");
     // Immediately trigger storage update BEFORE 180ms debounce fires
     await p.evaluate(() => {
-      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.6-A" }));
+      window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" }));
     });
     assert.equal(await p.locator("#q").inputValue(), "藍隊", "S4: Mid-debounce re-render must not wipe #q");
     await p.waitForTimeout(240);
@@ -793,10 +793,10 @@ try {
       const s = initial("A");
       order(s, 0, 0, 0, false, 60, 10, true); // alpha holds, beta only saved it
       setDisplay(s, s.ms[0], false);
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
-      const pref = JSON.parse(localStorage.getItem("pm5.6-pref") || "{}");
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
+      const pref = JSON.parse(localStorage.getItem("pm5.7-pref") || "{}");
       pref.fav = { "A:1": [0] };
-      localStorage.setItem("pm5.6-pref", JSON.stringify(pref));
+      localStorage.setItem("pm5.7-pref", JSON.stringify(pref));
     });
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     assert.doesNotMatch(await p.locator("#list").innerText(), /藍隊會贏得冠軍嗎？/);
@@ -812,7 +812,7 @@ try {
       const { initial, order } = await import("/client/polymarket/pm5-book.js");
       const s = initial("A");
       order(s, 0, 1, 0, false, 60, 5, true); // beta holds 5 YES, 0 NO
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0&side=NO`);
     await p.locator('[data-a="sell"]').click();
@@ -830,7 +830,7 @@ try {
       settle(s, s.ms[0], "0-0");
       s.ms[0].paid.creditedAt[1] = tBuy;
       s.ms[0].paid.at = tBuy;
-      localStorage.setItem("pm5.6-A", JSON.stringify(s));
+      localStorage.setItem("pm5.7-A", JSON.stringify(s));
     });
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=wallet`);
     const firstLedgerRow = await p.locator(".wallet tbody tr").first().innerText();

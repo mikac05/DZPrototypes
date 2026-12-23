@@ -1376,6 +1376,7 @@ table.event-list .event-group-title td{background:var(--soft);padding:10px 16px;
 .row-actions .btn.more-btn{font-size:17px;line-height:16px;min-width:32px}
 .events-panel .review-filter{padding:12px 0;border-bottom:0}
 dialog.wide{width:min(900px,94vw)}
+.timeline-list.case-log{max-height:none}
 dialog.market-side{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(620px,100vw);max-width:100vw;border-radius:0}
 .market-side .dlg-head{position:sticky;top:0;background:var(--panel);z-index:6}
 .market-side .dlg-body{max-height:none;overflow:visible}

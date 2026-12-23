@@ -72,7 +72,7 @@ try {
   assert.equal(await p.locator("#map-n").innerText(),"已完成 1 / "+states);
   const [tab]=await Promise.all([p.waitForEvent("popup"),p.locator("#s-my-orders div a").first().click()]);
   await tab.waitForSelector('html[data-state="my-orders"]',{state:"attached"});
-  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.6-A")),null);
+  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.7-A")),null);
   await tab.close();
   const [all]=await Promise.all([p.waitForEvent("download"),p.locator("#all").click()]);
   assert.equal((await readFile(await all.path(),"utf8")).split("<article id=").length,10);
@@ -88,7 +88,7 @@ try {
     await click(o,"nav:"+id);
     await fit(o,1440);
   }
-  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.6-A")));
+  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.7-A")));
   await click(o,"tree-select-all");
   await click(o,"publish-preview");
   await click(o,"publish-confirm");
@@ -168,7 +168,7 @@ try {
   assert.equal(await o.locator(".native tbody td").last().innerText(),"2");
   // Reset only this disposable test context.
   const reset=async()=>{
-    await o.evaluate(()=>localStorage.removeItem("pm5.6-A"));
+    await o.evaluate(()=>localStorage.removeItem("pm5.7-A"));
     await o.reload();
     await go(p,"client/polymarket/self.html?view=market");
   };
@@ -203,39 +203,48 @@ try {
       await click(o,"notice:-1");
       await click(o,"fab");
       await click(o,"nav:reviews");
-      assert.match(await o.locator('[data-case="void"]').innerText(),/正式作廢[\s\S]*2 人/);
-      await click(o,"case-dlg:void:0");
-      await click(o,"exec-preview:void:0");
+      const row=o.locator("[data-case]"), id=await row.getAttribute("data-case");
+      assert.match(await row.innerText(),/官方結果異動[\s\S]*未定 → 作廢[\s\S]*待處理/);
+      await click(o,"case-open:"+id);
+      await click(o,`case-act:adopt:${id}:-1`);
+      await o.locator("#caseAck").check();
+      await click(o,`case-do:adopt:${id}:-1`);
       assert.equal((await state()).ms[0].paid,null); // a reason is required
       await o.locator("#caseReason").fill("Synthetic void result");
-      await click(o,"exec-preview:void:0");
-      assert.equal((await state()).ms[0].paid,null); // nothing moves before the second confirmation
-      await o.locator('dialog [data-a="case-dlg:void:0"]').click(); // back keeps the reason
-      assert.equal(await o.locator("#caseReason").inputValue(),"Synthetic void result");
-      await click(o,"exec-preview:void:0");
-      await click(o,"exec-confirm");
+      await o.locator("#caseAck").uncheck();
+      await click(o,`case-do:adopt:${id}:-1`);
+      assert.equal((await state()).ms[0].paid,null); // and the amounts must be ticked as checked
+      await o.locator("#caseAck").check();
+      await click(o,`case-do:adopt:${id}:-1`);
       const z=await state();
       assert(z.ms[0].paid.void);
       assert.equal(z.cash[1],990000000);
       assert.equal(z.fees,0);
       assert.equal(z.ledger.filter(e=>e.type==="退款"&&e.why==="fee").length,1);
-      assert.equal(z.ops.reviews[0].type,"void");
-      assert.equal(z.ops.auditLog.filter(e=>e.op==="執行08A作廢").length,1);
-      // Official correction to YES: one operator, tenant reserve tops up the winner, no automatic debit.
+      assert.equal(z.ops.auditLog[0].op,"異常案件 · 採用官方結果");
+      // Official correction to YES: the result changes first, then a person credits the winner from the reserve.
+      await o.keyboard.press("Escape");
       await click(o,"fab");
       await click(o,"notice:0");
       await click(o,"fab");
-      await click(o,"case-dlg:correct:0");
-      assert.equal(await o.locator("#correctWinner").count(),0);
+      await click(o,"case-open:"+id);
+      await click(o,`case-act:adopt:${id}:0`);
       await o.locator("#caseReason").fill("Synthetic official correction");
-      await click(o,"exec-preview:correct:0");
-      await click(o,"exec-confirm");
+      await o.locator("#caseAck").check();
+      await click(o,`case-do:adopt:${id}:0`);
+      assert.deepEqual((await state()).cash,z.cash); // a new result alone moves no wallet
+      await click(o,"case-act:adjust:"+id);
+      assert.equal(await o.locator('[data-member="1"] .adj-amount').inputValue(),"50"); // underpaid is filled in, overpaid never is
+      assert.equal(await o.locator('[data-member="2"] .adj-amount').inputValue(),"");
+      await o.locator("#caseReason").fill("Synthetic credit");
+      await o.locator("#caseAck").check();
+      await click(o,"case-do:adjust:"+id);
       const y=await state();
-      assert.equal(y.ms[0].adjust.d,0);
+      assert.equal(y.ms[0].final.d,0);
       assert.equal(y.cash[1],1040000000);
       assert.equal(y.cash[2],z.cash[2]);
       assert.equal(z.ops.cfg.reserveBalance-y.ops.cfg.reserveBalance,50);
-      assert.equal(y.ms[0].adjust.cases[2].amount,50000000);
+      assert.deepEqual(y.cases[0].log.map(e=>e.act),["notice","adopt","notice","adopt","adjust"]);
       continue;
     }
     await click(o,"nav:finance");

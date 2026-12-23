@@ -10,15 +10,16 @@ import {
   available,
   publish,
   marketGate, setDisplay, setHold, updateSource, retryPayout, closeAt, runSchedules, localInstant, scheduleDisplay,
-  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, free, setSuspended, quarantined, addRevision, syncCatalog,
+  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, free, setSuspended, quarantined, addQuestion, syncCatalog,
   U,
 } from "../../client/polymarket/pm5-book.js";
-import { applyVoid, voidPlan, applyD2, recover, d2Members, retroTrace, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
+import { raiseCase, releaseCase, adoptResult, adjust, heldFill, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
 const withOps = (s) => {
   s.ops = { markets: Object.fromEntries(s.ms.map((m) => [m.id, { mode: "normal", version: 1 }])), cfg: { feeModel: "curve", feeK: 0.04, feeR: 0.02, limits: { ...DEFAULT_LIMITS }, marketLimits: {} } };
   return s;
 };
 const mine = (s, u) => s.ledger.filter((e) => e.u === u).reverse().map((e) => [e.type, e.why, e.delta, e.after]);
+const WHO={by:"ops",reason:"case note"};
 test("partial fill, taker fee and retained maker, both sides held", () => {
   const s = initial(),
     m = s.ms[2];
@@ -116,7 +117,7 @@ test("D1 held shares pay out on a result and on a void",()=>{
     setDisplay(s,m,false);
     const cash=s.cash[0];
     advance(s,m.source.officialEnd);
-    if(voided) applyVoid(s,m,voidPlan(s,m)); else settle(s,m,"0-0");
+    if(voided) {raiseCase(s,m,"result","",{results:[-1]});adoptResult(s,m,-1,0,WHO);} else settle(s,m,"0-0");
     assert.equal(marketGate(s,m).code,"settled");
     const paid=s.ledger.filter(e=>e.u===0&&e.type==="派付").reduce((a,e)=>a+e.delta,0);
     assert.equal(paid,voided?5*U:10*U);
@@ -356,66 +357,48 @@ test("08A an official void waits for the official time",()=>{
   const s=withOps(initial()),m=s.ms[2];
   order(s,2,0,0,false,60,10);order(s,2,1,1,false,40,10);
   advance(s,closeAt(s,m));
-  assert.throws(()=>applyVoid(s,m,voidPlan(s,m)),/官方開獎時刻/);
+  raiseCase(s,m,"result","",{results:[-1]});
+  assert.throws(()=>adoptResult(s,m,-1,0,WHO),/官方開獎時刻/);
   assert.equal(m.paid,null);
   advance(s,m.source.officialEnd);
-  applyVoid(s,m,voidPlan(s,m));
+  adoptResult(s,m,-1,0,WHO);
   assert.deepEqual(s.ledger.filter(e=>e.type==="派付").map(e=>[e.why,e.delta]),[["void",5*U],["void",5*U]]);
   assert(audit(s));
 });
-test("V13 invalid fills: no payout until every member is decided, then holdings pay as usual",()=>{
-  const s=withOps(initial()),m=s.ms[0],x=s.ops.markets[0];
+test("V13 earlier close: held until a person releases it, then holdings pay as usual",()=>{
+  const s=withOps(initial()),m=s.ms[0];
   order(s,0,0,0,false,60,10);
   s.now+=1000;
   const from=s.now;
   order(s,0,0,0,true,59,4);order(s,0,1,0,false,59,4);
-  const tr=retroTrace(m,from);
-  x.mode="retro_close";
-  x.retroCloseInfo={newClose:from,suspectFills:tr.fills,links:tr.links,status:"adjusted"};
-  const info=x.retroCloseInfo;
-  assert.deepEqual(d2Members(m,info),[0,1]);
+  raiseCase(s,m,"close","",{newClose:from});
+  assert.deepEqual(m.fills.map(f=>heldFill(s,m,f)),[true,false]);
   advance(s,m.source.officialEnd);
   assert.throws(()=>settle(s,m,catalog[0].result),/conflict/);
-  const item=(u,amount)=>({u,amount,note:"依原約核定"});
-  assert.throws(()=>applyD2(s,m,info,[item(0,-U)],500*U),/每位/);
-  assert.throws(()=>applyD2(s,m,info,[item(0,-U),{u:1,amount:U,note:" "}],500*U),/說明/);
-  assert.throws(()=>applyD2(s,m,info,[item(0,-U),item(1,600*U)],500*U),/預備款不足/);
   const pot=m.pot,pos=structuredClone(m.pos),fills=m.fills.length,cash=[...s.cash];
-  assert.equal(applyD2(s,m,info,[item(0,-28*U/10),item(1,28*U/10)],500*U),500*U-28*U/10);
-  assert.deepEqual([m.pot,m.pos,m.fills.length,s.cash[0]],[pot,pos,fills,cash[0]]); // nobody is debited, nothing is rolled back
-  assert.equal(s.cash[1],cash[1]+28*U/10);
-  assert.throws(()=>applyD2(s,m,info,[item(0,0),item(1,0)],500*U));
-  x.mode="normal";
+  assert.equal(adjust(s,m,[{u:1,amount:28*U/10},{u:0,amount:-U,basis:"consent"}],500*U,WHO),500*U-18*U/10);
+  assert.deepEqual([m.pot,m.pos,m.fills.length],[pot,pos,fills]); // nothing is rolled back
+  assert.deepEqual([s.cash[0],s.cash[1]],[cash[0]-U,cash[1]+28*U/10]);
+  releaseCase(s,m,WHO);
   assert(!quarantined(s,m));
   assert(settle(s,m,catalog[0].result));
   assert.deepEqual(m.paid.amounts,[6*U,4*U,0,0]);
   assert(audit(s));
-  recover(s,m,0,U,s.cash[0],{basis:"case note"},true);
-  assert.throws(()=>recover(s,m,0,2*U,s.cash[0],{basis:"case note"},true),/待追回/);
-  assert(audit(s));
 });
-test("2.3 a changed question: the original settles on confirmation, the new version trades apart",()=>{
-  const s=withOps(initial()),m=s.ms[0],x=s.ops.markets[0],size=catalog.length;
+test("2.3 a changed question stops the original, which pays on its own terms after release",()=>{
+  const s=withOps(initial()),m=s.ms[0],size=catalog.length;
   order(s,0,1,0,false,60,10);
-  setHold(s,m,true);
-  x.ruleChange={status:"review"};
-  const id=addRevision(s,m,{zh:"新版題目？",en:"Revised?"});
-  s.ops.markets[id]={mode:"normal",version:2};
-  assert.equal(catalog.length,size+1);
-  publish(s,id,true);
-  assert.equal(order(s,id,1,0,false,60,5).q,0);
-  assert.equal(m.pos[1][0],10);assert.equal(s.ms[id].pot,0);
+  raiseCase(s,m,"question","題目");
+  assert(m.questionChanged && m.paused);
   advance(s,m.source.officialEnd);
   assert.throws(()=>settle(s,m,catalog[0].result),/conflict/);
-  x.ruleChange.status="confirmed";
+  releaseCase(s,m,WHO);
   assert(settle(s,m,catalog[0].result));
-  assert(settle(s,s.ms[id],catalog[id].result));
   assert(audit(s));
-  const other=initial();
-  syncCatalog(other);
-  assert.equal(catalog.length,size);assert.equal(other.ms.length,size);
-  syncCatalog(s);
-  assert.equal(catalog[id].title,"新版題目？");
+  const id=addQuestion(s,m,{zh:"範例題目？",en:"Sample?"}); // example data only
+  assert.equal(catalog.length,size+1);
+  syncCatalog(initial());assert.equal(catalog.length,size);
+  syncCatalog(s);assert.equal(catalog[id].title,"範例題目？");
   syncCatalog(null);
 });
 test("L01 a schedule with no usable open time is skipped with the reason",()=>{
