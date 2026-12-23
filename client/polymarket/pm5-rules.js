@@ -112,10 +112,9 @@ export function enforceLimits(s, limits, perMarket = {}, why = "limit") {
 // Older orders take the new site day's quota first (13.14).
 export const newDay = (s, before) => dayOf(s, s.now) !== dayOf(s, before);
 
-// ---- D2: fills and merges at or after the earlier close, and what they fed into ----
+// ---- D2: fills at or after the earlier close, and what they fed into ----
 export function retroTrace(m, newClose) {
   const fills = m.fills.filter((f) => f.time >= newClose).reverse();
-  const merges = (m.mergeLog || []).filter((g) => g.time >= newClose);
   const links = [];
   fills.forEach((f, i) => {
     const got = [memberLeg(f, f.maker), memberLeg(f, f.taker)].map((l, n) => ({ ...l, u: n ? f.taker : f.maker }));
@@ -124,10 +123,9 @@ export function retroTrace(m, newClose) {
         const n = memberLeg(later, u);
         if (u === l.u && n.sell && n.x === l.x) links.push({ from: f.ref, to: later.ref, kind: "resale", u });
       }
-      for (const g of merges) if (g.u === l.u && g.seq > f.seq) links.push({ from: f.ref, to: "G" + g.seq, kind: "merge", u: g.u });
     }
   });
-  return { fills: fills.map((f) => f.ref), merges: merges.map((g) => "G" + g.seq), links };
+  return { fills: fills.map((f) => f.ref), links };
 }
 
 // ---- Void before any payout (08A) and correction after payout started (08B, D5) ----
@@ -170,7 +168,8 @@ export function correctionPlan(s, m, d, reserve) {
   if (d === currentResult(m)) throw Error("結果與目前生效結果相同");
   if (m.paid.states?.includes("unknown")) throw Error("尚有入帳待查，先查清原單");
   const a = m.adjust;
-  if (a?.cases.some((c) => c && c.manual && c.amount > c.recovered)) throw Error("有協商或分期中的案件，轉人工處理");
+  if (a?.cases.some((c) => c && c.manual && claimLeft(c))) throw Error("有協商或分期中的案件，轉人工處理");
+  if (a?.cases.some((c) => c?.writtenOff)) throw Error("有已核銷的案件，轉人工處理");
   const items = members.map((u) => {
     const owed = entitlement(m, u, d);
     const net = (m.paid.amounts[u] || 0) + (a ? a.credits[u] - a.recovered[u] : 0);
@@ -210,24 +209,41 @@ export function applyCorrection(s, m, plan, reserve) {
   if (m.paid.states) m.paid.states = m.paid.states.map(() => "paid"); // the old batch can no longer be replayed
   return reserve - plan.fromReserve;
 }
-// Recovery is a separately authorised return of money, never an automatic debit.
-export function recover(s, m, u, amount, spendable) {
-  if (m.notice && m.notice.d !== currentResult(m)) throw Error("官方結果又有更正，先重算再處理追回");
-  const c = m.adjust?.cases[u];
-  if (!c || !Number.isSafeInteger(amount) || amount <= 0 || amount > c.amount - c.recovered) throw Error("超過待追回金額");
+// ---- Claims (R1223.22). A person records every return and every write-off; nothing here runs by itself. ----
+export const claimLeft = (c) => (c ? c.amount - c.recovered - (c.writtenOff || 0) : 0);
+export const claimId = (s, m, u, d2) => [s.site, m.id, d2 ? "D2" : "ADJ" + m.adjust.cases[u].round, u].join("-");
+function openClaim(m, u, d2) {
+  if (!d2 && m.notice && m.notice.d !== currentResult(m)) throw Error("官方結果又有更正，先重算再處理追回");
+  const c = (d2 ? m.d2 : m.adjust)?.cases[u];
+  if (!claimLeft(c)) throw Error("找不到待追回的案件");
+  return c;
+}
+// One wallet entry per return, tied to the case, the payouts it came from and the member's consent.
+export function recover(s, m, u, amount, spendable, { basis, by } = {}, d2 = false) {
+  const c = openClaim(m, u, d2);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > claimLeft(c)) throw Error("超過待追回金額");
   if (amount > spendable) throw Error("會員可用餘額不足，不可產生負餘額");
-  post(s, m, u, "追回", -amount, [s.site, m.id, "REC", c.round, u, c.recovered].join("-"), { why: "correct" });
+  if (!basis?.trim()) throw Error("請填寫會員同意的依據");
+  const origin = s.ledger.filter((e) => e.u === u && e.market === m.id && ["派付", "補派"].includes(e.type)).map((e) => e.ref);
+  post(s, m, u, "追回", -amount, claimId(s, m, u, d2) + "-REC" + c.recovered, { why: "consent", caseId: claimId(s, m, u, d2), origin, basis: basis.trim(), by });
   c.recovered += amount;
-  m.adjust.recovered[u] += amount;
+  (d2 ? m.d2 : m.adjust).recovered[u] += amount;
   return amount;
+}
+// Closes what cannot be collected. The wallet and the reserve do not move; the tenant carries the loss.
+export function writeOff(s, m, u, reason, d2 = false) {
+  const c = openClaim(m, u, d2), left = claimLeft(c);
+  if (!reason?.trim()) throw Error("請填寫核銷原因");
+  c.writtenOff = left;
+  c.closedReason = reason.trim();
+  return left;
 }
 
 // ---- D2 invalid fills: people decide each amount, the market then pays by holdings as usual (R1223.15).
 // Credits come from the tenant reserve. A claim is only listed, never debited. Fills and holdings stay. ----
 export function d2Members(m, info) {
-  const refs = new Set(info?.suspectFills || []), gs = new Set(info?.suspectMerges || []);
+  const refs = new Set(info?.suspectFills || []);
   const ids = new Set(m.fills.filter((f) => refs.has(f.ref)).flatMap((f) => [f.maker, f.taker]));
-  for (const g of m.mergeLog || []) if (gs.has("G" + g.seq)) ids.add(g.u);
   return [...ids].sort();
 }
 export function applyD2(s, m, info, items, reserve) {
@@ -247,13 +263,4 @@ export function applyD2(s, m, info, items, reserve) {
   }
   info.status = "completed";
   return reserve - need;
-}
-export function recoverD2(s, m, u, amount, spendable) {
-  const c = m.d2?.cases[u];
-  if (!c || !Number.isSafeInteger(amount) || amount <= 0 || amount > c.amount - c.recovered) throw Error("超過待追回金額");
-  if (amount > spendable) throw Error("會員可用餘額不足，不可產生負餘額");
-  post(s, m, u, "追回", -amount, [s.site, m.id, "D2", "REC", u, c.recovered].join("-"), { why: "d2" });
-  c.recovered += amount;
-  m.d2.recovered[u] += amount;
-  return amount;
 }

@@ -1,5 +1,6 @@
 // Screen map: every member-side screen state, one entry each. Demo only.
 // self.html?state=<id>&<q> opens the state on its own data, so the normal demo data is never touched.
+// Existing site pages are left out; only what Prediction Market adds or changes is listed.
 // tools/pm5_design.py (NGSS3 repo) builds the team.html list from `groups`;
 // tests/polymarket/pm5-map-ui.mjs checks every state and takes the pictures in screens/.
 import * as B from "./pm5-book.js";
@@ -33,10 +34,8 @@ const $ = (q) => document.querySelector(q),
 
 // [id, title, query, what to check, { run, back: needs the back office or special timing, pc: also shown on desktop }]
 const list = [
-  ["site", "站台首頁", [
-    ["site-home", "站台首頁", A, "站台原有的頂欄、底欄與左欄。預測市場是首頁的一個分類", { pc: 1 }],
-    ["site-pm", "首頁的預測市場區塊", A, "排在推薦之後、電子之前。點題目開題目，點價格直接開下單頁", { run: () => at("#cat-pm") }],
-    ["site-guest", "訪客首頁", G, "頂欄改為登入與註冊"],
+  ["site", "首頁入口", [
+    ["site-pm", "首頁的預測市場區塊", A, "排在推薦之後、電子之前。點題目開題目，點價格直接開下單頁", { run: () => at("#cat-pm"), pc: 1 }],
   ]],
   ["list", "市場列表", [
     ["list", "市場列表（預設：交易中）", L, "議題標題有底色，題目縮排在下方；兩側各自報價，不合成勝率", { pc: 1 }],
@@ -67,7 +66,7 @@ const list = [
     ["detail-hold", "題目詳情，有持倉", M, "你的持倉每邊一行，各有賣出鈕", { run: () => { both(); put(); }, pc: 1 }],
     ["detail-history", "成交紀錄", M, "每次 20 筆，異常價有標記", { run: () => { buy(); put(); c("history"); } }],
     ["detail-preopen", "即將開盤", A + "&m=3&side=YES", "只顯示開盤與截止時間，沒有底部價格列", { run: () => { B.setDisplay(s, s.ms[3], true); put(); }, back: 1 }],
-    ["detail-paused", "已暫停", M, "停用買賣與合併，持倉保留", { run: () => { buy(); B.setHold(s, s.ms[0], true); put(); }, back: 1 }],
+    ["detail-paused", "已暫停", M, "停用買賣，持倉保留", { run: () => { buy(); B.setHold(s, s.ms[0], true); put(); }, back: 1 }],
     ["detail-unverified", "待核對", M, "顯示原因", { run: () => { s.ms[0].source.fresh = false; put(); }, back: 1 }],
     ["detail-pending", "待開獎", M, "顯示持倉與結算進度入口", { run: () => { buy(); end(); put(); }, back: 1 }],
     ["detail-settled", "已結算", M, "官方結果、實際入帳、本題損益", { run: () => { buy(); end(); pay(); put(); }, back: 1 }],
@@ -102,15 +101,13 @@ const list = [
     ["order-offline", "斷線", T, "保留輸入、停止送單，恢復後重新試算", { run: () => dispatchEvent(new Event("offline")), back: 1 }],
   ]],
   ["my", "我的交易", [
-    ["my", "持倉", MY, "先看估值與未實現損益；每邊一行，兩邊都有時可以合併", { run: () => { both(); put(); }, pc: 1 }],
+    ["my", "持倉", MY, "先看估值與未實現損益；每邊一行，兩邊都有時提示不會互相抵銷", { run: () => { both(); put(); }, pc: 1 }],
     ["my-open", "持倉展開", MY, "鎖定、可售、含費成本、均價與賣出", { run: () => { both(); B.order(s, 0, 1, 0, true, 70, 5); put(); $(".prow").open = true; at(".prow", "start"); scrollBy(0, -80); } }],
     ["my-balance", "餘額與估值方式", MY, "可售試算只用最佳買價，沒有買單的份數不估", { run: () => { both(); put(); $('[data-k="mysum"]').open = true; c("val:sell"); } }],
     ["my-empty", "沒有持倉", MY, "提供返回市場的入口"],
     ["my-guest", "訪客", G + "&view=my", "需要登入"],
-    ["my-merge", "合併確認", MY, "取回金額與剩餘持倉", { run: () => { both(); put(); c("mergeDlg:0"); } }],
-    ["my-merge-error", "合併數量錯誤", MY, "欄位旁提示並停用按鈕", { run: () => { both(); put(); v("pairs-0", "999"); at(".merge"); } }],
     ["my-hidden", "題目下架後的持倉", MY, "仍可從這裡掛賣", { run: () => { buy(); B.setDisplay(s, s.ms[0], false); put(); }, back: 1 }],
-    ["my-suspended", "交易權停用", MY, "持倉保留到結算，不能買賣或合併", { run: () => { both(); B.setSuspended(s, 1, true); put(); }, back: 1 }],
+    ["my-suspended", "交易權停用", MY, "持倉保留到結算，不能買賣", { run: () => { both(); B.setSuspended(s, 1, true); put(); }, back: 1 }],
     ["my-orders", "委託", MY, "成交進度、剩餘份數、已扣款", { run: () => { B.order(s, 0, 1, 0, false, 60, 120); B.order(s, 1, 1, 0, false, 50, 20); put(); c("mytab:orders"); }, pc: 1 }],
     ["my-expired", "已撤銷的委託", MY, "每筆列出原因、時間、撤銷份數和退回金額", { run: () => { for (const [p, q, w] of [[50, 20, "limit"], [48, 10, "expired"], [45, 10, "user"]]) { B.order(s, 0, 1, 0, false, p, q); const o = s.ms[0].orders.find((x) => x.u === 1); o.exp = s.now; B.cancelOrders(s, s.ms[0], (x) => x === o, w); } put(); c("mytab:orders"); }, back: 1 }],
     ["my-cancel", "撤單確認", MY, "列出退回金額；另一個按鈕是「保留原單」", { run: () => { B.order(s, 0, 1, 0, false, 50, 20); put(); c("mytab:orders"); like("cancel:"); } }],
@@ -118,7 +115,7 @@ const list = [
     ["my-cancel-all", "批次撤單結果", MY, "逐筆回報", { run: () => { B.order(s, 0, 1, 0, false, 50, 20); B.order(s, 0, 1, 0, false, 48, 10); put(); c("mytab:orders"); c("cancelAll:0"); c("doCancelAll:0"); } }],
     ["my-edit", "修改委託確認", MY, "先撤單，再重新排隊", { run: () => { B.order(s, 0, 1, 0, false, 50, 20); put(); c("mytab:orders"); like("edit:"); } }],
     ["my-edit-filled", "修改時原單已成交", MY, "不開修改表單，改看成交", { run: () => { B.order(s, 0, 1, 0, false, 58, 20); put(); c("mytab:orders"); const e = $('[data-a^="edit:"]'), a = e.dataset.a.replace("edit", "doEdit") + ":20"; B.order(s, 0, 0, 1, false, 42, 20, true); save(); e.click(); c(a); }, back: 1 }],
-    ["my-fills", "成交", MY, "每筆獨立一列；合併標為持倉操作", { run: () => { both(); B.merge(s, s.ms[0], 1, 10); put(); c("mytab:fills"); }, pc: 1 }],
+    ["my-fills", "成交", MY, "每筆獨立一列", { run: () => { both(); put(); c("mytab:fills"); }, pc: 1 }],
     ["my-fills-none", "成交查無結果", MY, "可清除查詢", { run: () => { both(); put(); c("mytab:fills"); v("fq", "A-O999"); } }],
   ]],
   ["settle", "結算", [
@@ -128,7 +125,7 @@ const list = [
     ["settle-check", "入帳待查", MY, "不可寫成失敗", { run: () => { buy(); end(); pay({ 1: "unknown" }); timeline(); }, back: 1 }],
     ["settle-void", "作廢與退費", MY, "退費獨立一行", { run: () => { buy(); end(); voided(); timeline(); }, back: 1 }],
     ["settle-fixing", "官方更正，處理中", MY, "不預先說會扣款", { run: () => { buy(); end(); pay(); s.ms[0].notice = { d: 1, revision: 2 }; timeline(); }, back: 1 }],
-    ["settle-early", "截止提前，已人工結案", MY, "補派與待追回分開寫，待追回不扣款", { run: () => { buy(); end(); R.applyD2(s, s.ms[0], { status: "adjusted", suspectFills: [s.ms[0].fills[0].ref], suspectMerges: [] }, [{ u: 1, amount: -3e6, note: "demo" }, { u: 2, amount: 5e6, note: "demo" }], 5e8); pay(); timeline(); }, back: 1 }],
+    ["settle-early", "截止提前，已人工結案", MY, "補派與待追回分開寫，待追回不扣款", { run: () => { buy(); end(); R.applyD2(s, s.ms[0], { status: "adjusted", suspectFills: [s.ms[0].fills[0].ref] }, [{ u: 1, amount: -3e6, note: "demo" }, { u: 2, amount: 5e6, note: "demo" }], 5e8); pay(); timeline(); }, back: 1 }],
     ["settle-overpaid", "更正後多領", MY, "由客服聯繫，不自動扣款", { run: () => { buy(); end(); pay(); s.ms[0].notice = { d: 1, revision: 2 }; R.applyCorrection(s, s.ms[0], R.correctionPlan(s, s.ms[0], 1, 1e9), 1e9); timeline(); }, back: 1 }],
   ]],
   ["wallet", "錢包與帳戶", [
@@ -137,7 +134,6 @@ const list = [
     ["wallet-owed", "派付未入帳", A + "&view=wallet", "待入帳另列，不加進餘額", { run: () => { buy(); end(); pay({ 1: "failed" }); put(); }, back: 1 }],
     ["account", "帳戶 → 投注紀錄 → 預測市場", A + "&view=account", "唯讀，只看本人，每筆成交一列", { run: () => { both(); put(); }, pc: 1 }],
     ["account-empty", "投注紀錄為空", A + "&view=account", "與站台遊戲分頁分開"],
-    ["account-games", "站台遊戲分頁", A + "&view=account", "佔位畫面，正式版接站台原頁", { run: () => c("betcat:games") }],
   ]],
   ["shared", "共用", [
     ["guide", "操作說明（5 步）", L, "可略過、可重看，入口在列表最下方", { run: () => c("guide") }],

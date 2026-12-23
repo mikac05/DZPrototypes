@@ -751,7 +751,7 @@ span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-ed
 }
 .emptybox p { max-inline-size: 44ch; }
 .emptybox button, .oact button, .orow button, .result button,
-.ticket.closed button, .merge button, .ph > button, .wallet-filter button {
+.ticket.closed button, .ph > button, .wallet-filter button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
   min-height: var(--tap); padding-inline: var(--sp-4);
   border: 1px solid var(--edge); border-radius: var(--r-sm);
@@ -759,11 +759,11 @@ span.st.st-settled { color: var(--st-settled); border-color: var(--st-settled-ed
 }
 .emptybox button:not(:disabled):hover, .oact button:not(:disabled):hover, .orow button:not(:disabled):hover,
 .result button:not(:disabled):hover, .ticket.closed button:not(:disabled):hover,
-.merge button:not(:disabled):hover, .ph > button:not(:disabled):hover {
+.ph > button:not(:disabled):hover {
   border-color: var(--edge-hi); background: var(--panel-hi);
 }
 /* :is() list keeps .primary above container rules such as ".actions button" */
-.primary, :is(.actions, .emptybox, .oact, .orow, .result, .ticket.closed, .merge, .ph) button.primary {
+.primary, :is(.actions, .emptybox, .oact, .orow, .result, .ticket.closed, .ph) button.primary {
   border: 0;
   background: var(--act-fill, var(--buy-fill));
   color: var(--act-ink, var(--ink-buy)); font-weight: 800;
@@ -1078,7 +1078,7 @@ button.primary.primary:disabled {
 .my-hero > details[open] > summary::after { content: "−"; }
 .plist { display: grid; grid-template-columns: minmax(0, 1fr); }
 .pgroup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-.pgroup > .merge, .pgroup > .receivable, .pgroup > .inline-note { margin-block: var(--sp-2) var(--sp-3); }
+.pgroup > .receivable, .pgroup > .inline-note { margin-block: var(--sp-2) var(--sp-3); }
 .prow { border-bottom: 1px solid var(--edge2); }
 .prow > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--sp-3); min-height: 64px; padding-block: var(--sp-2); }
 .prow > summary::-webkit-details-marker { display: none; }
@@ -1157,20 +1157,6 @@ button.primary.primary:disabled {
 .pcard > header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); }
 .pcard > header div { display: grid; gap: var(--sp-1); min-width: 0; }
 .pcard > header small { color: var(--muted); }
-.merge {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);
-  padding: var(--sp-3); border-radius: var(--r);
-  background: var(--panel);
-}
-.merge label { display: inline-flex; align-items: center; gap: var(--sp-2); font-weight: 650; }
-.merge input {
-  width: 88px; min-height: var(--tap); padding-inline: var(--sp-3);
-  border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--bg2);
-  font-variant-numeric: tabular-nums;
-}
-.merge input[aria-invalid="true"] { border-color: var(--no); }
-.merge small { width: 100%; color: var(--muted); }
-.merge .merge-err { color: var(--no); font-weight: 650; }
 
 .orow {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -1206,7 +1192,6 @@ button.primary.primary:disabled {
 }
 .tbl td { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--edge2); }
 .tbl tbody tr:last-child td { border-bottom: 0; }
-.tbl tr.mrg td { color: var(--mrg-fg); }
 
 .tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .tl li { display: flex; gap: var(--sp-3); position: relative; padding-block-end: var(--sp-4); }
