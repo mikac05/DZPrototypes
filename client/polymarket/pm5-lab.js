@@ -1,6 +1,6 @@
 // Interactive matching lab for the team page. Every number shown comes from pm5-book.js or pm5-rules.js.
 import { U, fee, peakBuyFee, peakBuyFreeze, initial, marketGate, closed, setHold, setDisplay, available, free, depth,
-  order, advance, cancelOrders, chargedOpen, orderCharge, openCase, WHY, expireOrders, setSuspended, isSuspended, TERMS, settle, retryPayout, audit, memberLeg, marketAccounting } from "./pm5-book.js";
+  order, advance, cancelOrders, chargedOpen, orderCharge, openCase, WHY, expireOrders, TERMS, settle, retryPayout, audit, memberLeg, marketAccounting } from "./pm5-book.js";
 import { QUOTE_MS, limitCheck, countCheck, enforceLimits, boughtToday, openBuys, freezeJournal, feeSeries,
   raiseCase, releaseCase, adoptResult, adjust, credited, reference, currentResult, heldFill } from "./pm5-rules.js";
 import { CASES } from "./pm5-lab-cases.js";
@@ -15,7 +15,7 @@ const REASON = { invalid: "目前狀態、價格或數量不允許這個操作",
   conflict: "結果衝突或處於隔離，停止派付", audit: "帳不平，停止派付",
   ORDER_LIMIT: "超過單筆上限", OPEN_BUY_LIMIT: "超過未成交買單上限", OPEN_ORDER_LIMIT: "超過掛單筆數上限",
   DAILY_LIMIT: "超過每日買入額度", HOLDING_LIMIT: "超過單邊持倉上限",
-  suspended: "交易權已停用，不能買賣", QUOTE_EXPIRED: "報價已過期，要重新試算才能送出" };
+  QUOTE_EXPIRED: "報價已過期，要重新試算才能送出" };
 
 export function start() {
   const s = initial("A");
@@ -116,8 +116,6 @@ const ACT = {
     need(["curve", "fixed"].includes(model) && rate >= 0 && rate <= 0.2, "費率超出範圍");
     market(L).terms = { ...TERMS, model, [model === "fixed" ? "r" : "k"]: rate };
   },
-  suspend(L, u) { need(!isSuspended(L.s, u), "已經停用"); setSuspended(L.s, u, true); },
-  restore(L, u) { need(isSuspended(L.s, u), "沒有停用"); setSuspended(L.s, u, false); },
   risk(L, minutes) { need(minutes >= 0 && minutes <= 1440, "效期須為 0 至 1440 分鐘"); market(L).riskMinutes = minutes || null; },
   inplay(L) { need(L.s.now < market(L).source.eventStart, "已經開賽"); advance(L.s, market(L).source.eventStart); },
   wait(L, seconds) { need(seconds > 0, "請填秒數"); advance(L.s, L.s.now + seconds * 1000); },
@@ -151,8 +149,6 @@ export function opText(op) {
     case "recover": return `${who} 同意後，人工追回 ${b} U`;
     case "limits": return "設定限額：" + Object.entries(a).map(([x, v]) => LIMITS[x] + " " + (v || "不限")).join("、");
     case "fee": return `上架費率：${a === "fixed" ? "固定 r" : "曲線 k"} = ${b}`;
-    case "suspend": return `停用 ${who} 的交易權`;
-    case "restore": return `恢復 ${who} 的交易權`;
     case "risk": return a ? `高風險賽中掛單效期 ${a} 分鐘` : "掛單恢復保留到截止";
     case "wait": return `經過 ${a} 秒`;
     case "quote": return `${who} 試算買 ${b}　${price(c)} × ${d} 份`;
@@ -169,7 +165,6 @@ export function explain(L, op) {
   if (k !== "buy" && k !== "sell") return null;
   const gate = marketGate(s, m), gates = [];
   gates.push([gate.code === "open", "市場狀態", STATE[gate.code]]);
-  gates.push([!isSuspended(s, u), "交易權", isSuspended(s, u) ? "已停用" : "正常"]);
   gates.push([Number.isInteger(p) && p > 0 && p < 100 && Number.isInteger(q) && q > 0 && q <= 10000, "價格與數量", `${price(p)} × ${q} 份`]);
   if (sell) {
     const hit = sellCheck(L, u, q, ioc);
@@ -346,7 +341,7 @@ export function mount(root) {
       <details ${ui.more ? "open" : ""} id="lab-more"><summary>限額、效期、報價、費率、風控</summary>
         <div class="lab-pair">${Object.entries(LIMITS).map(([k, t]) => `<label>${t}<input data-limit="${k}" type="number" min="0" value="${L.limits[k] || 0}"></label>`).join("")}</div>
         <div class="lab-row">${btn("limits", "套用限額（0 為不限）")}${btn("do:link:0:2", "甲、丙設為關聯")}${btn("do:retro:1", "截止提前到最後一筆成交", "", isClosed || !m.fills.length)}${btn("do:retro:2", "提前到倒數第二筆", "", isClosed || m.fills.length < 2)}${btn("do:release", "查明後解除隔離", "", !held || !!m.paid)}</div>
-        <div class="lab-row">${isSuspended(L.s, ui.who) ? btn("op:restore", "恢復 " + who + " 交易權") : btn("op:suspend", "停用 " + who + " 交易權")}${btn("do:risk:10", "賽中掛單效期 10 分鐘", "", isClosed)}${btn("do:inplay", "到達開賽", "", isClosed || L.s.now >= m.source.eventStart)}${btn("do:wait:600", "經過 10 分鐘", "", isClosed)}</div>
+        <div class="lab-row">${btn("do:risk:10", "賽中掛單效期 10 分鐘", "", isClosed)}${btn("do:inplay", "到達開賽", "", isClosed || L.s.now >= m.source.eventStart)}${btn("do:wait:600", "經過 10 分鐘", "", isClosed)}</div>
         <div class="lab-row">${btn("op:quote", who + " 試算買單")}${btn("do:wait:31", "經過 31 秒")}${btn("do:submit", "用試算送出", "", !L.quote)}</div>
         <div class="lab-row">${btn("do:fee:fixed:0.02", "改用固定費率 0.02", "", feeLocked(L))}${btn("do:fee:curve:0.04", "曲線費率 0.04", "", feeLocked(L))}</div>
       </details>`;
@@ -421,7 +416,7 @@ export function mount(root) {
     ui.note = "";
     if (a === "set") ui[x] = x === "who" ? +y : y;
     else if (a === "send") push([ui.act, u, ui.side, ui.price, ui.qty, ...(ui.ioc ? [true] : [])]);
-    else if (a === "op") push({ cancelAll: ["cancelAll", u], retry: ["retry", u], suspend: ["suspend", u], restore: ["restore", u], quote: ["quote", u, ui.side, ui.price, ui.qty], recover: ["recover", u, 1],
+    else if (a === "op") push({ cancelAll: ["cancelAll", u], retry: ["retry", u], quote: ["quote", u, ui.side, ui.price, ui.qty], recover: ["recover", u, 1],
       queryYes: ["query", u, "credited"], queryNo: ["query", u, "not_credited"] }[x]);
     else if (a === "do") push(x === "link" ? ["link", +y, +z] : ["retro", "wait", "risk"].includes(x) ? [x, +y] : x === "fee" ? ["fee", y, +z] : y ? [x, y] : [x]);
     else if (a === "fault") push(["settle", "YES", { [u]: x }]);
@@ -480,7 +475,6 @@ function valid([k, a, b, c, d]) {
   if (k === "correct") return [...SIDE, "VOID"].includes(a);
   if (k === "limits") return !!a && typeof a === "object" && Object.entries(a).every(([x, v]) => Object.hasOwn(LIMITS, x) && Number.isFinite(v));
   if (["retro", "wait", "risk"].includes(k)) return Number.isInteger(a);
-  if (["suspend", "restore"].includes(k)) return isWho(a);
   if (k === "quote") return isWho(a) && SIDE.includes(b) && [c, d].every(Number.isInteger);
   if (k === "fee") return ["curve", "fixed"].includes(a) && Number.isFinite(b);
   return true;

@@ -108,7 +108,6 @@ const list = [
     ["my-empty", "沒有持倉", MY, "提供返回市場的入口"],
     ["my-guest", "訪客", G + "&view=my", "需要登入"],
     ["my-hidden", "站點停止展示後的持倉", MY, "標示「持有至結算」，沒有賣出鈕", { run: () => { buy(); B.setDisplay(s, s.ms[0], false); put(); }, back: 1 }],
-    ["my-suspended", "交易權停用", MY, "持倉保留到結算，不能買賣", { run: () => { both(); B.setSuspended(s, 1, true); put(); }, back: 1 }],
     ["my-orders", "委託", MY, "成交進度、剩餘份數、已扣款", { run: () => { B.order(s, 0, 1, 0, false, 60, 120); B.order(s, 1, 1, 0, false, 50, 20); put(); c("mytab:orders"); }, pc: 1 }],
     ["my-expired", "已撤銷的委託", MY, "每筆列出原因、時間、撤銷份數和退回金額", { run: () => { for (const [p, q, w] of [[50, 20, "limit"], [48, 10, "expired"], [45, 10, "user"]]) { B.order(s, 0, 1, 0, false, p, q); const o = s.ms[0].orders.find((x) => x.u === 1); o.exp = s.now; B.cancelOrders(s, s.ms[0], (x) => x === o, w); } put(); c("mytab:orders"); }, back: 1 }],
     ["my-cancel", "撤單確認", MY, "列出退回金額；另一個按鈕是「保留原單」", { run: () => { B.order(s, 0, 1, 0, false, 50, 20); put(); c("mytab:orders"); like("cancel:"); } }],

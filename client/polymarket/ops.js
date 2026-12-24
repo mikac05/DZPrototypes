@@ -1,7 +1,7 @@
 import { report, bindReport, clearReport, refText } from "./reports.js";
 import { AREAS, entryOn, defaultAreas, areaList, areasPage, areaForm, areaError, areaFilter, areaTab } from "./home-areas.js";
 import { toZhCN, applyZhCN } from "./zh-cn.js";
-import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout, setSuspended, isSuspended, quarantined, openCase, addQuestion, syncCatalog, cancelOrders, orderCharge, marketFlows, WHY, TERMS } from "./pm5-book.js";
+import { positionSummary, memberLeg, marketAccounting, post, marketGate, closeAt, setDisplay, setHold, localInstant, scheduleDisplay, runSchedules, updateSource, retryPayout, quarantined, openCase, addQuestion, syncCatalog, cancelOrders, orderCharge, marketFlows, WHY, TERMS } from "./pm5-book.js";
 import {
   catalog as C,
   U,
@@ -1321,14 +1321,10 @@ function renderSettingsPage() {
 
       <section class="panel">
         <div class="panel-head">
-          <h2>會員交易權與高風險賽中掛單</h2>
+          <h2>高風險賽中掛單</h2>
           <span class="tag warn">立即生效</span>
         </div>
         <div class="panel-body" style="display:grid;gap:12px">
-          ${MEMBERS.map((mb) => { const off = isSuspended(s, mb.id); return `<div class="switch-row">
-            <div><strong>${mb.name}（${mb.code}）</strong><small>${off ? "已停用：不能買賣，持倉保留到結算。" : "可交易。停用後立即撤銷全部掛單，不能買賣。"}</small></div>
-            <button class="btn sm ${off ? "success" : "warn"}" data-a="suspend:${mb.id}">${off ? "恢復交易權" : "停用交易權"}</button></div>`; }).join("")}
-          <hr style="border:0;border-top:1px solid var(--border);margin:2px 0">
           <div class="field">
             <label>高風險賽中掛單效期（分鐘，留空表示保留到截止）</label>
             <div class="form-grid three">
@@ -3256,15 +3252,6 @@ function handleAction(actionStr) {
         detail: `更新費率 ${feeModel}（F=${faceValue}, k=${feeK}, r=${feeR}）, 快捷 [${quick.join(",")}]`,
       },
     );
-    return;
-  }
-
-  if (cmd === "suspend") {
-    const u = Number(parts[1]), off = isSuspended(s, u), n = s.ms.reduce((a, m) => a + m.orders.filter((o) => o.u === u).length, 0);
-    commit((z) => {
-      setSuspended(z, u, !off);
-      return off ? `已恢復 ${MEMBERS[u].name} 的交易權，舊掛單不會重掛。` : `已停用 ${MEMBERS[u].name} 的交易權，撤銷 ${n} 筆掛單，持倉保留到結算。`;
-    }, "", (_, msg) => ({ op: off ? "恢復會員交易權" : "停用會員交易權", biz: MEMBERS[u].code, before: { suspended: off }, after: { suspended: !off }, detail: msg }));
     return;
   }
 
