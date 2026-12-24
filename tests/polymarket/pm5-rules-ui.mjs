@@ -90,7 +90,7 @@ try {
       await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my&lang=en`); await act("mytab:settle");
       assert.match(await text(".mybody"), /result is now NO/);
     }),
-    scene("limits and trading rights", async ({ p, o, act, op, state, buy, member, text }) => {
+    scene("limits", async ({ p, o, act, op, state, buy, member, text }) => {
       await op("nav:settings");
       await o.locator("#limOrderAmt").fill("50"); await op("save-limits");
       await member("&m=0"); await act("mode:quick").catch(() => {});
@@ -102,21 +102,16 @@ try {
       assert.match(await text("#preview"), /超過 120 份上限/);
       await o.locator("#limPos").fill("2000"); await op("save-limits");
       await member(); await buy();
-      // A resting order is cancelled when rights are removed, and the confirm dialog turns invalid live.
+      // A resting order is cancelled when the limit drops, and the confirm dialog turns invalid live.
       await act("mode:limit"); await p.locator("#price").fill("0.30"); await p.locator("#qty").fill("10");
       await act("review"); await act("send");
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1).length, 1);
       await p.locator("#price").fill("0.31"); await act("review");
-      await op("suspend:1");
-      await p.waitForFunction(() => /交易權已停用/.test(document.querySelector("#dlg-live-msg")?.textContent || ""));
+      await o.locator("#limOrderAmt").fill("1"); await op("save-limits");
+      await p.waitForFunction(() => /超過單筆上限/.test(document.querySelector("#dlg-live-msg")?.textContent || ""));
       const z = await state();
       assert.equal(z.ms[0].orders.filter((x) => x.u === 1).length, 0);
       assert.ok(z.ms[0].pos[1][0] > 0);
-      await member("&m=0"); await act("mode:quick"); await p.locator("#amt").fill("10");
-      assert.match(await text("#preview"), /交易權已停用/);
-      await op("suspend:1");
-      await member("&m=0"); await act("mode:quick"); await p.locator("#amt").fill("10");
-      assert.doesNotMatch(await text("#preview"), /停用/);
     }),
     scene("quote lifetime", async ({ p, act, state, text }) => {
       await act("open:0:0"); await act("amt:50"); await act("review");

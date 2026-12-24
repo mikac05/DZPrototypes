@@ -16,7 +16,6 @@ import {
   marketGate,
   memberLeg,
   positionSummary,
-  isSuspended,
   orderExpiry,
   orderCharge,
   chargedOpen,
@@ -947,11 +946,9 @@ function planInput() {
 }
 // What the wallet is charged on submit: the most this buy can cost, or the quick budget if lower.
 const chargeOf = (m, pl) => Math.min(peakBuyFreeze(pl.p, pl.q, m.terms), pl.amt ?? Infinity);
-const suspendedText = () => t("你的預測市場交易權已停用。原持倉保留到結算，紀錄仍可查看。", "Your Prediction Market trading is disabled. Positions stay until settlement and records remain visible.");
-// Checks the engine leaves to the caller: trading rights, site limits, and the peak charge of a limit IOC order.
+// Checks the engine leaves to the caller: site limits, and the peak charge of a limit IOC order.
 function ruleError(st, idx, who, x, isSell, pl) {
   const m = st.ms[idx];
-  if (isSuspended(st, who)) return suspendedText();
   const hit = orderCheck(st, m, who, x, isSell, pl.p, pl.q, pl.ioc),
     L = siteLimits(st), own = st.ops?.cfg?.marketLimits?.[idx] || {};
   if (hit && hit.code === "ORDER_LIMIT" && isSell)
@@ -969,7 +966,6 @@ function ruleError(st, idx, who, x, isSell, pl) {
   return "";
 }
 function plan() {
-  if (!guest && isSuspended(s, u)) return { err: suspendedText() };
   const pl = planInput(),
     err = pl.err || guest ? "" : ruleError(s, i, u, d, sell, pl);
   return err ? { err } : pl;
@@ -1796,7 +1792,7 @@ function marketSig(st, idx, who, sideIdx) {
     orders: m.orders,
     fillsLen: m.fills.length,
     paid: m.paid,
-    adj: [m.adjust, m.final, openCase(st, m), m.terms, m.riskMinutes, isSuspended(st, who), siteLimits(st), st.ops?.cfg?.marketLimits?.[idx]],
+    adj: [m.adjust, m.final, openCase(st, m), m.terms, m.riskMinutes, siteLimits(st), st.ops?.cfg?.marketLimits?.[idx]],
     av: who >= 0 ? available(st, who) : 0,
     fr: who >= 0 ? free(m, who, sideIdx) : 0,
   });
@@ -2529,8 +2525,6 @@ function safe(a) {
           : t("連線中斷，送單已暫停。輸入已保留。", "Offline. Submitting is paused; your input is kept.")
         : e.message === "rule"
           ? e.text
-        : e.message === "suspended"
-          ? t("交易權已停用，不能下單。", "Trading is disabled; you cannot place orders.")
         : e.message === "quote"
           ? t("試算已過期，請重新預覽後再送出。", "The estimate expired. Review the order again before submitting.")
         : e.message === "hold"

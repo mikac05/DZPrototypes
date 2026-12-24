@@ -340,7 +340,6 @@ export const WHY = {
   source: ["來源異動停盤", "Halted by a source change"],
   limit: ["限額調低", "Limit lowered"],
   day: ["跨日後超過每日額度", "Over the new day's limit"],
-  suspended: ["交易權停用", "Trading disabled"],
   fee: ["作廢退手續費", "Fee refund on void"],
   win: ["正常結算", "Settlement"],
   void: ["作廢結算", "Void settlement"],
@@ -397,7 +396,6 @@ function transfer(s, m, o, q, p, cost, ref) {
 // cap: a quick buy is never charged more than its budget including the fee.
 export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
   const m = s.ms[i];
-  if (isSuspended(s, u)) throw Error("suspended");
   expireOrders(s);
   if (
     marketGate(s,m).code !== "open" ||
@@ -475,14 +473,6 @@ export function expireOrders(s) {
     cancelOrders(s,m,o=>o.exp && o.exp<=s.now,"expired");
   }
 }
-// Trading rights off: no new trades, open orders canceled, positions kept to settlement.
-export function setSuspended(s,u,on) {
-  s.suspended=(s.suspended||[]).filter(x=>x!==u);
-  if(!on) return;
-  s.suspended.push(u);
-  for(const m of s.ms) cancelOrders(s,m,o=>o.u===u,"suspended");
-}
-export const isSuspended=(s,u)=>!!s.suspended?.includes(u);
 export function advance(s,time) {
   if(time<s.now || !Number.isFinite(time)) throw Error("time");
   s.now=time;

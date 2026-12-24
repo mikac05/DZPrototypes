@@ -10,7 +10,7 @@ import {
   available,
   publish,
   marketGate, setDisplay, setHold, updateSource, retryPayout, closeAt, runSchedules, localInstant, scheduleDisplay,
-  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, free, setSuspended, quarantined, addQuestion, syncCatalog,
+  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, free, quarantined, addQuestion, syncCatalog,
   U,
 } from "../../client/polymarket/pm5-book.js";
 import { raiseCase, releaseCase, adoptResult, adjust, heldFill, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
@@ -326,7 +326,7 @@ test("R1222.9 IOC and quick buys charge first, a budget caps the charge",()=>{
 });
 test("every cancellation refunds once and keeps its reason",()=>{
   const cases={
-    halt:s=>setHold(s,s.ms[0],true), hidden:s=>setDisplay(s,s.ms[0],false), suspended:s=>setSuspended(s,1,true),
+    halt:s=>setHold(s,s.ms[0],true), hidden:s=>setDisplay(s,s.ms[0],false),
     limit:s=>enforceLimits(s,{...DEFAULT_LIMITS,maxOrderShares:1}), closed:s=>advance(s,closeAt(s,s.ms[0])),
     source:s=>updateSource(s,s.ms[0],{fresh:false},2),
     expired:s=>{s.ms[0].orders.forEach(o=>o.exp=s.now+1000);advance(s,s.now+2000)},
