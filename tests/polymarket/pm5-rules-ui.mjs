@@ -13,7 +13,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const url = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch().catch(() => chromium.launch({ channel: "msedge" })).catch(() => chromium.launch({ channel: "chrome" }));
-const U = 1000000;
+const U = 10000000; // one share on site A pays 10 INR, so amounts below read in face values
 // Optional argument: part of a scene name, to run only that scene.
 async function scene(name, fn) {
   if (process.argv[2] && !name.includes(process.argv[2])) return;
@@ -25,8 +25,8 @@ async function scene(name, fn) {
   await member();
   await o.goto(`${url}/backoffice/polymarket/self.html`);
   const on = (a) => (v) => v.startsWith("mode:") ? a.selectOption("#ordtype", v.slice(5)) : a.locator(`[data-a="${v}"]`).first().click();
-  const state = () => o.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-A")));
-  const buy = async (m = 0) => { for (const a of [`open:${m}:0`, "amt:100", "review", "send"]) await on(p)(a); };
+  const state = () => o.evaluate(() => JSON.parse(localStorage.getItem("pm5.8-A")));
+  const buy = async (m = 0) => { for (const a of [`open:${m}:0`, "amt:1000", "review", "send"]) await on(p)(a); };
   // One case step in the back office: open the case, choose the action, fill the reason, confirm.
   const open = async (id) => { const back = o.locator(`dialog[open] [data-a="case-open:${id}"]`); await ((await back.count()) ? back : o.locator(`tr [data-a="case-open:${id}"]`)).click(); };
   const step = async (act, id, { d, reason = "Synthetic", fill } = {}) => {
@@ -65,26 +65,26 @@ try {
       await member("&view=my"); await act("mytab:settle");
       const body = await text(".mybody");
       assert.match(body, /結果改為 NO/);
-      assert.match(body, /多領 100\.00 U，客服會聯繫，不自動扣款/);
+      assert.match(body, /多領 ₹1,000\.00，客服會聯繫，不自動扣款/);
       await member("&m=0");
       assert.match(await text(".d-ticket"), /官方結果為 NO/);
-      await step("adjust", id, { fill: [[1, "-30"]] });
+      await step("adjust", id, { fill: [[1, "-300"]] });
       assert.equal((await state()).cash[1], z.cash[1], "consent evidence is required");
       await open(id);
-      await step("adjust", id, { reason: "Synthetic consent", fill: [[1, "-30", "CS-1"]] });
+      await step("adjust", id, { reason: "Synthetic consent", fill: [[1, "-300", "CS-1"]] });
       await member("&view=wallet");
       assert.match(await text(".wallet"), /追回/);
       assert.match(await text(".wallet"), /會員同意返還/);
       assert.equal((await state()).cash[1], z.cash[1] - 30 * U);
       assert.equal((await state()).ops.auditLog[0].reason, "Synthetic consent");
       await op("case-act:close:" + id);
-      assert.match(await o.locator("dialog").innerText(), /-70\.00 U[\s\S]*由租戶承擔/);
+      assert.match(await o.locator("dialog").innerText(), /-₹700\.00[\s\S]*由租戶承擔/);
       await open(id);
       await step("close", id);
       const w = await state();
       assert.ok(w.cases[0].closedAt); assert.equal(w.cash[1], z.cash[1] - 30 * U, "closing never touches the wallet");
       assert.deepEqual(w.cases[0].log.map((e) => e.act), ["notice", "adopt", "adjust", "adjust", "close"], "every step leaves a record");
-      assert.match(await o.locator(".case-log").innerText(), /結案[\s\S]*追回 30\.00 U（CS-1）[\s\S]*補派 100\.00 U[\s\S]*採用官方結果：NO[\s\S]*YES → NO/);
+      assert.match(await o.locator(".case-log").innerText(), /結案[\s\S]*追回 ₹300\.00（CS-1）[\s\S]*補派 ₹1,000\.00[\s\S]*採用官方結果：NO[\s\S]*YES → NO/);
       assert.equal(await o.locator('[data-a^="case-act"]').count(), 0);
       await exit();
       await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my&lang=en`); await act("mytab:settle");
@@ -92,35 +92,35 @@ try {
     }),
     scene("rupee site: percent quotes, 10 INR a share (V33, V34)", async ({ p, o, act, op, text }) => {
       await p.goto(`${url}/client/polymarket/self.html?site=C&user=beta&lang=zh-TW&m=0&side=YES&ticket=1`);
-      assert.match(await text("main"), /60%[\s\S]*6\.00 INR[\s\S]*45%[\s\S]*4\.50 INR/);
+      assert.match(await text("main"), /60%[\s\S]*₹6\.00[\s\S]*45%[\s\S]*₹4\.50/);
       assert.deepEqual(await p.locator('[data-a^="amt:"]').allInnerTexts(), ["100", "500", "1,000", "2,000"]);
       await act("mode:limit"); await p.locator("#qty").fill("5");
       for (const bad of ["42.5", "0", "100", ""]) {
         await p.locator("#price").fill(bad);
-        assert.match(await text("#price-amt"), /一份總值 10 INR/, bad);
+        assert.match(await text("#price-amt"), /一份總值 ₹10/, bad);
         const go = p.locator('[data-a="review"]').first();
         if (await go.isEnabled()) await go.click();
         assert.equal(await p.locator('dialog[open] [data-a="send"]').count(), 0, `limit "${bad}" must not reach the confirm dialog`);
       }
-      await p.locator("#price").fill("42"); assert.match(await text("#price-amt"), /每份 4\.20 INR/);
+      await p.locator("#price").fill("42"); assert.match(await text("#price-amt"), /每份 ₹4\.20/);
       await act("mode:quick"); await act("amt:100"); await act("review");
-      assert.match(await text("dialog[open]"), /60% · 6\.00 INR[\s\S]*97\.54[\s\S]*2\.46/);
+      assert.match(await text("dialog[open]"), /60% · ₹6\.00[\s\S]*97\.54[\s\S]*2\.46/);
       await act("send");
-      const z = await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-C")));
-      assert.equal(z.cash[1], (10000 - 97.536) * U);
+      const z = await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.8-C")));
+      assert.equal(z.cash[1], (10000 - 97.536) * 1e6);
       await o.goto(`${url}/backoffice/polymarket/self.html?site=C&page=events`);
       assert.deepEqual((await o.locator("td.quotes").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim()), ["YES 60% NO 45%", "YES 68% NO 37%", "YES — NO —"]);
-      await op("nav:bets"); assert.match(await o.locator("main").innerText(), /60% × 16[\s\S]*每份 6\.00 INR/);
+      await op("nav:bets"); assert.match(await o.locator("main").innerText(), /60% × 16[\s\S]*每份 ₹6\.00/);
     }),
     scene("limits", async ({ p, o, act, op, state, buy, member, text }) => {
       await op("nav:settings"); await op("cfg-tab:limits");
-      await o.locator("#limOrderAmt").fill("50"); await op("save-limits");
+      await o.locator("#limOrderAmt").fill("500"); await op("save-limits");
       await member("&m=0"); await act("mode:quick").catch(() => {});
-      await p.locator("#amt").fill("100");
+      await p.locator("#amt").fill("1000");
       assert.match(await text("#preview"), /超過單筆上限/);
-      assert.ok(await p.locator('[data-a="amt:100"]').isDisabled());
-      await o.locator("#limOrderAmt").fill("500"); await o.locator("#limPos").fill("120"); await op("save-limits");
-      await member("&m=0"); await p.locator("#amt").fill("100");
+      assert.ok(await p.locator('[data-a="amt:1000"]').isDisabled());
+      await o.locator("#limOrderAmt").fill("5000"); await o.locator("#limPos").fill("120"); await op("save-limits");
+      await member("&m=0"); await p.locator("#amt").fill("1000");
       assert.match(await text("#preview"), /超過 120 份上限/);
       await o.locator("#limPos").fill("2000"); await op("save-limits");
       await member(); await buy();
@@ -129,14 +129,14 @@ try {
       await act("review"); await act("send");
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1).length, 1);
       await p.locator("#price").fill("31"); await act("review");
-      await o.locator("#limOrderAmt").fill("1"); await op("save-limits");
+      await o.locator("#limOrderAmt").fill("10"); await op("save-limits");
       await p.waitForFunction(() => /超過單筆上限/.test(document.querySelector("#dlg-live-msg")?.textContent || ""));
       const z = await state();
       assert.equal(z.ms[0].orders.filter((x) => x.u === 1).length, 0);
       assert.ok(z.ms[0].pos[1][0] > 0);
     }),
     scene("quote lifetime", async ({ p, act, state, text }) => {
-      await act("open:0:0"); await act("amt:50"); await act("review");
+      await act("open:0:0"); await act("amt:500"); await act("review");
       assert.match(await text("#dlg-quote"), /試算 \d+ 秒內有效/);
       await p.clock.runFor(31000);
       assert.match(await text("#dlg-live-msg"), /試算已過期/);
@@ -159,21 +159,21 @@ try {
       await op("fab"); for (let i = 0; i < 3; i++) await op("clock-step:30");
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1).length, 0);
       await member("&view=my"); await act("mytab:orders");
-      assert.match(await text(".mybody"), /已撤銷的委託[\s\S]*掛單到期[\s\S]*撤銷 10 \/ 10 份 · 退回 3\.00 U/);
+      assert.match(await text(".mybody"), /已撤銷的委託[\s\S]*掛單到期[\s\S]*撤銷 10 \/ 10 份 · 退回 ₹30\.00/);
     }),
     scene("quick buy stays inside the budget", async ({ p, act, state, member, buy }) => {
       await buy();
       await p.evaluate(async () => {
         const { order, cancelOrders } = await import("/client/polymarket/pm5-book.js");
-        const z = JSON.parse(localStorage.getItem("pm5.7-A")), m = z.ms[0];
-        m.terms = { model: "curve", k: 0.001, r: 0 };
+        const z = JSON.parse(localStorage.getItem("pm5.8-A")), m = z.ms[0];
+        m.terms = { model: "curve", k: 0.001, r: 0, face: 10 };
         cancelOrders(z, m, () => true, "user");
         order(z, 0, 0, 1, false, 86, 250);
-        localStorage.setItem("pm5.7-A", JSON.stringify(z));
+        localStorage.setItem("pm5.8-A", JSON.stringify(z));
       });
       await member("&m=0");
       const before = (await state()).cash[1];
-      await p.locator("#amt").fill("35.03");
+      await p.locator("#amt").fill("350.3");
       await act("review"); await act("send");
       const spent = before - (await state()).cash[1];
       assert.ok(spent > 34 * U && spent <= 35.03 * U, String(spent));
@@ -189,7 +189,7 @@ try {
       await op("fab"); await op("sim-time"); await op("fab");
       const before = await state();
       assert.equal(before.ms[0].paid ?? null, null);
-      await step("adjust", id, { fill: [[1, "2.5"], [2, "-1.25", "CS-2"]] });
+      await step("adjust", id, { fill: [[1, "25"], [2, "-12.5", "CS-2"]] });
       await step("release", id);
       const z = await state();
       assert.equal(z.cash[1] - before.cash[1], 2.5 * U);
@@ -199,9 +199,9 @@ try {
       const y = await state();
       assert.equal(y.cash[1] - z.cash[1], 100 * U, "the market pays by holdings");
       await member("&view=my"); await act("mytab:settle");
-      assert.match(await text(".mybody"), /人工核定；補派 2\.50 U/);
+      assert.match(await text(".mybody"), /人工核定；補派 ₹25\.00/);
       await op("nav:finance"); await op("fin-tab:crosscheck");
-      assert.match(await o.locator(".finance-table").innerText(), /2\.50[\s\S]*1\.25/);
+      assert.match(await o.locator(".finance-table").innerText(), /25\.00[\s\S]*12\.50/);
     }),
     scene("changed question: no trading again, pays on its own terms", async ({ o, op, step, exit, state, buy }) => {
       await buy();
@@ -228,7 +228,7 @@ try {
       assert.match(await o.locator("[data-case]").innerText(), /Synthetic complaint[\s\S]*後續通知 1 則，最新：交易截止/);
     }),
     scene("example cases: every type can be worked, filters narrow the lists", async ({ o, op, step, exit }) => {
-      const normal = await o.evaluate(() => localStorage.getItem("pm5.7-A"));
+      const normal = await o.evaluate(() => localStorage.getItem("pm5.8-A"));
       await o.goto(`${url}/backoffice/polymarket/self.html?state=reviews`);
       const rows = () => o.locator("[data-case]").count(), find = async (word) => { await o.locator("#revSearch").fill(word); return o.locator("[data-case]").first().getAttribute("data-case"); };
       const kinds = () => o.locator("[data-case]").evaluateAll((x) => x.map((r) => r.dataset.kind).sort());
@@ -237,14 +237,14 @@ try {
       await o.locator("#revSearch").fill("zzz"); assert.match(await o.locator("tbody").innerText(), /沒有符合條件/);
       await op("rev-tab:done"); assert.equal(await rows(), 2, "changing tabs clears the filter");
       await op("rev-tab:todo");
-      const ids = await o.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-map-reviews-A")).cases.filter((c) => !c.closedAt).map((c) => [c.id, c.kind, c.market, c.hold, c.results.at(-1)?.d]));
+      const ids = await o.evaluate(() => JSON.parse(localStorage.getItem("pm5.8-map-reviews-A")).cases.filter((c) => !c.closedAt).map((c) => [c.id, c.kind, c.market, c.hold, c.results.at(-1)?.d]));
       for (const [id, kind, market, hold, d] of ids) {
         if (kind !== "result") await step("release", id);
         else if (market === 0 || hold) await step("adopt", id, { d });
         await step("close", id); await exit();
       }
       assert.equal(await rows(), 0);
-      assert.equal(await o.evaluate(() => localStorage.getItem("pm5.7-A")), normal, "the normal demo is untouched");
+      assert.equal(await o.evaluate(() => localStorage.getItem("pm5.8-A")), normal, "the normal demo is untouched");
       await o.reload();
       assert.equal(await rows(), 6, "a reload restores the example");
     }),
@@ -274,43 +274,45 @@ try {
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1 && x.sell).length, 1);
       // A saved question stays in Saved, with its status, after the site stops listing it.
       await p.evaluate(async () => {
-        const B = await import("/client/polymarket/pm5-book.js"), z = JSON.parse(localStorage.getItem("pm5.7-A"));
-        B.setDisplay(z, z.ms[0], false); localStorage.setItem("pm5.7-A", JSON.stringify(z));
+        const B = await import("/client/polymarket/pm5-book.js"), z = JSON.parse(localStorage.getItem("pm5.8-A"));
+        B.setDisplay(z, z.ms[0], false); localStorage.setItem("pm5.8-A", JSON.stringify(z));
       });
       await member(); await act("fav");
       assert.match(await text("#list"), /持有至結算/);
       assert.equal(await p.locator("#list .px").count(), 0);
     }),
-    scene("fee terms lock at listing", async ({ o, op, state, member, text }) => {
+    scene("fee terms lock at listing", async ({ p, o, op, state, member, text }) => {
       await op("nav:settings");
       await o.locator("#cfgFeeModel").selectOption("fixed"); await o.locator("#cfgFeeR").fill("0.03");
-      // The currency follows the site. A face value is whole, and the smallest preset must buy a share (R1228.2).
-      assert.match(await o.locator(".page-head").innerText(), /幣別 U，跟隨站點/); assert.equal(await o.locator("#cfgCurrency").count(), 0);
-      const face = async () => (await state())?.ops?.cfg?.faceValue ?? 1;
-      for (const [id, v, back] of [["#cfgFaceValue", "1.5", "1"], ["#cfgFaceValue", "100", "1"], ["#cfgFeeR", "0.03005", "0.03"]]) {
-        await o.locator(id).fill(v); await op("save-fee-cfg"); assert.equal(await face(), 1); await o.locator(id).fill(back);
+      // The currency follows the site. A face value is whole, defaults to 10 and is the only price setting (R1228.6).
+      assert.match(await o.locator(".page-head").innerText(), /幣別 INR（₹），跟隨站點/); assert.equal(await o.locator('#cfgCurrency, [id^="cfgQuick"], [data-a^="face:"]').count(), 0);
+      assert.equal(await o.locator("#cfgFaceValue").inputValue(), "10");
+      const face = async () => (await state())?.ops?.cfg?.faceValue ?? 10;
+      for (const [id, v, back] of [["#cfgFaceValue", "1.5", "10"], ["#cfgFaceValue", "6000", "10"], ["#cfgFeeR", "0.03005", "0.03"]]) {
+        await o.locator(id).fill(v); await op("save-fee-cfg"); assert.equal(await face(), 10); await o.locator(id).fill(back);
       }
-      await op("face:10"); assert.match(await o.locator("#faceNote").innerText(), /每份領 10 U，價格每格 1%（0\.10 U）/);
+      await o.locator("#cfgFaceValue").fill("20"); assert.match(await o.locator("#faceNote").innerText(), /每份領 ₹20，價格每格 1%（₹0\.20）/);
+      assert.match(await o.locator("#pricePreview").innerText(), /₹200／₹1,000／₹2,000／₹4,000/, "quick amounts follow the face value");
       // Typed values survive another save and a redraw from the member side.
       await op("cfg-tab:limits"); await o.locator("#limOpenOrders").fill("19"); await op("save-limits");
-      await op("cfg-tab:price"); assert.equal(await o.locator("#cfgFaceValue").inputValue(), "10"); assert.equal(await face(), 1);
+      await op("cfg-tab:price"); assert.equal(await o.locator("#cfgFaceValue").inputValue(), "20"); assert.equal(await face(), 10);
       assert.ok(await o.locator('[data-form="price"] .draft-note').isVisible());
       // A new face value needs a second look; the listed questions keep theirs (R1228.5).
-      await op("save-fee-cfg"); assert.equal(await face(), 1);
-      assert.match(await o.locator("dialog").innerText(), /1 → 10 U[\s\S]*3 題/);
-      await op("save-fee-ok"); assert.equal(await face(), 10);
+      await op("save-fee-cfg"); assert.equal(await face(), 10);
+      assert.match(await o.locator("dialog").innerText(), /₹10 → ₹20[\s\S]*3 題/);
+      await op("save-fee-ok"); assert.equal(await face(), 20);
       assert.ok(await o.locator('[data-form="price"] .draft-note').isHidden());
       // A question never shown before takes the new terms; a listed one keeps its own.
       await op("nav:tree");
       await o.locator('[data-pick="3"]').check();
       await o.locator("#publishMode").selectOption("now").catch(() => {});
-      await op("publish-preview"); assert.match(await o.locator("dialog").innerText(), /一份 10 U · 固定 r = 0.03/);
+      await op("publish-preview"); assert.match(await o.locator("dialog").innerText(), /一份 ₹20 · 固定 r = 0.03/);
       await op("publish-confirm");
       const z = await state();
-      assert.deepEqual(z.ms[3].terms, { model: "fixed", k: 0.04, r: 0.03, face: 10 });
-      assert.equal(z.ms[0].terms, undefined);
-      await member("&m=0"); assert.match(await text(".rules-brief"), /猜對每份 1 U/);
-      await member("&m=3"); assert.match(await text(".rules-brief"), /猜對每份 10 U/);
+      assert.deepEqual(z.ms[3].terms, { model: "fixed", k: 0.04, r: 0.03, face: 20 });
+      assert.equal(z.ms[0].terms.face, 10);
+      await member("&m=0"); assert.match(await text(".rules-brief"), /猜對每份 ₹10，/); assert.deepEqual(await p.locator('[data-a^="amt:"]').allInnerTexts(), ["100", "500", "1,000", "2,000"]);
+      await member("&m=3"); assert.match(await text(".rules-brief"), /猜對每份 ₹20，/);
       assert.match(await o.locator("body").innerText(), /預測市場/);
     }),
   ]);

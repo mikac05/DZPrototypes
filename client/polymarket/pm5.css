@@ -940,7 +940,7 @@ button.primary.primary:disabled {
 .inp.big { position: relative; width: 100%; padding: 0; border: 0; background: none; }
 .inp.big input { min-height: 64px; padding-inline: 44px; text-align: center; font-size: 2.5rem; font-weight: 750; appearance: textfield; }
 .inp.big input::-webkit-inner-spin-button { display: none; }
-.inp.big em { position: absolute; inset-inline-end: var(--sp-2); font-size: 1rem; }
+.inp.big em { position: absolute; inset-inline-start: var(--sp-2); font-size: 1.5rem; }
 .fld.mid ~ .note { text-align: center; }
 
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }

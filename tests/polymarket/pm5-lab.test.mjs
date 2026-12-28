@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CASES } from "../../client/polymarket/pm5-lab-cases.js";
 import { play, verify, checks, actual } from "../../client/polymarket/pm5-lab.js";
-import { U, siteId, siteUnit, depth, fee, initial, advance, chargedOpen, positionSummary, order, settle, setDisplay, openCase, reserveUsed, retryPayout, audit } from "../../client/polymarket/pm5-book.js";
+import { U, siteId, siteUnit, withSymbol, quickAmounts, depth, fee, initial, advance, chargedOpen, positionSummary, order, settle, setDisplay, openCase, reserveUsed, retryPayout, audit } from "../../client/polymarket/pm5-book.js";
 import { orderCheck, feeSeries, freezeJournal, autoCase, raiseCase, noteCase, releaseCase, closeCase, adoptResult, adjust, reference } from "../../client/polymarket/pm5-rules.js";
 
 for (const c of CASES) test(`${c.id} ${c.title}`, () => {
@@ -134,7 +134,16 @@ test("the rupee site: 10 INR a share, prices stay whole percents", () => {
   settle(s, (advance(s, m.source.officialEnd), m), m.optionMap.find((o) => o.outcome === "YES").id);
   assert.equal(m.paid.amounts[1], 160 * U);
   assert.ok(audit(s));
-  assert.deepEqual(["A", "B", "C", "Z", "toString", null].map(siteId), ["A", "B", "C", "A", "A", "A"]);
+  assert.deepEqual(["A", "B", "C", "RULE", "Z", "toString", null].map(siteId), ["A", "B", "C", "A", "A", "A", "A"]);
+});
+test("amounts carry the site's symbol after the sign, and quick amounts follow the face value", () => {
+  const by = (site) => ["6.00", "+6.00", "−6.00", "-6.00", "< 0.01"].map((x) => withSymbol(x, { site }));
+  assert.deepEqual(by("A"), ["₹6.00", "+₹6.00", "−₹6.00", "-₹6.00", "< ₹0.01"]);
+  assert.deepEqual([by("B")[0], by("C")[0], by("RULE")[2]], ["Rp6.00", "₹6.00", "−6.00 U"]);
+  assert.deepEqual([siteUnit({ site: "A" }).face, quickAmounts(10)], [10, [100, 500, 1000, 2000]]);
+  // Listing a question before the back office has ever opened still uses the site's own face value.
+  const s = initial("A"); setDisplay(s, s.ms[3], true);
+  assert.equal(s.ms[3].terms.face, 10);
 });
 test("a site with a face value of 1000 trades, charges and pays in its own currency", () => {
   const s = initial("B"), m = s.ms[3];
@@ -165,7 +174,7 @@ test("a site with a face value of 1000 trades, charges and pays in its own curre
   assert.equal(fee(37, 7, { model: "curve", k: 0.0425, r: 0, face: 1000 }), 69347300);
 });
 test("a new face value applies only to questions listed later", () => {
-  const s = initial("A");
+  const s = initial("RULE");
   s.ops = { cfg: { feeModel: "curve", feeK: 0.04, feeR: 0.02, faceValue: 10 } };
   advance(s, s.ms[3].source.start);
   setDisplay(s, s.ms[3], true);
@@ -177,7 +186,7 @@ test("a new face value applies only to questions listed later", () => {
   assert.ok(audit(s));
 });
 test("position cost keeps 8 decimals", () => {
-  const s = initial("A"), m = s.ms[2];
+  const s = initial("RULE"), m = s.ms[2];
   order(s, 2, 2, 1, false, 63, 3);
   order(s, 2, 0, 0, false, 37, 3); // 1.11 + fee 0.0280 = 1.138
   order(s, 2, 1, 0, false, 37, 1);
@@ -194,7 +203,7 @@ test("unlisted questions refuse orders", () => {
   for (const o of [["sell", 0, "YES", 60, 1], ["buy", 2, "YES", 60, 1]]) refused([...opened, ["hide"], o]);
 });
 test("fee terms lock at first listing; rounding follows the running total", () => {
-  const s = initial("A"), m = s.ms[3];
+  const s = initial("RULE"), m = s.ms[3];
   s.ops = { cfg: { feeModel: "fixed", feeK: 0.04, feeR: 0.03 } };
   setDisplay(s, m, true);
   assert.deepEqual(m.terms, { model: "fixed", k: 0.04, r: 0.03, face: 1 });
@@ -203,7 +212,7 @@ test("fee terms lock at first listing; rounding follows the running total", () =
   setDisplay(s, m, true);
   assert.equal(m.terms.model, "fixed");
   assert.equal(s.ms[0].terms, undefined); // already listed, keeps the default
-  const z = initial("A"), n = z.ms[2];
+  const z = initial("RULE"), n = z.ms[2];
   n.terms = { model: "curve", k: 0.0425, r: 0 };
   for (let j = 0; j < 4; j++) order(z, 2, 0, 0, false, 51, 1);
   const split = order(z, 2, 1, 1, false, 49, 4); // 4 x 0.01062075 = 0.042483
@@ -213,7 +222,7 @@ test("fee terms lock at first listing; rounding follows the running total", () =
   assert.ok(audit(z));
 });
 test("order limits use site defaults and lower market limits; IOC skips resting caps", () => {
-  const s = initial("A"), m = s.ms[2];
+  const s = initial("RULE"), m = s.ms[2];
   assert.equal(orderCheck(s, m, 0, 0, false, 60, 1001, false).code, "ORDER_LIMIT");
   s.ops = { cfg: { limits: { maxOpenBuy: 50 }, marketLimits: { 2: { maxOrderAmount: 20 } } } };
   assert.equal(orderCheck(s, m, 0, 0, false, 60, 40, false).code, "ORDER_LIMIT");

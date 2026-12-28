@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)(
 );
 const url = (process.env.PM_URL || "http://127.0.0.1:58765").replace(/\/$/, "");
 const stateOf = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-A")));
+  page.evaluate(() => JSON.parse(localStorage.getItem("pm5.8-A")));
 const click = (page, a) =>
   a.startsWith("mode:") ? page.selectOption("#ordtype", a.slice(5)) :
   page.locator(`[data-a="${a}"]:visible`).first().click();
@@ -27,9 +27,9 @@ async function buyQuickYes100(p) {
   await p.waitForSelector('[data-a="open:0:0"]');
   await click(p, "open:0:0");
   await click(p, "mode:quick");
-  await click(p, "amt:100");
+  await click(p, "amt:1000");
   await click(p, "review");
-  assert.match(await p.locator("dialog").innerText(), /60\.96/);
+  assert.match(await p.locator("dialog").innerText(), /₹609\.60/);
   await click(p, "send");
   await p.locator(".result.ok").waitFor();
 }
@@ -47,15 +47,15 @@ try {
 
       // Seed clean state via ops reset/load
       await ops.goto(`${url}/backoffice/polymarket/self.html?site=A`);
-      await ops.evaluate(() => localStorage.removeItem("pm5.7-A"));
+      await ops.evaluate(() => localStorage.removeItem("pm5.8-A"));
       await ops.reload();
       await ops.waitForSelector("main");
 
-      // 1) Member 乙 quick buys YES 100 U budget on m0 (fills 100 @ 0.60, fee 0.96, pot 100 U)
+      // 1) Member 乙 quick buys YES 1000 INR budget on m0 (fills 100 @ 0.60, fee 9.6, pot 1000 INR)
       await buyQuickYes100(beta);
       let s = await stateOf(beta);
-      assert.equal(s.cash[1], 939040000);
-      assert.equal(s.ms[0].pot, 100000000);
+      assert.equal(s.cash[1], 9390400000);
+      assert.equal(s.ms[0].pot, 1000000000);
       assert.equal(s.ms[0].pos[1][0], 100);
       assert.equal(s.ms[0].pos[2][1], 100);
 
@@ -67,7 +67,7 @@ try {
       await alpha.locator("#price").fill("75");
       await alpha.locator("#qty").fill("40");
       await click(alpha, "review");
-      assert.match(await alpha.locator("dialog").innerText(), /30\.00/);
+      assert.match(await alpha.locator("dialog").innerText(), /₹300\.00/);
       await click(alpha, "send");
       await alpha.locator(".result.wait").waitFor();
 
@@ -83,7 +83,7 @@ try {
       await click(beta, "mode:quick");
       await beta.locator("#qty").fill("40");
       await click(beta, "review");
-      assert.match(await beta.locator("dialog").innerText(), /29\.70/);
+      assert.match(await beta.locator("dialog").innerText(), /₹297\.00/);
       await click(beta, "send");
       await beta.locator(".result.ok").waitFor();
 
@@ -91,8 +91,8 @@ try {
       assert.equal(s.ms[0].pos[0][0], 40);
       assert.equal(s.ms[0].pos[1][0], 60);
       assert.equal(s.ms[0].pos[2][1], 100);
-      assert.equal(s.ms[0].pot, 100000000);
-      assert.equal(s.fees, 1260000);
+      assert.equal(s.ms[0].pot, 1000000000);
+      assert.equal(s.fees, 12600000);
 
       // 4) Ops sim-time settles m0 (YES wins -> payouts: 甲 40, 乙 60, 丙 0)
       await ops.reload();
@@ -101,20 +101,20 @@ try {
       await click(ops, "sim-time");
       s = await stateOf(ops);
       assert.ok(s.ms[0].paid, "m0 should be settled");
-      assert.deepEqual(s.ms[0].paid.amounts.slice(0, 3), [40000000, 60000000, 0]);
-      assert.equal(s.fees, 1260000);
+      assert.deepEqual(s.ms[0].paid.amounts.slice(0, 3), [400000000, 600000000, 0]);
+      assert.equal(s.fees, 12600000);
 
       // 5) Finance table checks: member P&L (+10, +28.74, -40), fees (1.26), total payouts (100.00)
       await click(ops, "nav:finance");
       const mktRow = ops.locator(".finance-table tbody tr").filter({ hasText: "藍隊會贏得冠軍嗎？" }).first();
       const mktCells = await mktRow.locator("td").allInnerTexts();
-      assert.equal(mktCells[3], "100.00", `expected payout 100.00, got ${mktCells.join(" | ")}`);
+      assert.equal(mktCells[3], "1000.00", `expected payout 1000.00, got ${mktCells.join(" | ")}`);
       assert.equal(mktCells[7], "0.00", `expected diff 0.00, got ${mktCells.join(" | ")}`);
 
       await click(ops, "fin-tab:fees");
       const feeRow = ops.locator(".finance-table tbody tr").filter({ hasText: "藍隊會贏得冠軍嗎？" }).first();
       const feeCells = await feeRow.locator("td").allInnerTexts();
-      assert.equal(feeCells[5], "1.26", `expected net fees 1.26, got ${feeCells.join(" | ")}`);
+      assert.equal(feeCells[5], "12.60", `expected net fees 12.60, got ${feeCells.join(" | ")}`);
 
       await click(ops, "fin-tab:pnl");
       const pnlRows = await ops
@@ -126,17 +126,17 @@ try {
         assert.ok(line, `missing PnL row for ${who}: ${pnlRows.join(" || ")}`);
         return line.split(/\t|\s{2,}/).at(-1).trim();
       };
-      assert.equal(pnlFor("會員甲"), "10.00");
-      assert.equal(pnlFor("會員乙"), "28.74");
-      assert.equal(pnlFor("會員丙"), "-40.00");
+      assert.equal(pnlFor("會員甲"), "100.00");
+      assert.equal(pnlFor("會員乙"), "287.40");
+      assert.equal(pnlFor("會員丙"), "-400.00");
 
       // 6) Account drill & maker history on Member 甲
       await alpha.reload();
       await click(alpha, "sn:account");
       const acctText = await alpha.locator("#acct-bets").innerText();
       assert.match(acctText, new RegExp(`F\\d+-${makerOrder.n}-0`));
-      assert.match(acctText, /0\.75\s*U/);
-      assert.match(acctText, /−30\.00\s*U/);
+      assert.match(acctText, /₹7\.50/);
+      assert.match(acctText, /−₹300\.00/);
       assert.equal(await alpha.locator("#acct-bets tbody tr").count(), 1);
 
       await alpha.locator(`#acct-bets [data-a="fq:${makerOrder.n}"]`).click();
@@ -167,28 +167,28 @@ try {
       const guestPage = attach(await ctx.newPage());
 
       await ops.goto(`${url}/backoffice/polymarket/self.html?site=A`);
-      await ops.evaluate(() => localStorage.removeItem("pm5.7-A"));
+      await ops.evaluate(() => localStorage.removeItem("pm5.8-A"));
       await ops.reload();
       await ops.waitForSelector("main");
 
-      // First buy only: Member 乙 holds 100 YES, m0.pot = 100 U
+      // First buy only: Member 乙 holds 100 YES, m0.pot = 1000 INR
       await buyQuickYes100(beta);
 
       // The confirm dialog shows the refund before anything changes
       let s = await stateOf(beta);
-      const open = s.ms[0].orders, refund = open.reduce((v, o) => v + (o.sell ? 0 : o.p * o.q * 10000), 0), maker = s.cash[2];
+      const open = s.ms[0].orders, refund = open.reduce((v, o) => v + (o.sell ? 0 : o.p * o.q * 100000), 0), maker = s.cash[2];
       assert.ok(open.length && refund > 0);
       await ops.reload();
       await click(ops, "unlist-dlg:0");
       const dialog = await ops.locator("dialog[open]").innerText();
       assert.match(dialog, new RegExp(`${open.length} 筆`));
-      assert.ok(dialog.replaceAll(",", "").includes((refund / 1e6).toFixed(2) + " U"), dialog);
+      assert.ok(dialog.replaceAll(",", "").includes("₹" + (refund / 1e6).toFixed(2)), dialog);
       assert.match(dialog, /持有人不能買賣/);
       await click(ops, "unlist-confirm:0");
       s = await stateOf(ops);
       assert.equal(s.ms[0].visible, false);
       assert.equal(s.ms[0].orders.length, 0);
-      assert.equal(s.ms[0].pot, 100000000);
+      assert.equal(s.ms[0].pot, 1000000000);
       assert.equal(s.cash[2], maker + refund);
       const row = ops.locator('tr[data-market="0"]');
       assert.match(await row.innerText(), /持有至結算/);

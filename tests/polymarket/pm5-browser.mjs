@@ -72,7 +72,7 @@ try {
   assert.equal(await p.locator("#map-n").innerText(),"已完成 1 / "+states);
   const [tab]=await Promise.all([p.waitForEvent("popup"),p.locator("#s-my-orders div a").first().click()]);
   await tab.waitForSelector('html[data-state="my-orders"]',{state:"attached"});
-  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.7-A")),null);
+  assert.equal(await tab.evaluate(()=>localStorage.getItem("pm5.8-A")),null);
   await tab.close();
   const [all]=await Promise.all([p.waitForEvent("download"),p.locator("#all").click()]);
   assert.equal((await readFile(await all.path(),"utf8")).split("<article id=").length,10);
@@ -88,7 +88,7 @@ try {
     await click(o,"nav:"+id);
     await fit(o,1440);
   }
-  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.7-A")));
+  const state=()=>o.evaluate(()=>JSON.parse(localStorage.getItem("pm5.8-A")));
   await click(o,"tree-select-all");
   await click(o,"publish-preview");
   await click(o,"publish-confirm");
@@ -103,7 +103,7 @@ try {
   assert.equal(await p.locator(".chart, table.quote, dl.times").count(),0);
   assert.equal(await p.locator("p.when").count(),1);
   assert.equal(await p.locator('[data-a="history"]').count(),1);
-  assert.equal(await p.locator("#amt").inputValue(),"50");
+  assert.equal(await p.locator("#amt").inputValue(),"500");
   await go(p,"client/polymarket/self.html?view=market");
   for(const w of [320,360,375,390,480,768,1440])await fit(p,w);
   await fit(p,390);
@@ -118,11 +118,11 @@ try {
   await fit(p,390);
   await action("mode:limit");
   await action("mode:quick");
-  await action("amt:100");
+  await action("amt:1000");
   await action("review");
-  assert.match(await p.locator("dialog").innerText(),/60.96/);
+  assert.match(await p.locator("dialog").innerText(),/₹609\.60/);
   await action("send");
-  assert.equal((await state()).cash[1],939040000);
+  assert.equal((await state()).cash[1],9390400000);
   await o.getByText(/100 份/).first().waitFor();
   await action("sn:wallet"); // no bottom nav inside the market: balance chip, then site nav
   await action("sn:account");
@@ -139,17 +139,17 @@ try {
   assert.match(await o.locator("dialog").innerText(),/關聯成交明細/);
   await o.keyboard.press("Escape");
   await click(o,"nav:ledgerSite");
-  // One order number finds the charge and both refunds: 100.00 charged, 39.04 back, 60.96 spent.
+  // One order number finds the charge and both refunds: 1000.00 charged, 390.40 back, 609.60 spent.
   await o.locator('[name=ref]').fill("A-O5");
   await o.locator("#site-filter .primary").click();
   assert.equal(await o.locator(".native tbody tr").count(),3);
   await o.locator('[name=type]').selectOption("退款");
   await o.locator("#site-filter .primary").click();
   assert.equal(await o.locator(".native tbody tr").count(),2);
-  assert.match(await o.locator(".native tbody").innerText(),/38\.4/);
+  assert.match(await o.locator(".native tbody").innerText(),/384/);
   // The size filter finds debits too.
   await o.locator('[name=type]').selectOption("下單");
-  await o.locator('[name=min]').fill("50");
+  await o.locator('[name=min]').fill("500");
   await o.locator("#site-filter .primary").click();
   assert.equal(await o.locator(".native tbody tr").count(),1);
   await click(o,"nav:events");
@@ -160,15 +160,15 @@ try {
   await click(o,"sync:0");
   assert.equal((await state()).ms[0].paid,null);
   await click(o,"retry-res:0");
-  assert.equal((await state()).ms[0].paid.amounts[1],100000000);
-  assert.equal((await state()).cash[1],1039040000);
+  assert.equal((await state()).ms[0].paid.amounts[1],1000000000);
+  assert.equal((await state()).cash[1],10390400000);
   await click(o,"nav:gamesSite");
-  assert.deepEqual((await o.locator(".native tbody td").allInnerTexts()).slice(-3).map(Number),[100,0,0]);
+  assert.deepEqual((await o.locator(".native tbody td").allInnerTexts()).slice(-3).map(x=>Number(x.replaceAll(",",""))),[1000,0,0]);
   await click(o,"nav:dailySite");
   assert.equal(await o.locator(".native tbody td").last().innerText(),"2");
   // Reset only this disposable test context.
   const reset=async()=>{
-    await o.evaluate(()=>localStorage.removeItem("pm5.7-A"));
+    await o.evaluate(()=>localStorage.removeItem("pm5.8-A"));
     await o.reload();
     await go(p,"client/polymarket/self.html?view=market");
   };
@@ -193,11 +193,11 @@ try {
   await click(o,"fab");
   for(const kind of ["fail","unknown","void"]){
     await reset();
-    for(const step of ["open:0:0:t","amt:100","review","send"])await action(step);
+    for(const step of ["open:0:0:t","amt:1000","review","send"])await action(step);
     await click(o,"fab");
     await click(o,kind==="void"?"sim-miss":"sim-payout-"+kind);
     await click(o,"fab");
-    assert.equal((await state()).cash[1],939040000);
+    assert.equal((await state()).cash[1],9390400000);
     if(kind==="void"){
       await click(o,"fab");
       await click(o,"notice:-1");
@@ -218,7 +218,7 @@ try {
       await click(o,`case-do:adopt:${id}:-1`);
       const z=await state();
       assert(z.ms[0].paid.void);
-      assert.equal(z.cash[1],990000000);
+      assert.equal(z.cash[1],9900000000);
       assert.equal(z.fees,0);
       assert.equal(z.ledger.filter(e=>e.type==="退款"&&e.why==="fee").length,1);
       assert.equal(z.ops.auditLog[0].op,"異常案件 · 採用官方結果");
@@ -234,26 +234,26 @@ try {
       await click(o,`case-do:adopt:${id}:0`);
       assert.deepEqual((await state()).cash,z.cash); // a new result alone moves no wallet
       await click(o,"case-act:adjust:"+id);
-      assert.equal(await o.locator('[data-member="1"] .adj-amount').inputValue(),"50"); // underpaid is filled in, overpaid never is
+      assert.equal(await o.locator('[data-member="1"] .adj-amount').inputValue(),"500"); // underpaid is filled in, overpaid never is
       assert.equal(await o.locator('[data-member="2"] .adj-amount').inputValue(),"");
       await o.locator("#caseReason").fill("Synthetic credit");
       await o.locator("#caseAck").check();
       await click(o,"case-do:adjust:"+id);
       const y=await state();
       assert.equal(y.ms[0].final.d,0);
-      assert.equal(y.cash[1],1040000000);
+      assert.equal(y.cash[1],10400000000);
       assert.equal(y.cash[2],z.cash[2]);
-      assert.equal(z.ops.cfg.reserveBalance-y.ops.cfg.reserveBalance,50);
+      assert.equal(z.ops.cfg.reserveBalance-y.ops.cfg.reserveBalance,500);
       assert.deepEqual(y.cases[0].log.map(e=>e.act),["notice","adopt","notice","adopt","adjust"]);
       continue;
     }
     await click(o,"nav:finance");
     await click(o,"fin-tab:pnl");
-    assert.match(await o.locator(".finance-table").innerText(),/待入帳 100.00/);
+    assert.match(await o.locator(".finance-table").innerText(),/待入帳 1000.00/);
     await click(o,"nav:events");
     await click(o,"retry-pay:0");
     await click(o,"retry-pay-confirm:0");
-    assert.equal((await state()).cash[1],1039040000);
+    assert.equal((await state()).cash[1],10390400000);
     assert.equal((await state()).ledger.filter(e=>e.type==="派付"&&e.u===1).length,1);
   }
   await go(o,"backoffice/polymarket/self.html?site=B");

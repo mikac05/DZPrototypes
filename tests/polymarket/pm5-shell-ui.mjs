@@ -23,7 +23,7 @@ const open = async (width, height, q = "", pref) => {
   const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
   p.setDefaultTimeout(8000);
   p.on("pageerror", (e) => errors.push(e.message));
-  if (pref) await p.addInitScript((v) => localStorage.setItem("pm5.7-pref", v), JSON.stringify(pref));
+  if (pref) await p.addInitScript((v) => localStorage.setItem("pm5.8-pref", v), JSON.stringify(pref));
   await p.goto(base + q);
   await p.waitForSelector("main");
   return p;
@@ -151,7 +151,7 @@ try {
       assert.equal(await p.locator(".buybar .px").count(), 2);
       assert.equal(await p.locator("#amt").isVisible(), false);
       await p.locator('.buybar [data-a="open:0:0:t"]').click(); // question -> order page
-      await p.locator('[data-a="amt:10"]').click();
+      await p.locator('[data-a="amt:100"]').click();
       await p.locator('[data-a="review"]').click();
       await p.locator('[data-a="send"]').click();
       await p.locator(".result.ok").waitFor();
@@ -186,8 +186,8 @@ try {
       await rules(0).locator("summary").click();
       await p.locator('.d-info').waitFor();
       await p.locator('[data-a^="star:0"]').first().focus();
-      await p.evaluate(() => window.dispatchEvent(new StorageEvent("storage", { key: "pm5.7-A" })));
-      await p.locator('[data-a="amt:10"]').click();
+      await p.evaluate(() => window.dispatchEvent(new StorageEvent("storage", { key: "pm5.8-A" })));
+      await p.locator('[data-a="amt:100"]').click();
       assert.equal(await rules(0).evaluate((e) => e.open), false);
       await p.locator(".pm-back").click();
       await p.locator('[data-a="open:1:0"]').click();

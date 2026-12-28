@@ -21,7 +21,7 @@ const withOps = (s) => {
 const mine = (s, u) => s.ledger.filter((e) => e.u === u).reverse().map((e) => [e.type, e.why, e.delta, e.after]);
 const WHO={by:"ops",reason:"case note"};
 test("partial fill, taker fee and retained maker, both sides held", () => {
-  const s = initial(),
+  const s = initial("RULE"),
     m = s.ms[2];
   order(s, 2, 0, 0, false, 60, 70);
   const a = order(s, 2, 1, 1, false, 42, 100);
@@ -36,7 +36,7 @@ test("partial fill, taker fee and retained maker, both sides held", () => {
   assert.equal(m.pot, 100 * U);
 });
 test("no self fill, no synthetic liquidity, bad fields fail closed", () => {
-  const s = initial();
+  const s = initial("RULE");
   for (const i of [4, 5, 6]) assert.throws(() => publish(s, i, true));
   order(s, 2, 0, 0, false, 60, 10);
   assert.equal(order(s, 2, 0, 1, false, 40, 10, true).q, 0);
@@ -44,7 +44,7 @@ test("no self fill, no synthetic liquidity, bad fields fail closed", () => {
   assert.equal(s.fees, 0);
 });
 test("cutoff, missing result, conflict and repeated payout", () => {
-  const s = initial(),
+  const s = initial("RULE"),
     m = s.ms[0];
   order(s, 0, 0, 0, false, 60, 100);
   advance(s, Date.parse(catalog[0].endDate));
@@ -58,7 +58,7 @@ test("cutoff, missing result, conflict and repeated payout", () => {
   assert(audit(s));
 });
 test("first release has no pool funding or tenant order", () => {
-  const s = initial();
+  const s = initial("RULE");
   assert.throws(() => publish(s,3,true,10));
   assert.throws(() => order(s,0,3,0,false,60,1));
   assert.equal(s.ms[3].pot,0);
@@ -66,7 +66,7 @@ test("first release has no pool funding or tenant order", () => {
 });
 
 test("S01 settlement follows immutable option mapping, reject changed meaning", () => {
-  const s = initial(), m = s.ms[2], c = catalog[2];
+  const s = initial("RULE"), m = s.ms[2], c = catalog[2];
   order(s,2,0,0,false,60,10);
   order(s,2,1,1,false,40,10);
   advance(s,Date.parse(c.endDate));
@@ -83,7 +83,7 @@ test("S01 settlement follows immutable option mapping, reject changed meaning", 
   } finally { c.options=original; }
 });
 test("D1 unlisted with holders: orders refunded, no buys or sells, relisting restores trading",()=>{
-  const s=initial(), m=s.ms[0];
+  const s=initial("RULE"), m=s.ms[0];
   order(s,0,0,0,false,60,10);
   order(s,0,1,0,false,50,20);
   order(s,0,0,0,true,70,4);
@@ -105,14 +105,14 @@ test("D1 unlisted with holders: orders refunded, no buys or sells, relisting res
   assert(audit(s));
 });
 test("D1 without holders the question is taken down",()=>{
-  const s=initial(), m=s.ms[0];
+  const s=initial("RULE"), m=s.ms[0];
   setDisplay(s,m,false);
   assert.equal(marketGate(s,m).code,"off");
   assert.equal(m.orders.length,0);assert(audit(s));
 });
 test("D1 held shares pay out on a result and on a void",()=>{
   for(const voided of [false,true]){
-    const s=initial(), m=s.ms[0];
+    const s=initial("RULE"), m=s.ms[0];
     order(s,0,0,0,false,60,10);
     setDisplay(s,m,false);
     const cash=s.cash[0];
@@ -127,7 +127,7 @@ test("D1 held shares pay out on a result and on a void",()=>{
 });
 
 test("L01 schedule uses tenant time, rejects early execution, duplicates and stale work",()=>{
-  const s=initial(), m=s.ms[3], at=localInstant("2027-01-01T20:30",s.zone);
+  const s=initial("RULE"), m=s.ms[3], at=localInstant("2027-01-01T20:30",s.zone);
   assert.equal(at,s.now+30*60000);
   assert.equal(localInstant("2027-01-01T07:30","America/New_York"),at);
   assert.throws(()=>localInstant("2027-03-14T02:30","America/New_York"));
@@ -145,19 +145,19 @@ test("L01 schedule uses tenant time, rejects early execution, duplicates and sta
   advance(s,marketGate(s,m).start);
   assert.equal(marketGate(s,m).code,"open");
   assert.equal(runSchedules(s).length,0);
-  const b=initial();
+  const b=initial("RULE");
   scheduleDisplay(b,[3],at).status="cancelled";
   advance(b,at);
   assert.equal(b.ms[3].on,false);
 });
 test("L02 source flags cannot enable trade or authorize a winner",()=>{
   for(const key of ["enabled","closed","start"]){
-    const s=initial(),m=s.ms[0];
+    const s=initial("RULE"),m=s.ms[0];
     updateSource(s,m,{[key]:null},2);
     assert.throws(()=>order(s,0,1,0,false,60,5));
     assert.equal(m.orders.length,0);
   }
-  const s=initial(),m=s.ms[0];
+  const s=initial("RULE"),m=s.ms[0];
   updateSource(s,m,{closed:true,ongoing:true,featured:true},3);
   assert.equal(marketGate(s,m).code,"paused");
   assert.equal(m.paid,null);
@@ -170,7 +170,7 @@ test("L02 source flags cannot enable trade or authorize a winner",()=>{
   assert.equal(m.orders.length,0);
 });
 test("T04 hold > visibility, lifting a halt never reopens an unlisted question",()=>{
-  const s=initial(),m=s.ms[0];
+  const s=initial("RULE"),m=s.ms[0];
   order(s,0,0,0,false,60,10);
   setHold(s,m,true);
   setDisplay(s,m,false);
@@ -189,7 +189,7 @@ test("T04 hold > visibility, lifting a halt never reopens an unlisted question",
   assert(audit(s));
 });
 test("hold blocks selling even when both sides are held",()=>{
-  const s=initial(),m=s.ms[2];
+  const s=initial("RULE"),m=s.ms[2];
   for(const d of [0,1]){order(s,2,0,d,false,50,2);order(s,2,1,1-d,false,50,2)}
   setHold(s,m,true);
   assert.throws(()=>order(s,2,0,0,true,50,1));
@@ -197,7 +197,7 @@ test("hold blocks selling even when both sides are held",()=>{
   assert(audit(s));
 });
 test("S02 pay only on confirmation, no replay or duplicate credits",()=>{
-  const s=initial(),m=s.ms[0];
+  const s=initial("RULE"),m=s.ms[0];
   for(const u of [0,1]) order(s,0,u,0,false,60,5);
   advance(s,closeAt(s,m));
   const before=[...s.cash];
@@ -217,7 +217,7 @@ test("S02 pay only on confirmation, no replay or duplicate credits",()=>{
 });
 
 test("V04 one resting order, three fills, six sides, one cancelled share",()=>{
-  const s=initial(),m=s.ms[2];
+  const s=initial("RULE"),m=s.ms[2];
   order(s,2,0,0,false,60,10);
   const original=m.orders[0].n;
   for(const q of [3,4,2])order(s,2,1,1,false,40,q);
@@ -235,7 +235,7 @@ test("V04 one resting order, three fills, six sides, one cancelled share",()=>{
 });
 test("V06 opening, resale and current owners reconcile with fees for either winner",()=>{
   for(const side of [0,1]){
-    const s=initial(),m=s.ms[0];
+    const s=initial("RULE"),m=s.ms[0];
     order(s,0,1,0,false,60,100,true);
     order(s,0,0,0,false,75,40);
     order(s,0,1,0,true,75,40,true);
@@ -256,7 +256,7 @@ test("V06 opening, resale and current owners reconcile with fees for either winn
   }
 });
 test("V05 unsettled receivable is neither a loss nor cash",()=>{
-  const s=initial(),m=s.ms[0];
+  const s=initial("RULE"),m=s.ms[0];
   order(s,0,1,0,false,60,100,true);
   advance(s,m.source.officialEnd);
   settle(s,m,"0-0",{1:"unknown"});
@@ -277,7 +277,7 @@ test("V05 unsettled receivable is neither a loss nor cash",()=>{
   assert(audit(s));
 });
 test("V02 independent clocks, optional flags, no earlier payout or late resurrection",()=>{
-  const s=initial(),m=s.ms[2];
+  const s=initial("RULE"),m=s.ms[2];
   updateSource(s,m,{featured:null,ongoing:null},2);
   assert.equal(marketGate(s,m).code,"open");
   advance(s,closeAt(s,m));
@@ -286,14 +286,14 @@ test("V02 independent clocks, optional flags, no earlier payout or late resurrec
   assert.equal(updateSource(s,m,{tradeClose:m.source.officialEnd},3),false);
   advance(s,m.source.officialEnd);
   assert(settle(s,m,catalog[2].result));
-  const b=initial(),n=b.ms[0];
+  const b=initial("RULE"),n=b.ms[0];
   updateSource(b,n,{allowInPlay:false,ongoing:null},2);
   assert.equal(marketGate(b,n).code,"paused");
   assert.equal(n.orders.length,0);
 });
 
 test("V10 the wallet ledger shows the charge and both refunds, and always equals the balance",()=>{
-  const s=initial(),m=s.ms[2];
+  const s=initial("RULE"),m=s.ms[2];
   s.cash[0]=100*U;s.cash[3]+=900*U; // same total
   order(s,2,1,1,false,45,4);
   const r=order(s,2,0,0,false,60,10);
@@ -311,7 +311,7 @@ test("V10 the wallet ledger shows the charge and both refunds, and always equals
   assert.equal(cancelOrders(s,m,o=>o.u===0,"user").length,0);
 });
 test("R1222.9 IOC and quick buys charge first, a budget caps the charge",()=>{
-  const s=initial(),before=s.cash[1];
+  const s=initial("RULE"),before=s.cash[1];
   const none=order(s,2,1,0,false,50,10,true);
   assert.equal(none.q,0);assert.equal(s.cash[1],before);
   assert.deepEqual(mine(s,1).map(e=>e.slice(0,2)),[["下單",undefined],["退款","ioc"]]);
@@ -332,7 +332,7 @@ test("every cancellation refunds once and keeps its reason",()=>{
     expired:s=>{s.ms[0].orders.forEach(o=>o.exp=s.now+1000);advance(s,s.now+2000)},
   };
   for(const [why,run] of Object.entries(cases)){
-    const s=withOps(initial());
+    const s=withOps(initial("RULE"));
     order(s,0,1,0,false,50,20);
     assert.equal(s.cash[1],990*U);
     run(s);
@@ -343,7 +343,7 @@ test("every cancellation refunds once and keeps its reason",()=>{
   }
 });
 test("the share cap covers sells, resting or not",()=>{
-  const s=withOps(initial()),m=s.ms[0];
+  const s=withOps(initial("RULE")),m=s.ms[0];
   order(s,0,1,0,false,60,10);
   s.ops.cfg.limits.maxOrderShares=2;
   assert.equal(orderCheck(s,m,1,0,true,70,4,false).code,"ORDER_LIMIT");
@@ -354,7 +354,7 @@ test("the share cap covers sells, resting or not",()=>{
   assert.equal(m.pos[1][0],10);
 });
 test("08A an official void waits for the official time",()=>{
-  const s=withOps(initial()),m=s.ms[2];
+  const s=withOps(initial("RULE")),m=s.ms[2];
   order(s,2,0,0,false,60,10);order(s,2,1,1,false,40,10);
   advance(s,closeAt(s,m));
   raiseCase(s,m,"result","",{results:[-1]});
@@ -366,7 +366,7 @@ test("08A an official void waits for the official time",()=>{
   assert(audit(s));
 });
 test("V13 earlier close: held until a person releases it, then holdings pay as usual",()=>{
-  const s=withOps(initial()),m=s.ms[0];
+  const s=withOps(initial("RULE")),m=s.ms[0];
   order(s,0,0,0,false,60,10);
   s.now+=1000;
   const from=s.now;
@@ -386,7 +386,7 @@ test("V13 earlier close: held until a person releases it, then holdings pay as u
   assert(audit(s));
 });
 test("2.3 a changed question stops the original, which pays on its own terms after release",()=>{
-  const s=withOps(initial()),m=s.ms[0],size=catalog.length;
+  const s=withOps(initial("RULE")),m=s.ms[0],size=catalog.length;
   order(s,0,1,0,false,60,10);
   raiseCase(s,m,"question","題目");
   assert(m.questionChanged && m.paused);
@@ -397,12 +397,12 @@ test("2.3 a changed question stops the original, which pays on its own terms aft
   assert(audit(s));
   const id=addQuestion(s,m,{zh:"範例題目？",en:"Sample?"}); // example data only
   assert.equal(catalog.length,size+1);
-  syncCatalog(initial());assert.equal(catalog.length,size);
+  syncCatalog(initial("RULE"));assert.equal(catalog.length,size);
   syncCatalog(s);assert.equal(catalog[id].title,"範例題目？");
   syncCatalog(null);
 });
 test("L01 a schedule with no usable open time is skipped with the reason",()=>{
-  const s=initial();
+  const s=initial("RULE");
   updateSource(s,s.ms[3],{start:null},2);
   const sc=scheduleDisplay(s,[3],s.now+60000);
   advance(s,s.now+60000);
@@ -411,7 +411,7 @@ test("L01 a schedule with no usable open time is skipped with the reason",()=>{
   assert.equal(s.ms[3].on,false);
 });
 test("13.11 a scheduled market keeps the fee it was published with",()=>{
-  const s=initial("A"),m=s.ms[3];
+  const s=initial("RULE"),m=s.ms[3];
   s.ops={...s.ops,cfg:{feeModel:"fixed",feeK:.04,feeR:.03}};
   scheduleDisplay(s,[3],s.now+60000);
   s.ops.cfg.feeR=.05;
