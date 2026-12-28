@@ -19,7 +19,7 @@ const REASON = { invalid: "目前狀態、價格或數量不允許這個操作",
   QUOTE_EXPIRED: "報價已過期，要重新試算才能送出" };
 
 export function start() {
-  const s = initial("A");
+  const s = initial("RULE");
   s.ms.forEach((m) => { cancelOrders(s, m, () => true, "user"); m.canceled = []; if (m.id !== MI) m.on = m.visible = false; });
   s.seq = 0;
   s.ledger = [];
@@ -392,7 +392,7 @@ export function mount(root) {
       <section class="lab-card"><h3>全部情境驗算</h3><p>${CASES.length} 組情境的預期值不由引擎產生。改動引擎後按一次，可以看出哪一組不合。</p>${btn("all", "執行全部驗算")}
         ${ui.all ? `<p><strong>${ui.all.filter((x) => x.ok).length} / ${ui.all.length} 通過</strong></p>` + (ui.all.every((x) => x.ok) ? "" : table(["情境", "不合項目"], ui.all.filter((x) => !x.ok).map((x) => [x.id, x.rows.filter((r) => !r.ok).map((r) => `${NAMES[r.k]}：預期 ${show(r.want)}，算出 ${show(r.got)}`).join("；") || "驗算式不成立"]))) : ""}</section>
       <section class="lab-card"><h3>一份總值與手續費試算</h3><p>規則試算。後端以 8 位小數累計精確金額，再四捨五入到錢包精度 0.0001 U，並扣掉已收的部分。逐筆各自取整會多收或少收。錢包精度固定，不能更改。</p>
-        <p>一份總值是猜對時每份領的錢，由各站以自己的幣別設定。例如 U 站填 1，IDR 站填 1000。換總值後，單價、本金、手續費等比例變動，費率不變。</p>
+        <p>一份總值是猜對時每份領的錢，由各站以自己的幣別設定。預設 10，例如印度盧比站是 ₹10，IDR 站填 1000。換總值後，單價、本金、手續費等比例變動，費率不變。</p>
         <div class="lab-fee"><label>費率<select data-fee="fm"><option value="curve" ${ui.fm === "curve" ? "selected" : ""}>曲線</option><option value="fixed" ${ui.fm === "fixed" ? "selected" : ""}>固定</option></select></label>
         <label>係數<input data-fee="fr" type="number" step="0.0001" min="0" max="1" value="${ui.fr}"></label><label>一份總值<input data-fee="ff" type="number" step="1" min="1" max="1000000" value="${ui.ff}"></label><label>價格（總值的 %）<input data-fee="fp" type="number" step="1" min="1" max="99" value="${ui.fp}"></label>
         <label>每筆份數<input data-fee="fq" type="number" min="1" max="10000" value="${ui.fq}"></label><label>筆數<input data-fee="fn" type="number" min="1" max="20" value="${ui.fn}"></label></div>

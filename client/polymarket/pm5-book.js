@@ -2,14 +2,22 @@
 export const U = 1000000,
   // Every amount is in the site's own currency, never converted. face = what one correct share pays (R1228.2).
   // lang = the only language question text comes in. listed = questions on show at the start; seeded = with demo offers.
+  // RULE is not a site: it is the 1-per-share arithmetic the trading rules, the lab and the engine tests are written in.
   SITES = {
-    A: { currency: "U", face: 1, zone: "Asia/Taipei", lang: "zh-TW", listed: [0, 1, 2], seeded: true },
+    A: { currency: "INR", face: 10, zone: "Asia/Taipei", lang: "zh-TW", listed: [0, 1, 2], seeded: true },
     B: { currency: "IDR", face: 1000, zone: "America/New_York", lang: "en", listed: [3] },
     C: { currency: "INR", face: 10, zone: "Asia/Kolkata", lang: "en", listed: [0, 1, 2], seeded: true },
+    RULE: { currency: "U", face: 1, zone: "Asia/Taipei", lang: "zh-TW", listed: [0, 1, 2], seeded: true },
   },
-  siteId = (v) => (Object.hasOwn(SITES, v) ? v : "A"),
-  siteUnit = (s) => (s.currency && SITES[s.site]) || SITES.A,
-  currencyOf = (s) => s.currency ?? "U",
+  siteId = (v) => (v !== "RULE" && Object.hasOwn(SITES, v) ? v : "A"),
+  siteUnit = (s) => SITES[s.site] || SITES.A,
+  currencyOf = (s) => siteUnit(s).currency,
+  // Screens show the currency symbol in front of the amount, after any sign: −₹30.00 (R1228.6).
+  SYMBOL = { INR: "₹", IDR: "Rp" },
+  symbolOf = (s) => SYMBOL[currencyOf(s)] ?? currencyOf(s),
+  withSymbol = (amount, s) => SYMBOL[currencyOf(s)] ? String(amount).replace(/^([+−-]|< )?/, (sign) => sign + symbolOf(s)) : `${amount} ${currencyOf(s)}`,
+  // Quick buy amounts follow the face value of the question; there is nothing to set (R1228.6).
+  quickAmounts = (face) => [10, 50, 100, 200].map((n) => n * face),
   // Takes a market, or anything that carries its face value: terms, an order or a fill.
   faceOf = (x) => (x?.terms ?? x)?.face ?? 1,
   amountOf = (p, q, x) => p * 10000 * faceOf(x) * q,
@@ -229,7 +237,7 @@ export function setDisplay(s,m,on) {
         closeAt(s,m)===null || block(catalog[m.id]) || !validMap(m,catalog[m.id]))
       throw Error("來源或時間待核對");
     const cfg=s.ops?.cfg;
-    if(!m.terms && !m.wasShown && !m.fills.length && cfg) m.terms=termsOf(cfg);
+    if(!m.terms && !m.wasShown && !m.fills.length && (cfg || siteUnit(s).face!==1)) m.terms=cfg ? termsOf(cfg) : {...TERMS,face:siteUnit(s).face};
     m.wasShown=true;
     m.on=true;
     m.visible=true;

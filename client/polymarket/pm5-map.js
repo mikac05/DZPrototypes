@@ -46,7 +46,7 @@ const list = [
     ["list-orders", "有掛單時的筆數", L, "右上我的交易圖示顯示掛單筆數", { run: () => { B.order(s, 0, 1, 0, false, 50, 20); put(); } }],
     ["list-guest", "訪客列表", G + "&view=market", "可瀏覽；右上是登入"],
     ["list-b", "B 站（主語系英文、紐約時間）", "site=B&user=beta&lang=en&view=market", "題目用站點主語系，時間用站點時區", { run: () => { B.advance(s, s.ms[3].source.start); put(); }, back: 1 }],
-    ["list-inr", "印度盧比站的市場列表", "site=C&user=beta&lang=en&view=market", "題目用英文，百分比與其他站相同，下方金額換成 INR", { pc: 1 }],
+    ["list-inr", "印度盧比站的市場列表", "site=C&user=beta&lang=en&view=market", "題目用英文，百分比與其他站相同，下方金額用 ₹", { pc: 1 }],
     ["list-lang", "介面語系與題目語系不同", L + "&lang=en", "介面是英文，題目維持繁中並提示"],
     ["list-filter", "篩選展開", L, "子分類與排序，可清除", { run: () => c("adv") }],
     ["list-search", "搜尋無結果", L, "保留條件，可清除篩選；輸入法組字中不觸發搜尋", { run: async () => { v("q", "zzz"); await wait(400); } }],
@@ -66,8 +66,8 @@ const list = [
   ["detail", "題目詳情", [
     ["detail", "題目詳情（交易中）", M, "規則預設展開；手機底部固定 YES、NO 價格，桌面右側固定下單區", { pc: 1 }],
     ["detail-hold", "題目詳情，有持倉", M, "你的持倉每邊一行，各有賣出鈕", { run: () => { both(); put(); }, pc: 1 }],
-    ["detail-idr", "大面額幣別（IDR 站）", "site=B&user=beta&m=3&side=YES&ticket=1", "幣別跟隨站點，一份總值 1,000 IDR；價格、快捷金額、手續費與餘額都用原幣，顯示 2 位小數", { run: () => { B.advance(s, s.ms[3].source.start); B.order(s, 3, 2, 1, false, 40, 100); put(); v("ordtype", "quick"); }, back: 1, pc: 1 }],
-    ["detail-inr", "印度盧比站（INR）", "site=C&user=beta&lang=en&m=0&side=YES&ticket=1", "一份總值 10 INR，快捷 100、500、1,000、2,000；60% 即每份 6.00 INR；時區 GMT+5:30", { pc: 1 }],
+    ["detail-idr", "大面額幣別（IDR，符號 Rp）", "site=B&user=beta&m=3&side=YES&ticket=1", "幣別跟隨站點，一份總值 Rp1,000；價格、快捷金額、手續費與餘額都用原幣，顯示 2 位小數", { run: () => { B.advance(s, s.ms[3].source.start); B.order(s, 3, 2, 1, false, 40, 100); put(); v("ordtype", "quick"); }, back: 1, pc: 1 }],
+    ["detail-inr", "印度盧比站（INR，符號 ₹）", "site=C&user=beta&lang=en&m=0&side=YES&ticket=1", "一份總值 ₹10，快捷 100、500、1,000、2,000；60% 即每份 ₹6.00；時區 GMT+5:30", { pc: 1 }],
     ["detail-history", "成交紀錄", M, "每次 20 筆，異常價有標記", { run: () => { buy(); put(); c("history"); } }],
     ["detail-preopen", "即將開盤", A + "&m=3&side=YES", "只顯示開盤與截止時間，沒有底部價格列", { run: () => { B.setDisplay(s, s.ms[3], true); put(); }, back: 1 }],
     ["detail-paused", "已暫停", M, "停用買賣，持倉保留", { run: () => { buy(); B.setHold(s, s.ms[0], true); put(); }, back: 1 }],
@@ -75,7 +75,7 @@ const list = [
     ["detail-unverified", "待核對", M, "顯示原因", { run: () => { s.ms[0].source.fresh = false; put(); }, back: 1 }],
     ["detail-pending", "待開獎", M, "顯示持倉與結算進度入口", { run: () => { buy(); end(); put(); }, back: 1 }],
     ["detail-settled", "已結算", M, "官方結果、實際入帳、本題損益", { run: () => { buy(); end(); pay(); put(); }, back: 1 }],
-    ["detail-void", "作廢結算", M, "每份 0.50 U，手續費另退", { run: () => { buy(); end(); voided(); put(); }, back: 1 }],
+    ["detail-void", "作廢結算", M, "每份 ₹5.00，手續費另退", { run: () => { buy(); end(); voided(); put(); }, back: 1 }],
     ["detail-off", "題目未發布或已下架", A + "&m=5&side=YES", "只顯示返回本站市場的提示"],
   ]],
   ["ticket", "下單頁", [
