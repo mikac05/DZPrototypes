@@ -1,4 +1,4 @@
-import { WHY, currencyOf } from "./pm5-book.js";
+import { WHY, currencyOf, symbolOf } from "./pm5-book.js";
 // Host navigation stays intact. This local preview only has a prediction-market data source.
 const labels={betsSite:"投注紀錄",ledgerSite:"帳變紀錄",gamesSite:"遊戲統計",dailySite:"營運統計"};
 const heads={
@@ -55,7 +55,7 @@ export function report(name,s,fills,users,fmt,esc){
   const tabs=name==="ledgerSite"?"":`<div class="tabs">
     <button class="tab-btn ${product==="game"?"active":""}" data-report="game">遊戲</button>
     <button class="tab-btn ${product==="pm"?"active":""}" data-report="pm">預測市場</button></div>`;
-  const title=`<div class="page-head"><h1>${labels[name]}</h1><span class="text-muted">${esc(s.zone)}　·　${esc(currencyOf(s))}</span></div>`;
+  const title=`<div class="page-head"><h1>${labels[name]}</h1><span class="text-muted">${esc(s.zone)}　·　單位 ${esc(currencyOf(s))}（${esc(symbolOf(s))}）</span></div>`;
   if(product==="game"&&tabs)return `<section class="native">${title}<div class="panel">${tabs}<div class="empty-box">此演示未接入遊戲資料。</div></div></section>`;
   const renderCell=(v,i,n)=>{
     const r=items[n];
