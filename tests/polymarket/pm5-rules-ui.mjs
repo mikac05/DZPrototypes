@@ -90,8 +90,30 @@ try {
       await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my&lang=en`); await act("mytab:settle");
       assert.match(await text(".mybody"), /result is now NO/);
     }),
+    scene("rupee site: percent quotes, 10 INR a share (V33, V34)", async ({ p, o, act, op, text }) => {
+      await p.goto(`${url}/client/polymarket/self.html?site=C&user=beta&lang=zh-TW&m=0&side=YES&ticket=1`);
+      assert.match(await text("main"), /60%[\s\S]*6\.00 INR[\s\S]*45%[\s\S]*4\.50 INR/);
+      assert.deepEqual(await p.locator('[data-a^="amt:"]').allInnerTexts(), ["100", "500", "1,000", "2,000"]);
+      await act("mode:limit"); await p.locator("#qty").fill("5");
+      for (const bad of ["42.5", "0", "100", ""]) {
+        await p.locator("#price").fill(bad);
+        assert.match(await text("#price-amt"), /一份總值 10 INR/, bad);
+        const go = p.locator('[data-a="review"]').first();
+        if (await go.isEnabled()) await go.click();
+        assert.equal(await p.locator('dialog[open] [data-a="send"]').count(), 0, `limit "${bad}" must not reach the confirm dialog`);
+      }
+      await p.locator("#price").fill("42"); assert.match(await text("#price-amt"), /每份 4\.20 INR/);
+      await act("mode:quick"); await act("amt:100"); await act("review");
+      assert.match(await text("dialog[open]"), /60% · 6\.00 INR[\s\S]*97\.54[\s\S]*2\.46/);
+      await act("send");
+      const z = await p.evaluate(() => JSON.parse(localStorage.getItem("pm5.7-C")));
+      assert.equal(z.cash[1], (10000 - 97.536) * U);
+      await o.goto(`${url}/backoffice/polymarket/self.html?site=C&page=events`);
+      assert.deepEqual((await o.locator("td.quotes").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim()), ["YES 60% NO 45%", "YES 68% NO 37%", "YES — NO —"]);
+      await op("nav:bets"); assert.match(await o.locator("main").innerText(), /60% × 16[\s\S]*每份 6\.00 INR/);
+    }),
     scene("limits", async ({ p, o, act, op, state, buy, member, text }) => {
-      await op("nav:settings");
+      await op("nav:settings"); await op("cfg-tab:limits");
       await o.locator("#limOrderAmt").fill("50"); await op("save-limits");
       await member("&m=0"); await act("mode:quick").catch(() => {});
       await p.locator("#amt").fill("100");
@@ -103,10 +125,10 @@ try {
       await o.locator("#limPos").fill("2000"); await op("save-limits");
       await member(); await buy();
       // A resting order is cancelled when the limit drops, and the confirm dialog turns invalid live.
-      await act("mode:limit"); await p.locator("#price").fill("0.30"); await p.locator("#qty").fill("10");
+      await act("mode:limit"); await p.locator("#price").fill("30"); await p.locator("#qty").fill("10");
       await act("review"); await act("send");
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1).length, 1);
-      await p.locator("#price").fill("0.31"); await act("review");
+      await p.locator("#price").fill("31"); await act("review");
       await o.locator("#limOrderAmt").fill("1"); await op("save-limits");
       await p.waitForFunction(() => /超過單筆上限/.test(document.querySelector("#dlg-live-msg")?.textContent || ""));
       const z = await state();
@@ -125,10 +147,10 @@ try {
     }),
     scene("short-lived live orders", async ({ p, o, act, op, state, member, text }) => {
       await op("nav:settings");
-      await o.locator("#riskMarket").selectOption("0"); await o.locator("#riskMinutes").fill("10"); await op("save-risk");
+      await op("cfg-tab:market"); await o.locator("#selMarketLimit").selectOption("0"); await o.locator("#riskMinutes").fill("10"); await op("save-risk");
       await member("&m=0"); await act("mode:limit");
       assert.match(await text(".d-ticket"), /掛單只保留 10 分鐘/);
-      await p.locator("#price").fill("0.30"); await p.locator("#qty").fill("10");
+      await p.locator("#price").fill("30"); await p.locator("#qty").fill("10");
       await act("review");
       assert.match(await text("#dlg-preview"), /掛單有效至/);
       await act("send");
@@ -244,9 +266,9 @@ try {
     scene("saved question stays with its status, sells obey the share cap", async ({ p, o, act, op, state, member, buy, text }) => {
       await buy();
       await member(); await act("star:0");
-      await op("nav:settings"); await o.locator("#limOrderShares").fill("50"); await op("save-limits");
+      await op("nav:settings"); await op("cfg-tab:limits"); await o.locator("#limOrderShares").fill("50"); await op("save-limits");
       await member("&m=0"); await act("sell"); await act("mode:limit");
-      await p.locator("#price").fill("0.90"); await p.locator("#qty").fill("60");
+      await p.locator("#price").fill("90"); await p.locator("#qty").fill("60");
       assert.match(await text("#preview"), /單筆最多賣 50 份/);
       await p.locator("#qty").fill("50"); await act("review"); await act("send");
       assert.equal((await state()).ms[0].orders.filter((x) => x.u === 1 && x.sell).length, 1);
@@ -263,13 +285,21 @@ try {
       await op("nav:settings");
       await o.locator("#cfgFeeModel").selectOption("fixed"); await o.locator("#cfgFeeR").fill("0.03");
       // The currency follows the site. A face value is whole, and the smallest preset must buy a share (R1228.2).
-      assert.equal(await o.locator("#cfgCurrency").inputValue(), "U"); assert.ok(await o.locator("#cfgCurrency").isDisabled());
+      assert.match(await o.locator(".page-head").innerText(), /幣別 U，跟隨站點/); assert.equal(await o.locator("#cfgCurrency").count(), 0);
       const face = async () => (await state())?.ops?.cfg?.faceValue ?? 1;
       for (const [id, v, back] of [["#cfgFaceValue", "1.5", "1"], ["#cfgFaceValue", "100", "1"], ["#cfgFeeR", "0.03005", "0.03"]]) {
         await o.locator(id).fill(v); await op("save-fee-cfg"); assert.equal(await face(), 1); await o.locator(id).fill(back);
       }
-      await op("face:10"); assert.match(await o.locator("#faceNote").innerText(), /每份領 10 U，價格每格 0\.10/);
-      await op("save-fee-cfg"); assert.equal(await face(), 10);
+      await op("face:10"); assert.match(await o.locator("#faceNote").innerText(), /每份領 10 U，價格每格 1%（0\.10 U）/);
+      // Typed values survive another save and a redraw from the member side.
+      await op("cfg-tab:limits"); await o.locator("#limOpenOrders").fill("19"); await op("save-limits");
+      await op("cfg-tab:price"); assert.equal(await o.locator("#cfgFaceValue").inputValue(), "10"); assert.equal(await face(), 1);
+      assert.ok(await o.locator('[data-form="price"] .draft-note').isVisible());
+      // A new face value needs a second look; the listed questions keep theirs (R1228.5).
+      await op("save-fee-cfg"); assert.equal(await face(), 1);
+      assert.match(await o.locator("dialog").innerText(), /1 → 10 U[\s\S]*3 題/);
+      await op("save-fee-ok"); assert.equal(await face(), 10);
+      assert.ok(await o.locator('[data-form="price"] .draft-note').isHidden());
       // A question never shown before takes the new terms; a listed one keeps its own.
       await op("nav:tree");
       await o.locator('[data-pick="3"]').check();

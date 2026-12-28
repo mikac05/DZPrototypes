@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CASES } from "../../client/polymarket/pm5-lab-cases.js";
 import { play, verify, checks, actual } from "../../client/polymarket/pm5-lab.js";
-import { U, fee, initial, advance, chargedOpen, positionSummary, order, settle, setDisplay, openCase, reserveUsed, retryPayout, audit } from "../../client/polymarket/pm5-book.js";
+import { U, siteId, siteUnit, depth, fee, initial, advance, chargedOpen, positionSummary, order, settle, setDisplay, openCase, reserveUsed, retryPayout, audit } from "../../client/polymarket/pm5-book.js";
 import { orderCheck, feeSeries, freezeJournal, autoCase, raiseCase, noteCase, releaseCase, closeCase, adoptResult, adjust, reference } from "../../client/polymarket/pm5-rules.js";
 
 for (const c of CASES) test(`${c.id} ${c.title}`, () => {
@@ -123,6 +123,18 @@ test("freeze journal V10 and cumulative fee rounding", () => {
   // 7 x 0.0425 x 0.37 x 0.63 = 0.06934725 U a fill; ten fills charge 0.6935, not 10 x 0.0693.
   const r = feeSeries(Array.from({ length: 10 }, () => ({ p: 37, q: 7 })), "curve", 0.0425);
   assert.deepEqual([r[0].raw, r[0].charged, r[1].charged, r.at(-1).exact, r.at(-1).total], [69347.25, 69300, 69400, 693472.5, 693500]);
+});
+test("the rupee site: 10 INR a share, prices stay whole percents", () => {
+  const s = initial("C"), m = s.ms[0], best = (x) => depth(m, -1, x, false)[0].p;
+  assert.deepEqual([s.currency, s.zone, m.terms.face, siteUnit(s).face], ["INR", "Asia/Kolkata", 10, 10]);
+  assert.deepEqual([best(0), best(1)], [60, 45]); // two separate offers; they need not add up to 100
+  // 16 YES at 60% = 96, fee 16 x 10 x 0.04 x 0.24 = 1.536; the 100 INR preset covers it.
+  const r = order(s, 0, 1, 0, false, 60, 16, true, 100 * U);
+  assert.deepEqual([r.q, r.cost, r.fees], [16, 96 * U, 1536000]);
+  settle(s, (advance(s, m.source.officialEnd), m), m.optionMap.find((o) => o.outcome === "YES").id);
+  assert.equal(m.paid.amounts[1], 160 * U);
+  assert.ok(audit(s));
+  assert.deepEqual(["A", "B", "C", "Z", "toString", null].map(siteId), ["A", "B", "C", "A", "A", "A"]);
 });
 test("a site with a face value of 1000 trades, charges and pays in its own currency", () => {
   const s = initial("B"), m = s.ms[3];

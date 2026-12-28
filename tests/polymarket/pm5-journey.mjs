@@ -64,7 +64,7 @@ try {
       await alpha.waitForSelector('[data-a="open:0:0"]');
       await click(alpha, "open:0:0");
       await click(alpha, "mode:limit");
-      await alpha.locator("#price").fill("0.75");
+      await alpha.locator("#price").fill("75");
       await alpha.locator("#qty").fill("40");
       await click(alpha, "review");
       assert.match(await alpha.locator("dialog").innerText(), /30\.00/);

@@ -162,10 +162,10 @@ try {
     await p.waitForSelector("#ordtype");
     await p.selectOption("#ordtype", "limit");
     assert.doesNotMatch(await p.locator(".ticket").innerText(), /可用\s*0\.00\s*U/);
-    await p.locator("#price").fill("0.42");
+    await p.locator("#price").fill("42");
     await p.locator("#qty").fill("33");
     await p.locator('.ticket [data-a="login"]').click();
-    assert.equal(await p.locator("#price").inputValue(), "0.42");
+    assert.equal(await p.locator("#price").inputValue(), "42");
     assert.equal(await p.locator("#qty").inputValue(), "33");
 
     // P1-08: YES <-> NO keeps qty & ioc, refreshes price; Buy <-> Sell resets
@@ -173,7 +173,7 @@ try {
     await p.locator('[data-a="side:1"]').click();
     assert.equal(await p.locator("#qty").inputValue(), "33");
     assert.equal(await p.locator("#ioc").isChecked(), true);
-    assert.notEqual(await p.locator("#price").inputValue(), "0.42");
+    assert.notEqual(await p.locator("#price").inputValue(), "42");
     const look = () => p.evaluate(() => {
       const css = (q, k) => getComputedStyle(document.querySelector(q))[k];
       return {
@@ -196,7 +196,7 @@ try {
     await p.locator('[data-a="buy"]').click();
     await p.locator('[data-a="side:0"]').click();
     await p.locator("#ioc").uncheck();
-    await p.locator("#price").fill("0.60");
+    await p.locator("#price").fill("60");
     await p.locator("#qty").fill("10");
     await p.locator('[data-a="review"]').click();
     const dlgTxt = await p.locator("dialog").innerText();
@@ -244,7 +244,7 @@ try {
 
     // Place resting limit buy (20 @ 0.50)
     await p.selectOption("#ordtype", "limit");
-    await p.locator("#price").fill("0.50");
+    await p.locator("#price").fill("50");
     await p.locator("#qty").fill("20");
     await p.locator('[data-a="review"]').click();
     await p.locator('[data-a="send"]').click();
@@ -295,7 +295,7 @@ try {
     await p.evaluate(() => localStorage.removeItem("pm5.7-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=2`);
     await p.selectOption("#ordtype", "limit");
-    await p.locator("#price").fill("0.50");
+    await p.locator("#price").fill("50");
     await p.locator("#qty").fill("20");
     await p.locator('[data-a="review"]').click();
     await p.locator('[data-a="send"]').click();
@@ -662,18 +662,18 @@ try {
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&view=market`);
     await p.locator('[data-a="open:0:0"]').first().click();
     await p.selectOption("#ordtype", "limit");
-    await p.locator("#price").fill("0.42");
+    await p.locator("#price").fill("42");
     await p.locator("#qty").fill("33");
     await p.locator('[data-a="pmback"]').click();
     await p.locator('[data-a="open:2:0"]').first().click();
     await p.selectOption("#ordtype", "limit");
-    await p.locator("#price").fill("0.91");
+    await p.locator("#price").fill("91");
     await p.locator("#qty").fill("7");
     await p.goBack(); // back to home
     await p.waitForSelector("#list");
     await p.goBack(); // back to m0
     await p.waitForSelector("#price");
-    assert.equal(await p.locator("#price").inputValue(), "0.42", "S5: m0 must keep its own 0.42 price");
+    assert.equal(await p.locator("#price").inputValue(), "42", "S5: m0 must keep its own 0.42 price");
     assert.equal(await p.locator("#qty").inputValue(), "33", "S5: m0 must keep its own 33 qty");
 
     // S1: Once p.invalid is true (e.g. visibilitychange), a later valid storage update NEVER re-enables submit

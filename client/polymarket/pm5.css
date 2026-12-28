@@ -662,8 +662,8 @@ small { font-size: 0.75rem; line-height: 1.45; }
   border-radius: var(--r); border: 1px solid;
   font-weight: 700; font-size: 0.9375rem;
 }
-.px b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.px b small { font-weight: 550; }
+.px b { display: grid; justify-items: end; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.px b small { font-weight: 550; font-size: 0.6875rem; opacity: .85; }
 .px.yes, .tag.yes { background: var(--yes-bg); color: var(--yes); border-color: var(--yes-edge); }
 .px.no, .tag.no { background: var(--no-bg); color: var(--no); border-color: var(--no-edge); }
 .px:not(:disabled):hover { filter: brightness(1.06); transform: translateY(-1px); }
@@ -980,7 +980,8 @@ button.primary.primary:disabled {
   font-size: 1.0625rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums;
 }
 .inp em { font-style: normal; color: var(--muted); font-weight: 600; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.two { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: var(--sp-2); }
+#price-amt { font-weight: 500; font-variant-numeric: tabular-nums; }
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-1-5); }
 .quick button {
   min-height: var(--tap); border: 1px solid var(--edge); border-radius: var(--r-sm);
@@ -1010,6 +1011,8 @@ button.primary.primary:disabled {
 .row:last-child { border-bottom: 0; }
 .row span { color: var(--muted); }
 .row b { text-align: end; font-variant-numeric: tabular-nums; font-weight: 700; }
+.row.win b { font-size: 1rem; }
+.row.win b small { margin-inline-start: var(--sp-1-5); font-size: 0.75rem; }
 .row.strong b { color: var(--act, var(--gold)); font-size: 1rem; }
 
 .scen {
