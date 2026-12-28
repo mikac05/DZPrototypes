@@ -52,11 +52,11 @@ export function siteRail(x) {
 }
 
 export function siteTop(x) {
-  const { t, I, guest, balance, menuOpen } = x;
+  const { t, I, guest, balance, currency, menuOpen } = x;
   return `<header class="stop"><button class="s-menu" data-a="menu" aria-label="${t("開啟選單", "Open menu")}" aria-expanded="${!!menuOpen}" aria-controls="side-menu">${I("menu")}</button><button class="logo" data-a="sn:home" aria-label="${t("回首頁", "Home")}">NG<span>SS</span></button><div class="stop-act">${
     guest
       ? `<button class="s-login" data-a="login">${t("登入", "Log in")}</button><button class="s-reg" data-a="sn:register">${t("註冊", "Sign up")}</button>`
-      : `<button class="s-bal" data-a="sn:wallet" aria-label="${t("錢包餘額", "Wallet balance")}">${I("wallet")}<b>${balance}</b><small>U</small>${I("plus")}</button><button class="s-face" data-a="sn:account" aria-label="${t("帳戶", "Account")}">${I("user")}</button>`
+      : `<button class="s-bal" data-a="sn:wallet" aria-label="${t("錢包餘額", "Wallet balance")}">${I("wallet")}<b>${balance}</b><small>${currency}</small>${I("plus")}</button><button class="s-face" data-a="sn:account" aria-label="${t("帳戶", "Account")}">${I("user")}</button>`
   }</div></header>`;
 }
 

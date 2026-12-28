@@ -1,5 +1,5 @@
 // Interactive matching lab for the team page. Every number shown comes from pm5-book.js or pm5-rules.js.
-import { U, fee, peakBuyFee, peakBuyFreeze, initial, marketGate, closed, setHold, setDisplay, available, free, depth,
+import { U, toWallet, fee, peakBuyFee, peakBuyFreeze, initial, marketGate, closed, setHold, setDisplay, available, free, depth,
   order, advance, cancelOrders, chargedOpen, orderCharge, openCase, WHY, expireOrders, TERMS, settle, retryPayout, audit, memberLeg, marketAccounting } from "./pm5-book.js";
 import { QUOTE_MS, limitCheck, countCheck, enforceLimits, boughtToday, openBuys, freezeJournal, feeSeries,
   raiseCase, releaseCase, adoptResult, adjust, credited, reference, currentResult, heldFill } from "./pm5-rules.js";
@@ -9,7 +9,8 @@ const WHO = ["甲", "乙", "丙"], SIDE = ["YES", "NO"], MI = 2, HOUR = 3600000,
 const sideOf = (x) => SIDE.indexOf(x);
 const resultOf = (x) => (x === "VOID" ? -1 : sideOf(x));
 const resultName = (d) => (d === -1 ? "作廢" : d === null || d === undefined ? "未定" : SIDE[d] + " 勝");
-const cut = (n) => (n / U).toFixed(6).replace(/(\.\d\d\d*?)0+$/, "$1");
+const cut = (n) => (n / U).toFixed(8).replace(/(\.\d\d\d*?)0+$/, "$1");
+const two = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const price = (p) => (Number.isInteger(p) ? (p / 100).toFixed(2) : String(+(p / 100).toFixed(6)));
 const REASON = { invalid: "目前狀態、價格或數量不允許這個操作", balance: "錢包餘額或可用份數不足", blocked: "還不能結算",
   conflict: "結果衝突或處於隔離，停止派付", audit: "帳不平，停止派付",
@@ -85,7 +86,7 @@ const ACT = {
     const items = WHO.map((_, u) => ({ u, amount: Math.max(0, reference(m, u)) }));
     if (items.some((x) => x.amount)) L.reserve = adjust(L.s, m, items, L.reserve, BY);
   },
-  recover(L, u, amount) { L.reserve = adjust(L.s, market(L), [{ u, amount: -Math.round(amount * U), basis: "實驗室操作" }], L.reserve, BY); },
+  recover(L, u, amount) { L.reserve = adjust(L.s, market(L), [{ u, amount: -toWallet(amount * U), basis: "實驗室操作" }], L.reserve, BY); },
   limits(L, next) {
     for (const [k, v] of Object.entries(next)) need(LIMITS[k] && Number.isFinite(v) && v >= 0, "限額須為 0 或正數");
     L.limits = { ...L.limits, ...next };
@@ -107,13 +108,14 @@ const ACT = {
     raiseCase(L.s, m, "close", "交易截止：提前", { newClose: from });
   },
   adjust(L, amounts) {
-    L.reserve = adjust(L.s, market(L), Object.entries(amounts).map(([u, v]) => ({ u: Number(u), amount: Math.round(v * U), basis: "實驗室操作" })), L.reserve, BY);
+    L.reserve = adjust(L.s, market(L), Object.entries(amounts).map(([u, v]) => ({ u: Number(u), amount: toWallet(v * U), basis: "實驗室操作" })), L.reserve, BY);
   },
   release(L) { releaseCase(L.s, market(L), BY); },
   fee(L, model, rate) {
     // The first order proves members have seen the terms. Canceling it does not unlock them.
     need(!feeLocked(L), "費率在上架時鎖定，撤單後也不能改");
     need(["curve", "fixed"].includes(model) && rate >= 0 && rate <= 0.2, "費率超出範圍");
+    need(+rate.toFixed(4) === rate, "費率最多 4 位小數");
     market(L).terms = { ...TERMS, model, [model === "fixed" ? "r" : "k"]: rate };
   },
   risk(L, minutes) { need(minutes >= 0 && minutes <= 1440, "效期須為 0 至 1440 分鐘"); market(L).riskMinutes = minutes || null; },
@@ -258,7 +260,7 @@ export function mount(root) {
   const zh = (t) => (document.documentElement.lang === "zh-CN" && globalThis.toZhCN ? globalThis.toZhCN(t) : t);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const ui = { id: "00", ops: [], at: 0, who: 0, act: "buy", side: "YES", price: 60, qty: 10, ioc: false, all: null, note: "", timer: 0,
-    fm: "curve", fr: 0.04, fp: 60, fq: 1, fn: 5, fu: 10000 };
+    fm: "curve", fr: 0.0425, fp: 37, fq: 7, fn: 5, ff: 1 };
   const scenario = () => CASES.find((c) => c.id === ui.id);
   const load = (id) => { ui.id = id; ui.ops = id ? structuredClone(scenario().setup) : []; ui.at = id ? 1 : 0; ui.note = ""; };
   const stop = () => { clearInterval(ui.timer); ui.timer = 0; };
@@ -376,9 +378,9 @@ export function mount(root) {
     const frames = play(ui.ops), f = frames[ui.at - 1], L = f ? f.state : start(), c = scenario(), end = ui.at >= ui.ops.length;
     const groups = [...new Set(CASES.map((x) => x.group))];
     const json = JSON.stringify({ case: ui.id || "自由操作", ops: ui.ops, actual: actual(frames.at(-1)?.state || start(), frames) });
-    const series = feeSeries(Array.from({ length: ui.fn }, () => ({ p: ui.fp, q: ui.fq })), ui.fm, ui.fr, ui.fu);
+    const series = feeSeries(Array.from({ length: ui.fn }, () => ({ p: ui.fp, q: ui.fq })), ui.fm, ui.fr, ui.ff);
     root.innerHTML = zh(`
-      <p>選一個情境逐步看，或直接下單。可用鍵盤 ← → 逐步切換。每一步都由 Demo 的撮合引擎實際執行，資料只存在這個頁面。價格以 1 U 面值舉例，費率預設曲線 0.04。</p>
+      <p>選一個情境逐步看，或直接下單。可用鍵盤 ← → 逐步切換。每一步都由 Demo 的撮合引擎實際執行，資料只存在這個頁面。價格以一份總值 1 U 舉例，費率預設曲線 0.04。</p>
       <div class="lab-bar"><label>情境<select id="lab-case"><option value="">自由操作（空市場）</option>${groups.map((g) => `<optgroup label="${g}">${CASES.filter((x) => x.group === g).map((x) => `<option value="${x.id}" ${x.id === ui.id ? "selected" : ""}>${x.id}　${x.title}</option>`).join("")}</optgroup>`).join("")}</select></label>
         <div class="lab-row">${btn("prev", "上一步", "", !ui.at)}${btn("next", "下一步", "lab-main", end)}${btn("play", ui.timer ? "停止" : "自動播放", "", !ui.ops.length)}${btn("end", "到最後", "", end)}${btn("restart", "重來", "", !ui.at)}</div></div>
       <p class="lab-meta">${c ? `<strong>${c.title}</strong>　規則 §${c.rule}　<span class="lab-tag">${c.setup.some((op) => ["void", "correct", "limits", "nextday", "quote", "retro"].includes(op[0])) ? "引擎＋規則模組" : "引擎實算"}</span>` : "<strong>自由操作</strong>"}</p>
@@ -389,12 +391,13 @@ export function mount(root) {
         <div><section class="lab-card">${wallets(L, f)}</section><section class="lab-card">${book(L)}</section><section class="lab-card">${proof(L, frames)}</section></div></div>
       <section class="lab-card"><h3>全部情境驗算</h3><p>${CASES.length} 組情境的預期值不由引擎產生。改動引擎後按一次，可以看出哪一組不合。</p>${btn("all", "執行全部驗算")}
         ${ui.all ? `<p><strong>${ui.all.filter((x) => x.ok).length} / ${ui.all.length} 通過</strong></p>` + (ui.all.every((x) => x.ok) ? "" : table(["情境", "不合項目"], ui.all.filter((x) => !x.ok).map((x) => [x.id, x.rows.filter((r) => !r.ok).map((r) => `${NAMES[r.k]}：預期 ${show(r.want)}，算出 ${show(r.got)}`).join("；") || "驗算式不成立"]))) : ""}</section>
-      <section class="lab-card"><h3>手續費取整試算</h3><p>規則試算。每筆先加總精確金額，再取整並扣掉已收的部分。逐筆各自取整會多收或少收。</p>
+      <section class="lab-card"><h3>一份總值與手續費試算</h3><p>規則試算。後端以 8 位小數累計精確金額，再四捨五入到錢包精度 0.0001 U，並扣掉已收的部分。逐筆各自取整會多收或少收。錢包精度固定，不能更改。</p>
+        <p>一份總值是猜對時每份領的錢，由各站以自己的幣別設定。例如 U 站填 1，IDR 站填 1000。換總值後，單價、本金、手續費等比例變動，費率不變。</p>
         <div class="lab-fee"><label>費率<select data-fee="fm"><option value="curve" ${ui.fm === "curve" ? "selected" : ""}>曲線</option><option value="fixed" ${ui.fm === "fixed" ? "selected" : ""}>固定</option></select></label>
-        <label>係數<input data-fee="fr" type="number" step="0.01" min="0" max="1" value="${ui.fr}"></label><label>成交價<input data-fee="fp" type="number" step="0.01" min="0.01" max="0.99" value="${price(ui.fp)}"></label>
-        <label>每筆份數<input data-fee="fq" type="number" min="1" max="10000" value="${ui.fq}"></label><label>筆數<input data-fee="fn" type="number" min="1" max="20" value="${ui.fn}"></label>
-        <label>錢包單位<select data-fee="fu">${[[10000, "0.01 U"], [100, "0.0001 U"], [1, "0.000001 U"]].map(([v, t]) => `<option value="${v}" ${ui.fu === v ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
-        ${table(["筆", "精確金額", "累計精確", "本筆實收", "累計實收"], series.map((x, i) => [i + 1, cut(x.raw), cut(x.exact), cut(x.charged), cut(x.total)]))}</section>
+        <label>係數<input data-fee="fr" type="number" step="0.0001" min="0" max="1" value="${ui.fr}"></label><label>一份總值<input data-fee="ff" type="number" step="1" min="1" max="1000000" value="${ui.ff}"></label><label>價格（總值的 %）<input data-fee="fp" type="number" step="1" min="1" max="99" value="${ui.fp}"></label>
+        <label>每筆份數<input data-fee="fq" type="number" min="1" max="10000" value="${ui.fq}"></label><label>筆數<input data-fee="fn" type="number" min="1" max="20" value="${ui.fn}"></label></div>
+        <p>單價 <strong>${two((ui.ff * ui.fp) / 100)}</strong>　每筆本金 <strong>${two((ui.ff * ui.fp * ui.fq) / 100)}</strong>　猜對每筆領 <strong>${two(ui.ff * ui.fq)}</strong>　會員端手續費合計顯示 <strong>${two(series.at(-1).total / U)}</strong></p>
+        ${table(["筆", "精確金額", "累計精確", "本筆實收", "累計實收"], series.map((x, i) => [i + 1, cut(x.raw), cut(x.exact), (x.charged / U).toFixed(4), (x.total / U).toFixed(4)]))}</section>
       <section class="lab-card lab-open"><h3>實驗室的範圍</h3>
         <p>報價 30 秒、賽中效期 10 分鐘是 Demo 值，正式數字由站點和技術團隊設定。提前截止被判無效的成交由人工核定差額，結案後照現有持倉派付。</p>
         <p>沒有模擬供應商更新、估值顯示和正式錢包。這些看「交易規則」。</p></section>
@@ -457,7 +460,7 @@ export function mount(root) {
     if (t.id === "lab-case") { stop(); load(t.value); render(); root.querySelector("#lab-case").focus(); }
     else if (t.dataset.fee) {
       const k = t.dataset.fee, n = Number(t.value), clamp = (lo, hi, v) => Math.min(hi, Math.max(lo, v || lo));
-      ui[k] = { fm: t.value, fr: clamp(0, 1, n), fp: clamp(1, 99, Math.round(n * 100)), fq: clamp(1, 10000, Math.round(n)), fn: clamp(1, 20, Math.round(n)), fu: n }[k];
+      ui[k] = { fm: t.value, fr: +clamp(0, 1, n).toFixed(4), fp: clamp(1, 99, Math.round(n)), ff: clamp(1, 1000000, Math.round(n)), fq: clamp(1, 10000, Math.round(n)), fn: clamp(1, 20, Math.round(n)) }[k];
       readTicket(); render(); root.querySelector(`[data-fee="${k}"]`).focus();
     }
   });

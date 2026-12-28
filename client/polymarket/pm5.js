@@ -24,6 +24,10 @@ import {
   openCase,
   WHY,
   TERMS,
+  siteUnit,
+  currencyOf,
+  faceOf,
+  amountOf,
 } from "./pm5-book.js";
 import { currentResult, reference, credited, heldFill as held, orderCheck, siteLimits, QUOTE_MS } from "./pm5-rules.js";
 import { toZhCN as conv } from "./zh-cn.js";
@@ -188,13 +192,19 @@ const name = (x) => t(x, EN[x] || x, ccMap(x)),
   title = (j) => (primary() === "en" ? C[j].en : C[j].title),
   topic = (j) => (primary() === "en" ? EN[C[j].event] || C[j].event : C[j].event),
   side = (x) => x===-1?t("作廢","Void"):(x ? "NO" : "YES"),
-  px = (v) => (v / 100).toFixed(2),
-  money = (v) =>
-    (v / U).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 6,
-    }),
+  cur = () => currencyOf(s),
+  num = (n) => n.toLocaleString("en-US"),
+  two = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  // A price is stored as a percent of the face value and shown in the site currency.
+  pxInput = (p, x = s.ms[i]) => ((p * faceOf(x)) / 100).toFixed(2),
+  px = (p, x) => two(+pxInput(p, x)),
+  // Like the rest of NGSS3, members see 2 decimals while the wallet keeps 4 (R1228.1).
+  money = (v) => (v > 0 && v < U / 100 ? "< 0.01" : two(v / U)),
+  moneyDown = (v) => two(Math.floor(v / (U / 100)) / 100), // what can be spent
+  moneyUp = (v) => two(Math.ceil(v / (U / 100)) / 100), // what is needed
   signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v)),
+  // Questions listed before a settings change keep their own face value.
+  listFaces = () => [...new Set(s.ms.filter((m) => m.visible).map(faceOf))],
   esc = (x) =>
     String(x).replace(
       /[&<>"]/g,
@@ -445,9 +455,9 @@ function fixText(m, who = u) {
   const got = m.adjust?.credits[who], back = m.adjust?.recovered[who], left = overpaid(m, who);
   return [
     m.final ? t(`官方更正，結果改為 ${side(m.final.d)}`, `Corrected: result is now ${side(m.final.d)}`) : got || back ? t("人工核定", "Reviewed by support") : "",
-    got ? t(`補派 ${money(got)} U`, `${money(got)} U credited`) : "",
-    back ? t(`已返還 ${money(back)} U`, `${money(back)} U returned`) : "",
-    left ? t(`多領 ${money(left)} U，客服會聯繫，不自動扣款`, `${money(left)} U overpaid; support will contact you, no automatic debit`) : "",
+    got ? t(`補派 ${money(got)} ${cur()}`, `${money(got)} ${cur()} credited`) : "",
+    back ? t(`已返還 ${money(back)} ${cur()}`, `${money(back)} ${cur()} returned`) : "",
+    left ? t(`多領 ${money(left)} ${cur()}，客服會聯繫，不自動扣款`, `${money(left)} ${cur()} overpaid; support will contact you, no automatic debit`) : "",
   ].filter(Boolean).join(t("；", "; ")) || t("無", "None");
 }
 function fillRefId(f, who) {
@@ -495,7 +505,7 @@ function sellable(m, x) {
   const p = lv[0].p,
     room = lv.filter((o) => o.p === p).reduce((a, o) => a + o.o.q, 0),
     n = Math.min(free(m, u, x), room);
-  return { p, n, net: n * p * 10000 - fee(p, n, m.terms) };
+  return { p, n, net: amountOf(p, n, m) - fee(p, n, m.terms) };
 }
 const valMode = () => (pref.val === "sell" ? "sell" : "last");
 function valueOf(m, x, b) {
@@ -517,7 +527,7 @@ function valueOf(m, x, b) {
   }
   const L = lastTrade(m, x);
   if (!L) return { none: t("無成交參考", "No trade reference"), method: "last" };
-  const value = Q * L.p * 10000;
+  const value = amountOf(L.p, Q, m);
   return { value, pnl: value - S.c, n: Q, Q, p: L.p, time: L.time, method: "last" };
 }
 function summary() {
@@ -586,7 +596,8 @@ const siteCtx = () => ({
   entry: entryOn(s),
   menuOpen,
   mini: mini && DESK.matches,
-  balance: money(available(s, u)),
+  balance: moneyDown(available(s, u)),
+  currency: cur(),
   memberId: "0000000" + (u + 1), // synthetic
   member: guest ? t("訪客", "Guest") : u ? t("會員乙", "Blair") : t("會員甲", "Alex"),
 });
@@ -595,7 +606,7 @@ const links = () =>
 function pmBar() {
   const acct = guest
     ? `<button class="login" data-a="login">${I("login")}<span>${t("登入", "Log in")}</span></button>`
-    : `<button class="wchip" data-a="sn:wallet" aria-label="${t("錢包餘額", "Wallet balance")}">${I("wallet")}<b>${money(available(s, u))}</b><small>U</small></button>`;
+    : `<button class="wchip" data-a="sn:wallet" aria-label="${t("錢包餘額", "Wallet balance")}">${I("wallet")}<b>${moneyDown(available(s, u))}</b><small>${cur()}</small></button>`;
   const onMy = page === "my",
     n = guest ? 0 : s.ms.reduce((a, m) => a + m.orders.filter((o) => o.u === u).length, 0),
     back = inSheet()
@@ -687,10 +698,10 @@ function nonTradableBand(m, g) {
   let cls = "st-band-" + st;
   if (st === "settled" && m.paid) {
     if (currentResult(m) === -1) {
-      text = t("已作廢 · 每份 0.50 U，另退手續費", "Voided · 0.50 U/sh, fees refunded");
+      text = t(`已作廢 · 每份 ${px(50, m)} ${cur()}，另退手續費`, `Voided · ${px(50, m)} ${cur()}/sh, fees refunded`);
       cls = "st-band-void";
     } else {
-      text = t(`✓ 結果 ${side(currentResult(m))} · 每份 1.00 U`, `✓ Result ${side(currentResult(m))} · 1.00 U/sh`) + (m.final ? t(" · 已更正", " · corrected") : "");
+      text = t(`✓ 結果 ${side(currentResult(m))} · 每份 ${px(100, m)} ${cur()}`, `✓ Result ${side(currentResult(m))} · ${px(100, m)} ${cur()}/sh`) + (m.final ? t(" · 已更正", " · corrected") : "");
     }
   } else if (st === "pending") {
     text = t("待官方結果核對", "Awaiting official result");
@@ -708,7 +719,7 @@ function nonTradableBand(m, g) {
 function pxBtn(m, x) {
   const j = m.id;
   const p = ask(m, x);
-  return `<button class="px ${x ? "no" : "yes"}" data-a="open:${j}:${x}:t" aria-label="${side(x)} ${p ? t(`每份 ${px(p)} U`, `${px(p)} U per share`) : t("暫無賣方，可掛限價單", "No seller, place a limit order")}"><span>${side(x)}</span><b>${p ? px(p) + "<small> U</small>" : t("掛單", "Limit")}</b></button>`;
+  return `<button class="px ${x ? "no" : "yes"}" data-a="open:${j}:${x}:t" aria-label="${side(x)} ${p ? t(`每份 ${px(p, m)} ${cur()}`, `${px(p, m)} ${cur()} per share`) : t("暫無賣方，可掛限價單", "No seller, place a limit order")}"><span>${side(x)}</span><b>${p ? px(p, m) + `<small> ${cur()}</small>` : t("掛單", "Limit")}</b></button>`;
 }
 function qRow(j) {
   const m = s.ms[j],
@@ -783,7 +794,7 @@ function listHTML() {
     `<div class="list-bar${dirty ? " is-dirty" : ""}" role="status">${barContent}</div>` +
     `<div class="grid">${[...g].slice(0, shown).map(([k, js]) => evCard(k, js)).join("")}</div>` +
     (g.size > shown ? `<button class="load-more" data-a="more">${t(`載入更多（還有 ${g.size - shown} 場）`, `Load more (${g.size - shown} left)`)}</button>` : "") +
-    `<p class="list-foot">${t("猜對每份 1 U，猜錯為 0", "1 U if correct, 0 if wrong")} · ${t("站點時間", "Site time")} ${zoneOff(s.now)}${mixedDst ? ` (${t("各題含夏令時間差異", "offsets vary across DST")})` : ""}</p>`
+    `<p class="list-foot">${(listFaces().length > 1 ? t("猜對每份領一份總值（見題目），猜錯為 0", "Correct shares pay the face value shown on the question, wrong shares pay 0") : t(`猜對每份 ${num(listFaces()[0] ?? siteUnit(s).face)} ${cur()}，猜錯為 0`, `${num(listFaces()[0] ?? siteUnit(s).face)} ${cur()} if correct, 0 if wrong`))} · ${t("站點時間", "Site time")} ${zoneOff(s.now)}${mixedDst ? ` (${t("各題含夏令時間差異", "offsets vary across DST")})` : ""}</p>`
   );
 }
 function scopeCatalogs() {
@@ -851,8 +862,8 @@ function posLine() {
     n = s.ms.reduce((a, m) => a + m.orders.filter((o) => o.u === u).length, 0);
   if (!S.positions && !n && !S.receivable) return "";
   const parts = [
-    S.positions ? `<span>${t("我的持倉", "My positions")}</span>${S.allUnpriced ? `<b>${t(`${S.positions} 個`, `${S.positions}`)}</b>` : `<b>${money(S.value)} U</b><b class="${pnlCls(S.unreal)}">${signed(S.unreal)} U</b>`}` : "",
-    S.receivable > 0 ? `<span>${t("待入帳", "Pending payout")}</span><b>${money(S.receivable)} U</b>` : "",
+    S.positions ? `<span>${t("我的持倉", "My positions")}</span>${S.allUnpriced ? `<b>${t(`${S.positions} 個`, `${S.positions}`)}</b>` : `<b>${money(S.value)} ${cur()}</b><b class="${pnlCls(S.unreal)}">${signed(S.unreal)} ${cur()}</b>`}` : "",
+    S.receivable > 0 ? `<span>${t("待入帳", "Pending payout")}</span><b>${money(S.receivable)} ${cur()}</b>` : "",
     n ? `<span>${t(`掛單 ${n} 筆`, `${n} open`)}</span>` : "",
   ];
   return `<button class="pos-line" data-a="nav:my">${parts.filter(Boolean).join('<i aria-hidden="true">·</i>')}${I("arrow")}</button>`;
@@ -868,7 +879,7 @@ function pick(j, x, b, card = false) {
   ticketMsg = null;
   const m = s.ms[j],
     q = b ? bid(m, x) : ask(m, x);
-  price = q ? px(q) : "";
+  price = q ? pxInput(q, m) : "";
   qty = b ? (freeQ(m, x) >= 1 ? "1" : "") : "10";
   ioc = false;
   if (card) {
@@ -882,9 +893,9 @@ function pick(j, x, b, card = false) {
 const pctQty = (n, pct) => Math.min(Math.floor((n * pct) / 100), siteLimits(s).maxOrderShares || Infinity, s.ops?.cfg?.marketLimits?.[i]?.maxOrderShares || Infinity);
 // Whole shares a budget buys at price p, fee included.
 function budgetQty(m, p, amt) {
-  let q = Math.min(Math.floor(amt / (p * 10000 + fee(p, 1, m.terms))), 10000);
+  let q = Math.min(Math.floor(amt / (amountOf(p, 1, m) + fee(p, 1, m.terms))), 10000);
   // The fee is rounded on the order total, which can exceed the sum of rounded single shares.
-  while (q > 0 && q * p * 10000 + fee(p, q, m.terms) > amt) q--;
+  while (q > 0 && amountOf(p, q, m) + fee(p, q, m.terms) > amt) q--;
   return q;
 }
 // A preset is offered only if that order would pass the balance and every limit right now.
@@ -896,10 +907,10 @@ function presetOk(v) {
   const p = ask(m, d), q = p ? budgetQty(m, p, v * U) : 0;
   return q < 1 || !ruleError(s, i, u, d, false, { p, q, ioc: true, amt: v * U });
 }
-// Largest preset not above 50 that can be sent; blank if none.
+// Largest preset not above 50 times the site's default face value that can be sent; blank if none.
+const presets = () => s.ops?.cfg.quickAmounts || QUICK.map((v) => v * siteUnit(s).face);
 function defaultBudget() {
-  const ps = s.ops?.cfg.quickAmounts || QUICK,
-    ok = ps.filter((v) => v <= 50 && presetOk(v));
+  const ok = presets().filter((v) => v <= 50 * siteUnit(s).face && presetOk(v));
   return ok.length ? String(Math.max(...ok)) : "";
 }
 function planInput() {
@@ -930,19 +941,20 @@ function planInput() {
     const amt = Math.round(Number(budget) * U);
     if (!(amt > 0))
       return { err: t("請輸入買入金額。", "Enter an amount to spend.") };
-    const each = p * 10000 + fee(p, 1, m.terms);
+    const each = amountOf(p, 1, m) + fee(p, 1, m.terms);
     const q = budgetQty(m, p, amt);
     if (q < 1)
       return {
-        err: t(`金額不足買 1 份，至少需 ${money(each)} U。`, `Too little for 1 share. Need at least ${money(each)} U.`),
+        err: t(`金額不足買 1 份，至少需 ${moneyUp(each)} ${cur()}。`, `Too little for 1 share. Need at least ${moneyUp(each)} ${cur()}.`),
       };
     return { p, q, ioc: true, amt };
   }
-  if (!/^0?\.\d{1,2}$/.test(price) || +price < 0.01 || +price > 0.99)
-    return { err: t("限價請填 0.01 至 0.99。", "Enter a limit from 0.01 to 0.99.") };
+  const pct = +((+price * 100) / faceOf(m)).toFixed(6);
+  if (!/^\d*\.?\d+$/.test(price) || !Number.isInteger(pct) || pct < 1 || pct > 99)
+    return { err: t(`限價請填 ${px(1, m)} 至 ${px(99, m)}，每格 ${px(1, m)}。`, `Enter a limit from ${px(1, m)} to ${px(99, m)} in steps of ${px(1, m)}.`) };
   if (!(intQ >= 1 && intQ <= 10000))
     return { err: t("份數請填 1 至 10000 的整數。", "Enter 1 to 10000 whole shares.") };
-  return { p: Math.round(+price * 100), q: intQ, ioc };
+  return { p: pct, q: intQ, ioc };
 }
 // What the wallet is charged on submit: the most this buy can cost, or the quick budget if lower.
 const chargeOf = (m, pl) => Math.min(peakBuyFreeze(pl.p, pl.q, m.terms), pl.amt ?? Infinity);
@@ -955,14 +967,14 @@ function ruleError(st, idx, who, x, isSell, pl) {
     return t(`單筆最多賣 ${L.maxOrderShares} 份，請分次賣出。`, `You can sell up to ${L.maxOrderShares} shares per order. Split it into smaller orders.`);
   if (hit)
     return {
-      ORDER_LIMIT: t(`超過單筆上限（${own.maxOrderAmount || L.maxOrderAmount} U、${L.maxOrderShares} 份）。`, `Over the per-order limit (${own.maxOrderAmount || L.maxOrderAmount} U, ${L.maxOrderShares} shares).`),
-      OPEN_BUY_LIMIT: t(`未成交買單合計會超過 ${own.maxOpenBuy || L.maxOpenBuy} U。`, `Open buy orders would exceed ${own.maxOpenBuy || L.maxOpenBuy} U.`),
+      ORDER_LIMIT: t(`超過單筆上限（${num(own.maxOrderAmount || L.maxOrderAmount)} ${cur()}、${L.maxOrderShares} 份）。`, `Over the per-order limit (${num(own.maxOrderAmount || L.maxOrderAmount)} ${cur()}, ${L.maxOrderShares} shares).`),
+      OPEN_BUY_LIMIT: t(`未成交買單合計會超過 ${num(own.maxOpenBuy || L.maxOpenBuy)} ${cur()}。`, `Open buy orders would exceed ${num(own.maxOpenBuy || L.maxOpenBuy)} ${cur()}.`),
       OPEN_ORDER_LIMIT: t(`掛單已達 ${L.maxOpenOrders} 筆上限，請先撤單。`, `You have reached ${L.maxOpenOrders} open orders. Cancel one first.`),
-      DAILY_LIMIT: t(`會超過今日買入額度 ${L.dailyBuyLimit} U（已成交買入加未成交買單）。`, `This would exceed today's buy limit of ${L.dailyBuyLimit} U (fills plus open buys).`),
+      DAILY_LIMIT: t(`會超過今日買入額度 ${num(L.dailyBuyLimit)} ${cur()}（已成交買入加未成交買單）。`, `This would exceed today's buy limit of ${num(L.dailyBuyLimit)} ${cur()} (fills plus open buys).`),
       HOLDING_LIMIT: t(`${side(x)} 持倉加未成交買單會超過 ${L.maxPosition} 份上限。`, `${side(x)} shares plus open buys would exceed the ${L.maxPosition}-share cap.`),
     }[hit.code];
   if (!isSell && chargeOf(m, pl) > available(st, who))
-    return t(`錢包餘額不足。送出時要先扣 ${money(chargeOf(m, pl))} U（含最高手續費），未用部分會退回。`, `Not enough balance. ${money(chargeOf(m, pl))} U (incl. max fee) is charged on submit; the unused part is refunded.`);
+    return t(`錢包餘額不足。送出時要先扣 ${moneyUp(chargeOf(m, pl))} ${cur()}（含最高手續費），未用部分會退回。`, `Not enough balance. ${moneyUp(chargeOf(m, pl))} ${cur()} (incl. max fee) is charged on submit; the unused part is refunded.`);
   return "";
 }
 function plan() {
@@ -987,20 +999,20 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
           ? t("保護價（最低可售）", "Price floor")
           : t("保護價（最高可買）", "Price cap")
         : t("每份限價", "Limit per share"),
-      px(pl.p) + " U",
+      px(pl.p) + " " + cur(),
     ),
     fills = row(
       t("預計立即成交", "Fills now"),
       `${r.q} / ${pl.q} ${sh()}` +
-        (r.q ? ` · ${t("均價", "avg")} ${money(r.cost / r.q)} U` : ""),
+        (r.q ? ` · ${t("均價", "avg")} ${money(r.cost / r.q)} ${cur()}` : ""),
     ),
     pay = row(
       sell ? t("本次實收", "You receive") : rest ? t("本次支出（含費與掛單）", "You pay (incl. fee and open order)") : t("本次支出（含費）", "You pay (incl. fee)"),
       // What the wallet is down by after the refund: fills, fees and the resting principal.
-      money(Math.abs(move)) + " U",
+      money(Math.abs(move)) + " " + cur(),
       "strong",
     ),
-    cost = row(t("成交本金", "Principal"), money(r.cost) + " U") + row(t("手續費（吃單方）", "Fee (taker)"), money(r.fees) + " U");
+    cost = row(t("成交本金", "Principal"), money(r.cost) + " " + cur()) + row(t("手續費（吃單方）", "Fee (taker)"), money(r.fees) + " " + cur());
   let h = compact ? "" : cap + fills + cost + pay;
   if (compact) h += cost;
   if (!sell) {
@@ -1009,16 +1021,16 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
     h += row(
       t("送出時先扣款", "Charged on submit"),
       capped
-        ? t(`${money(r.charge)} U（你輸入的金額，含手續費）`, `${money(r.charge)} U (your amount, fee included)`)
-        : t(`${money(r.charge)} U（含最高手續費 ${maxFee}）`, `${money(r.charge)} U (incl. max fee ${maxFee})`),
-    ) + row(t("成交後立即退回", "Refunded right after matching"), money(r.refund) + " U");
+        ? t(`${money(r.charge)} ${cur()}（你輸入的金額，含手續費）`, `${money(r.charge)} ${cur()} (your amount, fee included)`)
+        : t(`${money(r.charge)} ${cur()}（含最高手續費 ${maxFee}）`, `${money(r.charge)} ${cur()} (incl. max fee ${maxFee})`),
+    ) + row(t("成交後立即退回", "Refunded right after matching"), money(r.refund) + " " + cur());
   }
   if (rest)
     h += sell
       ? row(t("掛售中（鎖定份額）", "Resting sell (locked)"), `${rest} ${sh()}`)
       : row(
           t("掛單中 · 已扣款", "Resting · charged"),
-          `${rest} ${sh()} · ${money(rest * pl.p * 10000)} U`,
+          `${rest} ${sh()} · ${money(amountOf(pl.p, rest, m))} ${cur()}`,
         );
   if (rest && m.riskMinutes) h += row(t("掛單有效至（到期撤餘）", "Order expires (rest canceled)"), fmtMs(orderExpiry(s, m)));
   if (cancel > 0)
@@ -1031,12 +1043,12 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
   if (!sell) {
     const n = r.q + rest,
       totalCost = -move,
-      principal = r.cost + rest * pl.p * 10000;
+      principal = r.cost + amountOf(pl.p, rest, m);
     if (n)
       h += `<div class="scen"><small>${rest ? t(`若本單 ${n} 份全數成交`, `If all ${n} shares fill`) : t(`本次 ${n} 份成交後`, `For the ${n} shares filled`)}</small>
-      <div><span>${t("猜對", "Correct")}</span><b class="${pnlCls(n * U - totalCost)}">${signed(n * U - totalCost)} U</b></div>
-      <div><span>${t("猜錯", "Wrong")}</span><b class="down">${signed(-totalCost)} U</b></div>
-      <div><span>${t("作廢（每份 0.5 U，退手續費）", "Voided (0.5 U each, fee refunded)")}</span><b class="${pnlCls((n * U) / 2 - principal)}">${signed((n * U) / 2 - principal)} U</b></div></div>`;
+      <div><span>${t("猜對", "Correct")}</span><b class="${pnlCls(amountOf(100, n, m) - totalCost)}">${signed(amountOf(100, n, m) - totalCost)} ${cur()}</b></div>
+      <div><span>${t("猜錯", "Wrong")}</span><b class="down">${signed(-totalCost)} ${cur()}</b></div>
+      <div><span>${t(`作廢（每份 ${px(50, m)} ${cur()}，退手續費）`, `Voided (${px(50, m)} ${cur()} each, fee refunded)`)}</span><b class="${pnlCls(amountOf(50, n, m) - principal)}">${signed(amountOf(50, n, m) - principal)} ${cur()}</b></div></div>`;
   } else {
     const b = basis(m),
       Q = m.pos[u][d],
@@ -1045,7 +1057,7 @@ function previewRows(pl, { r, move }, compact = false, orderMode = mode) {
       const estPnl = Math.round(move - r.q * avg);
       h += row(
         t("本次預計實現損益", "Est. realized P&L"),
-        signed(estPnl) + " U",
+        signed(estPnl) + " " + cur(),
         pnlCls(estPnl),
       );
     }
@@ -1093,7 +1105,7 @@ function preview() {
     const sim = simulate(pl);
     box.innerHTML = previewRows(pl, sim, true);
     const payLabel = sell ? t("本次實收", "You receive") : t("本次支出", "You pay"),
-      payVal = money(Math.abs(sim.move) + (sell ? 0 : sim.r.left * pl.p * 10000)) + " U";
+      payVal = money(Math.abs(sim.move) + (sell ? 0 : amountOf(pl.p, sim.r.left, s.ms[i]))) + " " + cur();
     setFoot(payLabel, payVal);
     setLive(
       t(
@@ -1121,7 +1133,7 @@ function pendingHoldHTML() {
   return `<div class="result wait pending-hold" role="status">
     <b>${I("clock")}${h.status === "timeout" ? t("送單回傳逾時，待查單確認", "Submission timed out; check status") : t("委託扣款確認中（PENDING_DEBIT）", "Order pending confirmation")}</b>
     ${row(t("參考單號", "Reference"), `#${esc(h.ref)}`)}
-    ${row(t("內容", "Order"), `${h.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${side(h.d)} · ${px(h.p)} U × ${h.q} ${sh()}`)}
+    ${row(t("內容", "Order"), `${h.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${side(h.d)} · ${px(h.p, s.ms[h.i])} ${cur()} × ${h.q} ${sh()}`)}
     <p class="fine">${t("已鎖定防重複送出，請點擊「查單確認」確認是否已寫入委託或成交。", "Re-submit is disabled to prevent duplicates. Tap Check status to verify whether the order was recorded.")}</p>
     <div class="oact"><button type="button" data-a="checkHold">${I("refresh")}${t("查單確認", "Check status")}</button><button type="button" data-a="mytab:orders">${t("查看委託", "View orders")}</button></div>
   </div>`;
@@ -1148,11 +1160,11 @@ function resultHTML() {
           ? t(`尚未成交，已掛單 ${left} 份`, `Not filled yet, ${left} resting`)
           : t("未成交，委託已撤銷", "Not filled, order canceled");
   return `<div class="result ${r.q ? "ok" : "wait"}" role="status"><b>${I(r.q ? "check" : "clock")}${head}</b>
-  ${row(t("成交", "Filled"), `${r.q} ${sh()}` + (r.q ? ` · ${t("均價", "avg")} ${money(r.cost / r.q)} U` : ""))}
-  ${row(t("手續費", "Fee"), money(r.fees) + " U")}
-  ${row(sl ? t("實收", "Received") : t("實付", "Paid"), money(sl ? r.cost - r.fees : r.cost + r.fees) + " U")}
-  ${sl ? "" : row(t("先扣款／已退回", "Charged / refunded"), `${money(r.charge)} / ${money(r.refund)} U`)}
-  ${left ? row(sl ? t("鎖定份額", "Locked shares") : t("掛單已扣款", "Charged for open order"), sl ? `${left} ${sh()}` : money(left * result.p * 10000) + " U") : ""}
+  ${row(t("成交", "Filled"), `${r.q} ${sh()}` + (r.q ? ` · ${t("均價", "avg")} ${money(r.cost / r.q)} ${cur()}` : ""))}
+  ${row(t("手續費", "Fee"), money(r.fees) + " " + cur())}
+  ${row(sl ? t("實收", "Received") : t("實付", "Paid"), money(sl ? r.cost - r.fees : r.cost + r.fees) + " " + cur())}
+  ${sl ? "" : row(t("先扣款／已退回", "Charged / refunded"), `${money(r.charge)} / ${money(r.refund)} ${cur()}`)}
+  ${left ? row(sl ? t("鎖定份額", "Locked shares") : t("掛單已扣款", "Charged for open order"), sl ? `${left} ${sh()}` : money(amountOf(result.p, left, s.ms[i])) + " " + cur()) : ""}
   <button data-a="mytab:${left ? "orders" : "fills"}">${t("查看我的交易", "Open My trades")}${I("arrow")}</button></div>`;
 }
 function ticket(m) {
@@ -1170,12 +1182,12 @@ function ticket(m) {
   if (m.paid && currentResult(m) === -1) {
     const pi = guest ? null : payoutInfo(m);
     const showRetry = !!(pi && pi.state !== "paid" && pi.due > 0);
-    return `<section class="ticket closed"><h2>${t("作廢結算", "Void settlement")}</h2><p>${t("每份面值 50%（0.50 U），原付手續費另退。", "50% of face value (0.50 U) per share; fees refunded separately.")}</p>${fixNote}${
+    return `<section class="ticket closed"><h2>${t("作廢結算", "Void settlement")}</h2><p>${t(`每份領總值的 50%（${px(50, m)} ${cur()}），原付手續費另退。`, `50% of face value (${px(50, m)} ${cur()}) per share; fees refunded separately.`)}</p>${fixNote}${
       pi && (pi.due > 0 || pi.paid > 0 || pi.refund > 0)
-        ? (showRetry ? row(t("應得派付", "Total due"), money(pi.due) + " U") + row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U") : "") +
-          (showRetry && pi.paid === 0 ? "" : row(t("實際已入帳", "Actually credited"), money(pi.paid) + " U")) +
+        ? (showRetry ? row(t("應得派付", "Total due"), money(pi.due) + " " + cur()) + row(t("待入帳派付", "Pending payout"), money(pi.owed) + " " + cur()) : "") +
+          (showRetry && pi.paid === 0 ? "" : row(t("實際已入帳", "Actually credited"), money(pi.paid) + " " + cur())) +
           (showRetry ? row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "") : "") +
-          (pi.refund ? row(t("退還手續費", "Fee refund"), money(pi.refund) + " U") : "")
+          (pi.refund ? row(t("退還手續費", "Fee refund"), money(pi.refund) + " " + cur()) : "")
         : ""
     }<button data-a="mytab:settle">${t("查看結算進度", "See settlement")}${I("arrow")}</button></section>`;
   }
@@ -1186,15 +1198,15 @@ function ticket(m) {
       showRetry = !!(pi && pi.state !== "paid" && pi.due > 0);
     return `<section class="ticket closed"><h2>${stChip(m)}</h2>${
       m.paid
-        ? `<p>${t(`官方結果為 ${side(currentResult(m))}。猜對每份 1 U，猜錯為 0。`, `Official result: ${side(currentResult(m))}. Correct shares pay 1 U; wrong shares pay 0.`)}</p>${fixNote}${
+        ? `<p>${t(`官方結果為 ${side(currentResult(m))}。猜對每份 ${px(100, m)} ${cur()}，猜錯為 0。`, `Official result: ${side(currentResult(m))}. Correct shares pay ${px(100, m)} ${cur()}; wrong shares pay 0.`)}</p>${fixNote}${
             pi && (pi.due > 0 || pi.paid > 0 || mine > 0)
               ? (showRetry
                   ? `<p class="err">${I("alert")}<span>${pi.state === "failed" ? t("個人派付失敗，待營運補派；未入帳金額不計入餘額或損益。", "Your payout failed and awaits retry. Uncredited funds are excluded from balance and P&L.") : t("個人派付狀態未知，待查單確認；未入帳金額不計入餘額或損益。", "Your payout status is unknown and under check. Uncredited funds are excluded from balance and P&L.")}</span></p>` +
                     row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "") +
-                    row(t("應得派付", "Total due"), money(pi.due) + " U") +
-                    row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U")
-                  : row(t("實際已入帳", "Actually credited"), money(pi.paid) + " U") +
-                    row(t("本題損益（含費）", "P&L incl. fees"), signed(b.realized + b.settle) + " U"))
+                    row(t("應得派付", "Total due"), money(pi.due) + " " + cur()) +
+                    row(t("待入帳派付", "Pending payout"), money(pi.owed) + " " + cur())
+                  : row(t("實際已入帳", "Actually credited"), money(pi.paid) + " " + cur()) +
+                    row(t("本題損益（含費）", "P&L incl. fees"), signed(b.realized + b.settle) + " " + cur()))
               : ""
           }`
         : `<p>${t("交易已截止，未成交委託已撤銷。待官方結果核對後派付。", "Trading closed and unfilled orders canceled. Payouts follow official verification.")}</p>${mine ? row(t("我的持倉", "My position"), `YES ${m.pos[u][0]} · NO ${m.pos[u][1]}`) : ""}`
@@ -1206,9 +1218,9 @@ function ticket(m) {
     av = guest ? 0 : available(s, u);
   let inputs;
   if (mode === "quick" && !sell)
-    inputs = `<label class="fld mid">${t("買入金額（含手續費）", "Amount to spend (incl. fee)")}<span class="inp big"><input id="amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(budget)}"><em>U</em></span></label>
-    <div class="quick">${(s.ops?.cfg.quickAmounts || QUICK).map((v) => `<button data-a="amt:${v}" aria-pressed="${+budget === v}" ${!presetOk(v) ? "disabled" : ""}>${v}</button>`).join("")}</div>
-    <small class="note">${guest ? t("快捷金額依站點設定（合成值）", "Preset amounts follow site settings (synthetic)") : t(`錢包餘額 ${money(av)} U`, `Balance ${money(av)} U`)}</small>`;
+    inputs = `<label class="fld mid">${t("買入金額（含手續費）", "Amount to spend (incl. fee)")}<span class="inp big"><input id="amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(budget)}"><em>${cur()}</em></span></label>
+    <div class="quick">${presets().map((v) => `<button data-a="amt:${v}" aria-pressed="${+budget === v}" ${!presetOk(v) ? "disabled" : ""}>${num(v)}</button>`).join("")}</div>
+    <small class="note">${guest ? t("快捷金額依站點設定（合成值）", "Preset amounts follow site settings (synthetic)") : t(`錢包餘額 ${moneyDown(av)} ${cur()}`, `Balance ${moneyDown(av)} ${cur()}`)}</small>`;
   else if (mode === "quick")
     inputs = `<label class="fld mid">${t("賣出份數", "Shares to sell")}<span class="inp big"><input id="qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(qty)}" ${noSellShares ? "disabled" : ""}><em>${sh()}</em></span></label>
     <div class="quick">${[25, 50, 75, 100]
@@ -1225,7 +1237,7 @@ function ticket(m) {
           : t(`可售 ${fq} 份（鎖定不計），比例向下取整`, `${fq} sellable (locked excluded), rounded down`)
     }</small>`;
   else
-    inputs = `<div class="two"><label class="fld">${t("每份限價", "Limit per share")}<span class="inp"><input id="price" type="number" inputmode="decimal" min="0.01" max="0.99" step="0.01" placeholder="0.01 – 0.99" value="${esc(price)}"><em>U</em></span></label>
+    inputs = `<div class="two"><label class="fld">${t("每份限價", "Limit per share")}<span class="inp"><input id="price" type="number" inputmode="decimal" min="${pxInput(1, m)}" max="${pxInput(99, m)}" step="${pxInput(1, m)}" placeholder="${pxInput(1, m)} – ${pxInput(99, m)}" value="${esc(price)}"><em>${cur()}</em></span></label>
     <label class="fld">${t("份數", "Shares")}<span class="inp"><input id="qty" type="number" inputmode="numeric" min="1" max="10000" step="1" value="${esc(qty)}" ${noSellShares ? "disabled" : ""}><em>${sh()}</em></span></label></div>
     <label class="check"><input type="checkbox" id="ioc" ${ioc ? "checked" : ""}><span>${m.riskMinutes ? t(`未成交部分立即撤銷（預設掛到 ${fmtMs(orderExpiry(s, m))}）`, `Cancel unfilled part immediately (default: rest until ${fmtMs(orderExpiry(s, m))})`) : t("未成交部分立即撤銷（預設保留至截止）", "Cancel unfilled part immediately (default: rest until close)")}</span></label>${m.riskMinutes ? `<p class="inline-note">${I("clock")}<span>${t(`高風險賽中市場：開賽後掛單只保留 ${m.riskMinutes} 分鐘，到期自動撤餘。`, `High-risk live market: resting orders last ${m.riskMinutes} min once the event starts, then cancel.`)}</span></p>` : ""}
     <small class="note${noSellShares ? " warn-text" : ""}">${
@@ -1237,7 +1249,7 @@ function ticket(m) {
           ? noSellShares
             ? t(`目前沒有可售的 ${side(d)} 份額`, `No sellable ${side(d)} shares`)
             : t(`可售 ${fq} 份 · 掛售期間鎖定`, `${fq} sellable · locked while resting`)
-          : t(`錢包餘額 ${money(av)} U · 下單先扣款，未用退回`, `Balance ${money(av)} U · charged on submit, unused refunded`)
+          : t(`錢包餘額 ${moneyDown(av)} ${cur()} · 下單先扣款，未用退回`, `Balance ${moneyDown(av)} ${cur()} · charged on submit, unused refunded`)
     }</small>`;
   return `<section class="ticket ${sell ? "act-sell" : "act-buy"}" aria-label="${t("交易", "Trade")}">
   <div class="ticket-body">
@@ -1247,7 +1259,7 @@ function ticket(m) {
   <div class="sides" role="group" aria-label="${t("選擇結果", "Choose outcome")}">${[0, 1]
     .map(
       (x) =>
-        `<button class="side ${x ? "no" : "yes"}" data-a="side:${x}" aria-pressed="${x === d}"><span>${side(x)}</span><b>${quotes[x] ? px(quotes[x]) + " U" : "—"}</b><small>${sell ? t("最佳可售", "Best bid") : t("最佳可買", "Best ask")}</small></button>`,
+        `<button class="side ${x ? "no" : "yes"}" data-a="side:${x}" aria-pressed="${x === d}"><span>${side(x)}</span><b>${quotes[x] ? px(quotes[x], m) + " " + cur() : "—"}</b><small>${sell ? t("最佳可售", "Best bid") : t("最佳可買", "Best ask")}</small></button>`,
     )
     .join("")}</div>
   <div class="mode-panel">${inputs}</div>
@@ -1273,7 +1285,7 @@ function feeText(m) {
   const f = m.terms || TERMS;
   return f.model === "fixed"
     ? t(`吃單方付手續費，掛單方免費。費用 = 成交金額 × ${f.r}（上架時鎖定，合成值）。`, `Takers pay a fee; makers pay none. Fee = trade value × ${f.r}, fixed at listing (synthetic).`)
-    : t(`吃單方付手續費，掛單方免費。費用 = 份數 × 面值 × ${f.k} × p × (1 − p)（上架時鎖定，合成值）。`, `Takers pay a fee; makers pay none. Fee = shares × face value × ${f.k} × p × (1 − p), fixed at listing (synthetic).`);
+    : t(`吃單方付手續費，掛單方免費。費用 = 份數 × 一份總值 × ${f.k} × p × (1 − p)（上架時鎖定，合成值）。`, `Takers pay a fee; makers pay none. Fee = shares × face value × ${f.k} × p × (1 − p), fixed at listing (synthetic).`);
 }
 function trade() {
   const m = s.ms[i],
@@ -1288,7 +1300,7 @@ function trade() {
     last = m.fills[0],
     recent =
       last && s.now - last.time <= 864e5
-        ? `<span>${t("最近成交", "Last trade")} ${tag(last.d)} <b>${px(last.p)} U</b>${flagTag(m, last)}</span>`
+        ? `<span>${t("最近成交", "Last trade")} ${tag(last.d)} <b>${px(last.p)} ${cur()}</b>${flagTag(m, last)}</span>`
         : "",
     act = `<div class="d-act">${recent}<button class="linkish" data-a="history">${t("成交紀錄", "Trade history")}${I("arrow")}</button></div>`;
   const head = `<section class="d-head">
@@ -1299,7 +1311,7 @@ function trade() {
   </div>
   <h1 class="d-h1"${pLang()}>${title(j)}</h1>
   ${timeLine(g, stChip(m))}${lang !== primary() ? `<p class="lang-note">${I("info")}${t("題目以本站主語系顯示", "Questions are shown in this site's primary language")}</p>` : ""}
-  <p class="rules-brief">${t("猜對每份 1 U，猜錯 0 · 無對手不成交", "1 U if correct, 0 if wrong · No counterparty, no fill")}</p>${act}</div></section>`;
+  <p class="rules-brief">${t(`猜對每份 ${num(faceOf(m))} ${cur()}，猜錯 0 · 無對手不成交`, `${num(faceOf(m))} ${cur()} if correct, 0 if wrong · No counterparty, no fill`)}</p>${act}</div></section>`;
   const info = `<section class="d-info">
   <article class="panel"><details data-k="rules-${m.id}" open><summary>${t("完整規則與費用", "Full rules and fees")}</summary><ul class="rules">
   <li>${t("判定規則：", "Resolution criteria: ")}${m.source?.resolutionCriteria ? esc(m.source.resolutionCriteria) : t("判定規則待供應商提供", "Resolution criteria pending from provider")}</li>
@@ -1310,9 +1322,9 @@ function trade() {
   <li>${t("題目與結果來自授權供應商，本站不改價格、賠率或結果。", "Questions and results come from a licensed provider. The site does not change prices, odds or results.")}</li>
   <li>${t("本站可能停止展示題目。屆時掛單全部撤銷退款，持倉不能買賣，保留到開獎派付；重新展示後才恢復交易。", "The site may stop listing a question. Open orders are then canceled and refunded, and positions cannot be traded until it is listed again or pays out at settlement.")}</li>
   <li>${feeText(m)}</li>
-  <li>${t("只交易整份，價格最小單位 0.01 U。快速交易帶價格保護，不設無限價市價單。", "Whole shares only, 0.01 U steps. Quick trades carry a price limit; no unlimited market orders.")}</li>
-  <li>${t("市場正式作廢時，每份按面值 50% 派付並退還已付手續費，仍可能產生盈虧。", "On formal void, each share pays 50% of face value and paid fees refund. Gain or loss is still possible.")}</li>
-  <li>${t("YES 與 NO 可以同時持有，不會互相抵銷。每對開獎時固定派付 1 U，要提早退出只能分別賣出。", "You can hold both YES and NO; they do not cancel out. Each pair pays 1 U at settlement. To exit earlier, sell each side.")}</li></ul></details></article></section>`;
+  <li>${t(`只交易整份，一份總值 ${num(faceOf(m))} ${cur()}，價格每格 ${px(1, m)} ${cur()}（上架時鎖定）。快速交易帶價格保護，不設無限價市價單。`, `Whole shares only. Face value ${num(faceOf(m))} ${cur()}, price steps of ${px(1, m)} ${cur()}, fixed at listing. Quick trades carry a price limit; no unlimited market orders.`)}</li>
+  <li>${t("市場正式作廢時，每份按總值的 50% 派付並退還已付手續費，仍可能產生盈虧。", "On formal void, each share pays 50% of face value and paid fees refund. Gain or loss is still possible.")}</li>
+  <li>${t(`YES 與 NO 可以同時持有，不會互相抵銷。每對開獎時固定派付 ${num(faceOf(m))} ${cur()}，要提早退出只能分別賣出。`, `You can hold both YES and NO; they do not cancel out. Each pair pays ${num(faceOf(m))} ${cur()} at settlement. To exit earlier, sell each side.`)}</li></ul></details></article></section>`;
   const open = canTrade(g);
   return `<div class="detail${inSheet() ? " in-sheet" : ""}${open ? " can-trade" : ""}">${head}<aside class="d-ticket">${ticket(m)}</aside><div class="d-side">${myPos(m, open)}${info}</div>${open ? `<div class="buybar">${pxBtn(m, 0)}${pxBtn(m, 1)}</div>` : ""}</div>`;
 }
@@ -1327,7 +1339,7 @@ function myPos(m, open) {
   return `<section class="mypos"><h2>${t("你的持倉", "Your position")}</h2>${held
     .map((x) => {
       const v = valueOf(m, x, b);
-      return `<div class="mypos-r">${tag(x)}<span>${m.pos[u][x]} ${sh()}</span><span class="v">${v.none ? "—" : `<b>${money(v.value)} U</b><small class="${pnlCls(v.pnl)}">${signed(v.pnl)} U</small>`}</span>${open && free(m, u, x) ? `<button data-a="exit:${m.id}:${x}">${t(`賣出 ${side(x)}`, `Sell ${side(x)}`)}</button>` : ""}</div>`;
+      return `<div class="mypos-r">${tag(x)}<span>${m.pos[u][x]} ${sh()}</span><span class="v">${v.none ? "—" : `<b>${money(v.value)} ${cur()}</b><small class="${pnlCls(v.pnl)}">${signed(v.pnl)} ${cur()}</small>`}</span>${open && free(m, u, x) ? `<button data-a="exit:${m.id}:${x}">${t(`賣出 ${side(x)}`, `Sell ${side(x)}`)}</button>` : ""}</div>`;
     })
     .join("")}${n ? `<button class="linkish" data-a="mytab:orders">${t(`掛單 ${n} 筆`, `${n} open orders`)}${I("arrow")}</button>` : ""}</section>`;
 }
@@ -1355,11 +1367,11 @@ function posCard(m) {
       S = b.S[x],
       v = unpaidWin ? null : valueOf(m, x, b);
     return `<details class="prow" data-k="pos-${j}-${x}"><summary><span class="pr-t"><b${pLang()}>${title(j)}</b><small>${tag(x)} ${Q} ${sh()}${st}</small></span><span class="pr-v">${
-      unpaidWin ? `<small>${t("待入帳", "Pending")}</small>` : v.none ? `<b>—</b><small>${v.none}</small>` : `<b>${money(v.value)} U</b><small class="${pnlCls(v.pnl)}">${signed(v.pnl)} U</small>`
+      unpaidWin ? `<small>${t("待入帳", "Pending")}</small>` : v.none ? `<b>—</b><small>${v.none}</small>` : `<b>${money(v.value)} ${cur()}</b><small class="${pnlCls(v.pnl)}">${signed(v.pnl)} ${cur()}</small>`
     }</span>${I("chev")}</summary><div class="pr-d">
     ${!tradable ? "" : row(t("掛售鎖定", "Locked"), `${Q - f} ${sh()}`) + row(t("可售", "Sellable"), `${f} ${sh()}`)}
-    ${row(t("含費成本", "Cost incl. fees"), money(S.c) + " U")}${row(t("平均成本", "Avg cost"), money(S.c / Q) + " U")}
-    ${unpaidWin || v.none ? "" : row(v.method === "sell" ? t(`可售試算 ${v.n}/${Q} 份`, `Sell estimate ${v.n}/${Q}`) : t("最近成交價", "Last trade"), px(v.p) + " U")}
+    ${row(t("含費成本", "Cost incl. fees"), money(S.c) + " " + cur())}${row(t("平均成本", "Avg cost"), money(S.c / Q) + " " + cur())}
+    ${unpaidWin || v.none ? "" : row(v.method === "sell" ? t(`可售試算 ${v.n}/${Q} 份`, `Sell estimate ${v.n}/${Q}`) : t("最近成交價", "Last trade"), px(v.p, m) + " " + cur())}
     ${unpaidWin ? "" : `<small class="muted">${usedSell ? t("只取目前最佳可售價，未覆蓋份數不估。", "Uses best bid only; uncovered shares are not valued.") : !tradable ? t("估值依最近成交價，實際派付以開獎結果為準。", "Uses last trade price; the payout depends on the result.") : t("估值依最近成交價，實際可售價可能不同。", "Uses last trade price; actual sell price may differ.")}</small>`}
     <div class="oact"><button data-a="open:${j}:${x}">${t("查看題目", "View question")}</button>${tradable && f ? `<button class="sell-btn" data-a="exit:${j}:${x}">${t(`賣出 ${side(x)}`, `Sell ${side(x)}`)}</button>` : ""}</div></div></details>`;
   };
@@ -1368,8 +1380,8 @@ function posCard(m) {
   return `<article class="pgroup">${line(0)}${line(1)}
   ${
     unpaidWin
-      ? `<div class="receivable">${row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "")}${row(t("應得派付", "Total due"), money(pi.due) + " U")}${row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U", "warn")}<small class="muted">${t("未入帳前不計入可用餘額與已實現損益。", "Excluded from available balance and realized P&L until credited.")}</small><button data-a="mytab:settle">${t("查看結算進度", "See settlement")}${I("arrow")}</button></div>`
-      : both ? `<p class="inline-note">${I("info")}<span>${t("兩邊不會互相抵銷。每對開獎時固定派付 1 U。", "The two sides do not cancel out. Each pair pays 1 U at settlement.")}${tradable ? t("要提早退出請分別賣出。", " To exit earlier, sell each side.") : ""}</span></p>` : ""
+      ? `<div class="receivable">${row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "")}${row(t("應得派付", "Total due"), money(pi.due) + " " + cur())}${row(t("待入帳派付", "Pending payout"), money(pi.owed) + " " + cur(), "warn")}<small class="muted">${t("未入帳前不計入可用餘額與已實現損益。", "Excluded from available balance and realized P&L until credited.")}</small><button data-a="mytab:settle">${t("查看結算進度", "See settlement")}${I("arrow")}</button></div>`
+      : both ? `<p class="inline-note">${I("info")}<span>${t(`兩邊不會互相抵銷。每對開獎時固定派付 ${num(faceOf(m))} ${cur()}。`, `The two sides do not cancel out. Each pair pays ${num(faceOf(m))} ${cur()} at settlement.`)}${tradable ? t("要提早退出請分別賣出。", " To exit earlier, sell each side.") : ""}</span></p>` : ""
   }
   </article>`;
 }
@@ -1397,7 +1409,7 @@ function ordersTab() {
         const filledQ = orderFilledQty(m, o.n, u),
           origQ = o.qty0 ?? o.origQty ?? o.q + filledQ,
           unk = !!(pendingCancel && pendingCancel.mid === m.id && pendingCancel.n === o.n);
-        return `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}${unk ? `<span class="st st-pending">${t("待查", "Pending check")}</span>` : ""}<span>${t("限價", "Limit")} ${px(o.p)} U · ${t(`已成交 ${filledQ} / ${origQ}`, `filled ${filledQ} / ${origQ}`)} · ${t("剩", "left")} ${o.q} ${sh()}${o.time ? " · " + fmtCompact(o.time) : ""}</span><small>${o.sell ? t(`鎖定 ${o.q} 份`, `${o.q} shares locked`) : t(`已扣款 ${money(o.p * 10000 * o.q)} U`, `${money(o.p * 10000 * o.q)} U charged`)} · ${o.exp ? t(`有效至 ${fmtMs(o.exp)}`, `expires ${fmtMs(o.exp)}`) : t("保留至交易截止", "rests until close")}</small></div>
+        return `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}${unk ? `<span class="st st-pending">${t("待查", "Pending check")}</span>` : ""}<span>${t("限價", "Limit")} ${px(o.p, o)} ${cur()} · ${t(`已成交 ${filledQ} / ${origQ}`, `filled ${filledQ} / ${origQ}`)} · ${t("剩", "left")} ${o.q} ${sh()}${o.time ? " · " + fmtCompact(o.time) : ""}</span><small>${o.sell ? t(`鎖定 ${o.q} 份`, `${o.q} shares locked`) : t(`已扣款 ${money(orderCharge(o))} ${cur()}`, `${money(orderCharge(o))} ${cur()} charged`)} · ${o.exp ? t(`有效至 ${fmtMs(o.exp)}`, `expires ${fmtMs(o.exp)}`) : t("保留至交易截止", "rests until close")}</small></div>
       <div class="oact">${filledQ > 0 ? `<button data-a="fq:${o.n}">${t("看成交", "Fills")}</button>` : ""}<button data-a="edit:${m.id}:${o.n}" ${unk ? "disabled" : ""}>${t("修改", "Edit")}</button><button data-a="cancel:${m.id}:${o.n}" ${unk ? "disabled" : ""}>${t("撤單", "Cancel")}</button></div></div>`;
       })
       .join("")}</article>`;
@@ -1420,9 +1432,9 @@ function ordersTab() {
   return `<h2 class="sec">${t("目前委託", "Open orders")}</h2>${open || `<p class="muted">${t("沒有未成交的委託。", "No open orders.")}</p>`}
   <h2 class="sec">${t("已成交的委託", "Orders with fills")}</h2>${
     past.length
-      ? `<div class="panel list">${past.map((h) => `<div class="orow"><div><b>#${oid(h.n)}</b> ${h.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(h.d)}<span${pLang()}>${title(h.m.id)}</span><small>${t(`成交 ${h.q} 份 · 均價 ${money(h.cost / h.q)} U`, `${h.q} filled · avg ${money(h.cost / h.q)} U`)}</small></div><div class="oact"><button data-a="fq:${h.n}">${t("看成交", "Fills")}</button></div></div>`).join("")}</div>`
+      ? `<div class="panel list">${past.map((h) => `<div class="orow"><div><b>#${oid(h.n)}</b> ${h.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(h.d)}<span${pLang()}>${title(h.m.id)}</span><small>${t(`成交 ${h.q} 份 · 均價 ${money(h.cost / h.q)} ${cur()}`, `${h.q} filled · avg ${money(h.cost / h.q)} ${cur()}`)}</small></div><div class="oact"><button data-a="fq:${h.n}">${t("看成交", "Fills")}</button></div></div>`).join("")}</div>`
       : `<p class="muted">${t("尚無成交的委託。", "No filled orders yet.")}</p>`
-  }${ended.length ? `<h2 class="sec">${t("已撤銷的委託", "Canceled orders")}</h2><div class="panel list ended">${ended.map((o) => `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}<span${pLang()}>${title(o.m.id)}</span><small>${why(o.why)} · ${fmtMs(o.time)}</small><small>${t(`限價 ${px(o.p)} U · 撤銷 ${o.q} / ${o.qty0} 份`, `Limit ${px(o.p)} U · ${o.q} / ${o.qty0} canceled`)} · ${o.sell ? t(`解除鎖定 ${o.q} 份`, `${o.q} shares unlocked`) : t(`退回 ${money(o.refund)} U`, `${money(o.refund)} U refunded`)}</small></div></div>`).join("")}</div>` : ""}`;
+  }${ended.length ? `<h2 class="sec">${t("已撤銷的委託", "Canceled orders")}</h2><div class="panel list ended">${ended.map((o) => `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}<span${pLang()}>${title(o.m.id)}</span><small>${why(o.why)} · ${fmtMs(o.time)}</small><small>${t(`限價 ${px(o.p, o)} ${cur()} · 撤銷 ${o.q} / ${o.qty0} 份`, `Limit ${px(o.p, o)} ${cur()} · ${o.q} / ${o.qty0} canceled`)} · ${o.sell ? t(`解除鎖定 ${o.q} 份`, `${o.q} shares unlocked`) : t(`退回 ${money(o.refund)} ${cur()}`, `${money(o.refund)} ${cur()} refunded`)}</small></div></div>`).join("")}</div>` : ""}`;
 }
 function fillRows() {
   const out = [];
@@ -1434,7 +1446,7 @@ function fillRows() {
           on: l.role === "taker" ? f.seq : f.makerOrder ?? null,
           m,
           ...l,
-          net: l.sell ? l.q * l.p * 10000 - l.fee : -(l.q * l.p * 10000 + l.fee),
+          net: l.sell ? l.principal - l.fee : -(l.principal + l.fee),
           time: f.time,
           seq: f.seq,
         });
@@ -1456,7 +1468,7 @@ function fillsHTML() {
     return `<p class="muted">${fillQuery.trim() ? t("查無此委託號或成交號。", "No fills match this order or fill ID.") : t("尚無成交紀錄。", "No fills yet.")}</p>`;
   return `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">${t("成交明細", "Fill history")}</caption><thead><tr><th scope="col">${t("成交號", "Fill ID")}</th><th scope="col">${t("委託號", "Order")}</th><th scope="col">${t("時間", "Time")}</th><th scope="col">${t("市場", "Market")}</th><th scope="col">${t("方向", "Side")}</th><th scope="col">${t("單價", "Price")}</th><th scope="col">${t("份數", "Shares")}</th><th scope="col">${t("角色", "Role")}</th><th scope="col">${t("手續費", "Fee")}</th></tr></thead><tbody>${rows
     .map((r) =>
-      `<tr><td data-l="${t("成交號", "Fill ID")}">${esc(r.id)}</td><td data-l="${t("委託號", "Order")}">${r.on != null ? "#" + oid(r.on) : "—"}</td><td data-l="${t("時間", "Time")}">${fmt(r.time)}</td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td><td data-l="${t("方向", "Side")}">${r.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(r.x)}</td><td data-l="${t("單價", "Price")}">${px(r.p)} U</td><td data-l="${t("份數", "Shares")}">${r.q}</td><td data-l="${t("角色", "Role")}">${r.role === "taker" ? t("吃單", "Taker") : t("掛單", "Maker")}</td><td data-l="${t("手續費", "Fee")}">${money(r.fee)} U</td></tr>`,
+      `<tr><td data-l="${t("成交號", "Fill ID")}">${esc(r.id)}</td><td data-l="${t("委託號", "Order")}">${r.on != null ? "#" + oid(r.on) : "—"}</td><td data-l="${t("時間", "Time")}">${fmt(r.time)}</td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td><td data-l="${t("方向", "Side")}">${r.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(r.x)}</td><td data-l="${t("單價", "Price")}">${px(r.p, r)} ${cur()}</td><td data-l="${t("份數", "Shares")}">${r.q}</td><td data-l="${t("角色", "Role")}">${r.role === "taker" ? t("吃單", "Taker") : t("掛單", "Maker")}</td><td data-l="${t("手續費", "Fee")}">${money(r.fee)} ${cur()}</td></tr>`,
     )
     .join("")}</tbody></table></div>`;
 }
@@ -1486,17 +1498,17 @@ function settleTab() {
       const payStep = !paid
         ? step("wait", "clock", t("派付", "Payout"), t("尚未開始", "Not started"))
         : showRetry && pi.state === "failed"
-          ? step("fail", "alert", t("派付", "Payout"), t(`派付失敗 · 待入帳 ${money(pi.owed)} U，待補派`, `Failed · ${money(pi.owed)} U pending retry`))
+          ? step("fail", "alert", t("派付", "Payout"), t(`派付失敗 · 待入帳 ${money(pi.owed)} ${cur()}，待補派`, `Failed · ${money(pi.owed)} ${cur()} pending retry`))
           : showRetry
-            ? step("warn", "alert", t("派付", "Payout"), t(`入帳待查 · 待入帳 ${money(pi.owed)} U`, `Unknown · ${money(pi.owed)} U pending check`))
-            : step("done", "check", t("派付", "Payout"), pi.due === 0 && pi.paid === 0 ? t("已結算（無應得）", "Settled (no payout due)") : t(`已入帳 ${money(pi.paid)} U${creditAt ? " · " + fmtMs(creditAt) : ""}`, `${money(pi.paid)} U credited${creditAt ? " · " + fmtMs(creditAt) : ""}`));
+            ? step("warn", "alert", t("派付", "Payout"), t(`入帳待查 · 待入帳 ${money(pi.owed)} ${cur()}`, `Unknown · ${money(pi.owed)} ${cur()} pending check`))
+            : step("done", "check", t("派付", "Payout"), pi.due === 0 && pi.paid === 0 ? t("已結算（無應得）", "Settled (no payout due)") : t(`已入帳 ${money(pi.paid)} ${cur()}${creditAt ? " · " + fmtMs(creditAt) : ""}`, `${money(pi.paid)} ${cur()} credited${creditAt ? " · " + fmtMs(creditAt) : ""}`));
       const totalPnl = b.realized + b.settle;
       return `<article class="pcard"><header><div><small${pLang()}>${topic(m.id)}${!g.listed ? ` · ${t("已隱藏，保留紀錄", "Hidden, history kept")}` : ""}</small><button class="q-title"${pLang()} data-a="open:${m.id}:0">${title(m.id)}</button></div>${stChip(m)}</header>
     <ol class="tl">${step("done", "check", t("交易截止", "Trading closed"), fmtMs(g.close))}${step(paid ? "done" : "wait", paid ? "check" : "clock", t("官方結果", "Official result"), paid ? (currentResult(m) === -1 ? t("正式作廢", "Voided") : side(currentResult(m))) : t("待官方結果", "Waiting for official result"))}${payStep}${step(fixing(m) || pi.claim ? "warn" : paid && !showRetry ? "done" : "wait", fixing(m) || pi.claim ? "alert" : paid && !showRetry ? "check" : "clock", t("更正紀錄", "Corrections"), fixText(m))}</ol>
-    ${showRetry ? row(t("應得派付", "Total due"), money(pi.due) + " U") + row(t("待入帳派付", "Pending payout"), money(pi.owed) + " U", "warn") + row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "") : ""}
-    ${paid && !showRetry ? row(t("累計實際派付", "Actually credited"), money(pi.paid) + " U") : pi.paid > 0 ? row(t("已入帳部分", "Credited so far"), money(pi.paid) + " U") : ""}
-    ${pi.refund ? row(t("退還手續費", "Fee refund"), money(pi.refund) + " U") : ""}
-    ${paid && !showRetry ? row(t("本題損益（含費）", "P&L incl. fees"), signed(totalPnl) + " U", pnlCls(totalPnl)) : ""}
+    ${showRetry ? row(t("應得派付", "Total due"), money(pi.due) + " " + cur()) + row(t("待入帳派付", "Pending payout"), money(pi.owed) + " " + cur(), "warn") + row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "") : ""}
+    ${paid && !showRetry ? row(t("累計實際派付", "Actually credited"), money(pi.paid) + " " + cur()) : pi.paid > 0 ? row(t("已入帳部分", "Credited so far"), money(pi.paid) + " " + cur()) : ""}
+    ${pi.refund ? row(t("退還手續費", "Fee refund"), money(pi.refund) + " " + cur()) : ""}
+    ${paid && !showRetry ? row(t("本題損益（含費）", "P&L incl. fees"), signed(totalPnl) + " " + cur(), pnlCls(totalPnl)) : ""}
     <div class="oact"><button data-a="walletM:${m.id}">${t("帳變紀錄", "Account ledger")}</button><button data-a="appeal">${t("申訴", "Appeal")}</button></div></article>`;
     })
     .join("")}</div>`;
@@ -1505,15 +1517,15 @@ function refValueDisplay(S) {
   if (S.allUnpriced)
     return `<b>—</b><em>${t(`${S.unpriced} 個部位無參考價`, `${S.unpriced} unpriced`)}</em>`;
   if (S.partUnpriced)
-    return `<b>${money(S.value)} U</b><em>${t("部分未估", "Partially unpriced")}</em>`;
-  return `<b>${money(S.value)} U</b>`;
+    return `<b>${money(S.value)} ${cur()}</b><em>${t("部分未估", "Partially unpriced")}</em>`;
+  return `<b>${money(S.value)} ${cur()}</b>`;
 }
 function unrealPnlDisplay(S) {
   if (S.allUnpriced)
     return `<b class="flat">—</b><em>${t(`${S.unpriced} 個部位無參考價`, `${S.unpriced} unpriced`)}</em>`;
   if (S.partUnpriced)
-    return `<b class="${pnlCls(S.unreal)}">${signed(S.unreal)} U</b><em>${t("部分未估", "Partially unpriced")}</em>`;
-  return `<b class="${pnlCls(S.unreal)}">${signed(S.unreal)} U</b>`;
+    return `<b class="${pnlCls(S.unreal)}">${signed(S.unreal)} ${cur()}</b><em>${t("部分未估", "Partially unpriced")}</em>`;
+  return `<b class="${pnlCls(S.unreal)}">${signed(S.unreal)} ${cur()}</b>`;
 }
 function my() {
   if (guest) return loginBox();
@@ -1527,9 +1539,9 @@ function my() {
   return `<h1 class="sr-only">${t("我的交易", "My trades")}</h1>
   <section class="my-hero"><small>${t("持倉參考估值", "Reference value")}</small><div class="big">${refValueDisplay(S)}</div>
   <p><span>${t("未實現損益", "Unrealized P&L")}</span> ${unrealPnlDisplay(S)}</p>
-  ${S.receivable > 0 ? `<p class="recv"><span>${t("待入帳派付", "Pending payout")}</span> <b>${money(S.receivable)} U</b><em>${t("未計入餘額", "Not in balance")}</em></p>` : ""}
+  ${S.receivable > 0 ? `<p class="recv"><span>${t("待入帳派付", "Pending payout")}</span> <b>${money(S.receivable)} ${cur()}</b><em>${t("未計入餘額", "Not in balance")}</em></p>` : ""}
   <details data-k="mysum"><summary>${t("餘額與估值方式", "Balance and valuation")}</summary>
-  ${row(t("錢包餘額", "Balance"), money(S.av) + " U")}${row(t("掛單已扣款", "In open orders"), money(S.res) + " U")}${row(t("已實現損益", "Realized P&L"), signed(S.realized) + " U", pnlCls(S.realized))}
+  ${row(t("錢包餘額", "Balance"), moneyDown(S.av) + " " + cur())}${row(t("掛單已扣款", "In open orders"), money(S.res) + " " + cur())}${row(t("已實現損益", "Realized P&L"), signed(S.realized) + " " + cur(), pnlCls(S.realized))}
   <div class="valbar"><span>${t("估值方式", "Valuation")}</span>${seg([["last", t("最近成交價", "Last trade")], ["sell", t("可售試算", "Sell estimate")]], valMode(), "val:", "sm")}${tip(t("估值說明", "Valuation note"), t("估值不計入錢包餘額，切換只影響顯示。", "Not part of your wallet balance; display only."))}</div></details></section>
   <nav id="mytabs" class="tabs2" aria-label="${t("我的交易分頁", "My trades sections")}">${[
     ["pos", t("持倉", "Positions")],
@@ -1554,14 +1566,14 @@ function wallet() {
     const pi = payoutInfo(m);
     return pi.has && pi.due > 0 && (pi.state === "failed" || pi.state === "unknown");
   });
-  return `<section class="wallet"><h1 class="sr-only">${t("錢包", "Wallet")}</h1><div class="wtop"><div><small>${t("錢包餘額（現金）", "Wallet balance (cash)")}</small><b>${money(S.av)} <em>U</em></b></div><button class="primary" data-a="deposit">${t("充值", "Deposit")}</button></div>
-  <div class="sum"><div><small>${t("掛單已扣款", "In open orders")}</small><b>${money(S.res)} U</b></div><div><small>${t("持倉參考估值", "Position value")}</small>${refValueDisplay(S)}</div>${S.receivable > 0 ? `<div class="recv"><small>${t("待入帳派付", "Pending payout")}</small><b>${money(S.receivable)} U</b></div>` : ""}</div>
+  return `<section class="wallet"><h1 class="sr-only">${t("錢包", "Wallet")}</h1><div class="wtop"><div><small>${t("錢包餘額（現金）", "Wallet balance (cash)")}</small><b>${moneyDown(S.av)} <em>${cur()}</em></b></div><button class="primary" data-a="deposit">${t("充值", "Deposit")}</button></div>
+  <div class="sum"><div><small>${t("掛單已扣款", "In open orders")}</small><b>${money(S.res)} ${cur()}</b></div><div><small>${t("持倉參考估值", "Position value")}</small>${refValueDisplay(S)}</div>${S.receivable > 0 ? `<div class="recv"><small>${t("待入帳派付", "Pending payout")}</small><b>${money(S.receivable)} ${cur()}</b></div>` : ""}</div>
   ${pendingPayouts.length ? `<p class="err">${I("alert")}<span>${t(`有 ${pendingPayouts.length} 筆結算派付失敗或待查，未入帳金額不計入餘額。`, `${pendingPayouts.length} payout(s) failed or pending check; uncredited amounts are excluded.`)}</span></p>` : ""}
   <p class="inline-note">${I("info")}<span>${t("下單時先從錢包扣款，未用或撤單的金額會退回。每次扣款和退款各記一筆，用委託號可以對起來。", "Orders are charged to your wallet on submit; unused or canceled amounts are refunded. Each charge and refund has its own entry with the order number.")}</span></p>
   <div class="ph"><h2 class="sec">${t("預測市場帳變", "Prediction Market ledger")}</h2>${walletMarket != null ? `<div class="wallet-filter"><span${pLang()}>${title(walletMarket)}</span><button type="button" data-a="clearWalletM">${t("顯示全部", "Show all")}</button></div>` : ""}</div>
   ${
     rows.length
-      ? `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">${t("預測市場帳變明細", "Prediction Market ledger entries")}</caption><thead><tr><th scope="col">${t("時間", "Time")}</th><th scope="col">${t("項目", "Item")}</th><th scope="col">${t("市場", "Market")}</th><th scope="col">${t("金額", "Amount")}</th><th scope="col">${t("變動後餘額", "Balance after")}</th></tr></thead><tbody>${rows.map((r) => `<tr><td data-l="${t("時間", "Time")}">${fmtMs(r.time)}</td><td data-l="${t("項目", "Item")}"><span>${entryName(r.type)}${r.order ? ` #${oid(r.order)}` : ""}${r.why ? `<small class="muted"> ${why(r.why)}${r.caseId ? ` · ${esc(r.caseId)}` : ""}</small>` : ""}</span></td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.market)}</td><td data-l="${t("金額", "Amount")}" class="${pnlCls(r.delta)}">${signed(r.delta)} U</td><td data-l="${t("變動後餘額", "Balance after")}">${money(r.after)} U</td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">${t("預測市場帳變明細", "Prediction Market ledger entries")}</caption><thead><tr><th scope="col">${t("時間", "Time")}</th><th scope="col">${t("項目", "Item")}</th><th scope="col">${t("市場", "Market")}</th><th scope="col">${t("金額", "Amount")}</th><th scope="col">${t("變動後餘額", "Balance after")}</th></tr></thead><tbody>${rows.map((r) => `<tr><td data-l="${t("時間", "Time")}">${fmtMs(r.time)}</td><td data-l="${t("項目", "Item")}"><span>${entryName(r.type)}${r.order ? ` #${oid(r.order)}` : ""}${r.why ? `<small class="muted"> ${why(r.why)}${r.caseId ? ` · ${esc(r.caseId)}` : ""}</small>` : ""}</span></td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.market)}</td><td data-l="${t("金額", "Amount")}" class="${pnlCls(r.delta)}">${signed(r.delta)} ${cur()}</td><td data-l="${t("變動後餘額", "Balance after")}">${money(r.after)} ${cur()}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="muted">${t("還沒有帳變。", "No ledger entries yet.")}</p>`
   }</section>`;
 }
@@ -1598,10 +1610,10 @@ function accountBetsHTML() {
       <td data-l="${t("單號", "ID")}"><code>${esc(r.id)}</code>${r.on != null ? `<br><button class="order-link" data-a="fq:${r.on}">${t("原委託", "Order")} ${oid(r.on)}</button>` : ""}</td>
       <td data-l="${t("類型", "Type")}">${r.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(r.x)} <small class="muted">${r.role === "taker" ? t("吃單", "Taker") : t("掛單", "Maker")}</small></td>
       <td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td>
-      <td data-l="${t("單價", "Price")}">${px(r.p)} U</td>
+      <td data-l="${t("單價", "Price")}">${px(r.p, r)} ${cur()}</td>
       <td data-l="${t("份數", "Qty")}">${r.q}</td>
-      <td data-l="${t("手續費", "Fee")}">${money(r.fee)} U</td>
-      <td data-l="${t("淨額", "Net")}" class="${pnlCls(r.net)}">${signed(r.net)} U</td>
+      <td data-l="${t("手續費", "Fee")}">${money(r.fee)} ${cur()}</td>
+      <td data-l="${t("淨額", "Net")}" class="${pnlCls(r.net)}">${signed(r.net)} ${cur()}</td>
       <td data-l="${t("時間", "Time")}">${fmtCompact(r.time)}</td></tr>`,
     )
     .join("")}</tbody></table></div>`;
@@ -1655,7 +1667,7 @@ const steps = [
   },
   {
     h: ["提早賣出", "Sell before close"],
-    b: ["截止前可把份額賣給本站其他會員。沒有買方就無法立即賣出，可以掛單等候。同一題同時持有 YES 和 NO 不會互相抵銷，每對開獎時固定派付 1 U。", "Before close you can sell shares to other members. With no buyer you cannot sell right away, but you can list a limit order. Holding both YES and NO does not cancel out; each pair pays 1 U at settlement."],
+    b: ["截止前可把份額賣給本站其他會員。沒有買方就無法立即賣出，可以掛單等候。同一題同時持有 YES 和 NO 不會互相抵銷，每對開獎時固定派付一份總值。", "Before close you can sell shares to other members. With no buyer you cannot sell right away, but you can list a limit order. Holding both YES and NO does not cancel out; each pair pays one face value at settlement."],
     go: () => {
       if (page === "trade") {
         pick(i, d, true);
@@ -1666,7 +1678,7 @@ const steps = [
   },
   {
     h: ["結算", "Settlement"],
-    b: ["交易截止後，官方結果核對完成就自動派付：猜對每份 1 U，猜錯為 0。市場正式作廢時，每份按面值 50% 派付並退手續費，仍可能有盈虧。進度在我的交易的結算頁。", "After close and once the official result is verified, payouts are automatic: 1 U per correct share, 0 otherwise. If a market is formally voided, each share pays 50% of face value and fees are refunded, which can still mean a gain or loss. Track progress under My trades › Settlement."],
+    b: ["交易截止後，官方結果核對完成就自動派付：猜對每份領一份總值，猜錯為 0。市場正式作廢時，每份按總值的 50% 派付並退手續費，仍可能有盈虧。進度在我的交易的結算頁。", "After close and once the official result is verified, payouts are automatic: the face value per correct share, 0 otherwise. If a market is formally voided, each share pays 50% of face value and fees are refunded, which can still mean a gain or loss. Track progress under My trades › Settlement."],
     go: () => {
       go("my");
       myTab = "settle";
@@ -1729,7 +1741,7 @@ function history_(more = false) {
     rows = fs.slice(0, histN);
   modal(dlg(
     t("成交紀錄", "Trade history"),
-    `<p class="dlg-sub"${pLang()}>${title(i)}</p>${rows.length ? `<ul class="trades">${rows.map((f) => `<li>${tag(f.d)}<b>${px(f.p)} U</b><span>× ${f.q} ${sh()}</span>${flagTag(m, f)}<small>${fmt(f.time)}</small></li>`).join("")}</ul>` : `<p class="muted">${t("尚無成交。", "No trades yet.")}</p>`}`,
+    `<p class="dlg-sub"${pLang()}>${title(i)}</p>${rows.length ? `<ul class="trades">${rows.map((f) => `<li>${tag(f.d)}<b>${px(f.p, f)} ${cur()}</b><span>× ${f.q} ${sh()}</span>${flagTag(m, f)}<small>${fmt(f.time)}</small></li>`).join("")}</ul>` : `<p class="muted">${t("尚無成交。", "No trades yet.")}</p>`}`,
     (fs.length > histN ? `<button type="button" data-a="histmore">${t("較早紀錄", "Older")}</button>` : "") + closeBtn(t("關閉", "Close")),
   ));
 }
@@ -1930,7 +1942,7 @@ function updateOpenConfirmModal(reason) {
     if ((p.mode === "quick" || p.ioc) && r.q === 0) {
       const latest = p.sell ? bid(m, p.d) : ask(m, p.d);
       const capDiff = latest
-        ? t(`（原界價 ${px(p.p)} U → 最新 ${px(latest)} U）`, ` (was ${px(p.p)} U → now ${px(latest)} U)`)
+        ? t(`（原界價 ${px(p.p)} ${cur()} → 最新 ${px(latest)} ${cur()}）`, ` (was ${px(p.p)} ${cur()} → now ${px(latest)} ${cur()})`)
         : "";
       setInvalid(
         t(`報價已超出原保護價，暫無可成交份數${capDiff}，請重新試算。`, `Price moved beyond original cap${capDiff}. Recalculate to proceed.`),
@@ -2084,7 +2096,7 @@ function act(a) {
     ticketMsg = null;
     const cm = s.ms[i],
       q = sell ? bid(cm, d) : ask(cm, d);
-    price = q ? px(q) : "";
+    price = q ? pxInput(q) : "";
     if (sell) {
       const fq = freeQ(cm, d);
       if (fq < 1) qty = "";
@@ -2096,7 +2108,7 @@ function act(a) {
     ticketMsg = null;
     if (x === "limit" && !price) {
       const q = sell ? bid(s.ms[i], d) : ask(s.ms[i], d);
-      price = q ? px(q) : "";
+      price = q ? pxInput(q) : "";
     }
   } else if (k === "amt") {
     budget = x;
@@ -2263,7 +2275,7 @@ function act(a) {
         msgEl.className = "dlg-live-msg info";
         const capNote =
           oldP !== pending.p
-            ? t(`（界價 ${px(oldP)} U → ${px(pending.p)} U）`, ` (cap ${px(oldP)} U → ${px(pending.p)} U)`)
+            ? t(`（界價 ${px(oldP)} ${cur()} → ${px(pending.p)} ${cur()}）`, ` (cap ${px(oldP)} ${cur()} → ${px(pending.p)} ${cur()})`)
             : "";
         msgEl.textContent = t(`已按最新報價重新試算${capNote}，請再次確認後送出。`, `Recalculated with latest book${capNote}. Review and tap submit.`);
       }
@@ -2292,8 +2304,8 @@ function act(a) {
         t("確認撤銷委託", "Confirm cancel order"),
         `<p class="dlg-sub"${pLang()}>${title(j)}</p>
         ${row(t("委託單號", "Order"), `#${oid(o.n)} · ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${side(o.d)}`)}
-        ${row(t("限價與剩餘", "Limit & remaining"), `${px(o.p)} U · ${o.q} ${sh()}`)}
-        ${row(o.sell ? t("預計解除鎖定", "Shares unlocked") : t("預計退回錢包", "Refund to wallet"), o.sell ? `${o.q} ${sh()}` : money(o.p * 10000 * o.q) + " U", "strong")}
+        ${row(t("限價與剩餘", "Limit & remaining"), `${px(o.p, o)} ${cur()} · ${o.q} ${sh()}`)}
+        ${row(o.sell ? t("預計解除鎖定", "Shares unlocked") : t("預計退回錢包", "Refund to wallet"), o.sell ? `${o.q} ${sh()}` : money(orderCharge(o)) + " " + cur(), "strong")}
         ${offline ? `<p class="err">${I("wifi")}${t("連線中斷，暫時無法撤單。", "Offline. Canceling is paused.")}</p>` : ""}
         <p class="fine">${t("撤銷後無法恢復原排隊順序，已成交部分不受影響。", "Queue priority cannot be restored after canceling. Filled shares are unaffected.")}</p>`,
         closeBtn(t("保留原單", "Keep order")) +
@@ -2321,7 +2333,7 @@ function act(a) {
     }
     const relText = o.sell
       ? t(`解除鎖定 ${o.q} 份`, `unlock ${o.q} sh`)
-      : t(`退回 ${money(o.p * 10000 * o.q)} U`, `refund ${money(o.p * 10000 * o.q)} U`);
+      : t(`退回 ${money(orderCharge(o))} ${cur()}`, `refund ${money(orderCharge(o))} ${cur()}`);
     return modal(
       dlg(
         t("確認修改委託", "Confirm edit order"),
@@ -2335,12 +2347,12 @@ function act(a) {
     );
   } else if (k === "cancelAll") {
     const os = m.orders.filter((o) => o.u === u),
-      rel = os.filter((o) => !o.sell).reduce((a, o) => a + o.p * 10000 * o.q, 0),
+      rel = os.filter((o) => !o.sell).reduce((a, o) => a + orderCharge(o), 0),
       lock = os.filter((o) => o.sell).reduce((a, o) => a + o.q, 0);
     return modal(
       dlg(
         t("撤銷本題全部委託", "Cancel all orders here"),
-        `<p class="dlg-sub"${pLang()}>${title(j)}</p>${row(t("範圍", "Scope"), t(`${os.length} 筆未成交委託`, `${os.length} open orders`))}${row(t("預計退回錢包", "Refund to wallet"), money(rel) + " U")}${row(t("預計解除鎖定", "Shares unlocked"), `${lock} ${sh()}`)}${offline ? `<p class="err">${I("wifi")}${t("連線中斷，暫時無法撤單。", "Offline. Canceling is paused.")}</p>` : ""}<p class="fine">${t("已成交部分不受影響，送出後逐筆回報。", "Filled parts are unaffected; results report per order.")}</p>`,
+        `<p class="dlg-sub"${pLang()}>${title(j)}</p>${row(t("範圍", "Scope"), t(`${os.length} 筆未成交委託`, `${os.length} open orders`))}${row(t("預計退回錢包", "Refund to wallet"), money(rel) + " " + cur())}${row(t("預計解除鎖定", "Shares unlocked"), `${lock} ${sh()}`)}${offline ? `<p class="err">${I("wifi")}${t("連線中斷，暫時無法撤單。", "Offline. Canceling is paused.")}</p>` : ""}<p class="fine">${t("已成交部分不受影響，送出後逐筆回報。", "Filled parts are unaffected; results report per order.")}</p>`,
         closeBtn(t("保留原單", "Keep orders")) + `<button type="button" class="primary" data-a="doCancelAll:${j}" ${offline ? "disabled" : ""}>${t("確認撤銷", "Cancel orders")}</button>`,
       ),
     );
@@ -2438,7 +2450,7 @@ function act(a) {
             sheetPushed = false;
             pick(j, o.d, o.sell);
             mode = "limit";
-            price = px(o.p);
+            price = pxInput(o.p, o);
             qty = String(o.q);
             const partlyFilled = filledBefore > 0 || (Number.isFinite(expectedQ) && o.q < expectedQ);
             const infoMsg = partlyFilled
@@ -2460,13 +2472,13 @@ function act(a) {
         }
         return o.sell
           ? t(`已撤銷 #${oid(o.n)}，解除鎖定 ${o.q} 份`, `Canceled #${oid(o.n)}; ${o.q} shares unlocked`)
-          : t(`已撤銷 #${oid(o.n)}，退回 ${money(o.p * 10000 * o.q)} U`, `Canceled #${oid(o.n)}; ${money(o.p * 10000 * o.q)} U refunded`);
+          : t(`已撤銷 #${oid(o.n)}，退回 ${money(orderCharge(o))} ${cur()}`, `Canceled #${oid(o.n)}; ${money(orderCharge(o))} ${cur()} refunded`);
       }
       if (k === "doCancelAll") {
         const os = cm.orders.filter((o) => o.u === u);
         cancelOrders(s, cm, (o) => o.u === u, "user");
         report = os.map((o) =>
-          row(`#${oid(o.n)} ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${side(o.d)}`, `${I("check")}${t("已撤銷", "Canceled")} · ${o.sell ? `${o.q} ${sh()}` : money(o.p * 10000 * o.q) + " U"}`),
+          row(`#${oid(o.n)} ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${side(o.d)}`, `${I("check")}${t("已撤銷", "Canceled")} · ${o.sell ? `${o.q} ${sh()}` : money(orderCharge(o)) + " " + cur()}`),
         );
         return t(`已撤銷 ${os.length} 筆委託`, `${os.length} orders canceled`);
       }

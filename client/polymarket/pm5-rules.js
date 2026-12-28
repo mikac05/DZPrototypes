@@ -1,8 +1,10 @@
 // PM-V5 rules outside continuous matching: limits, order charge and refund, cases.
 // Pure functions over the pm5-book state (integer micro-U). Shared by the back office and the team-page lab.
-import { U, peakBuyFreeze, post, memberLeg, closed, openCase, settle, cancelOrders } from "./pm5-book.js";
+import { U, amountOf, orderCharge, siteUnit, exactFee, to8, toWallet, peakBuyFreeze, post, memberLeg, closed, openCase, settle, cancelOrders } from "./pm5-book.js";
 
 export const DEFAULT_LIMITS = { maxOrderAmount: 500, maxOrderShares: 1000, maxPosition: 2000, maxOpenBuy: 1000, maxOpenOrders: 20, dailyBuyLimit: 2000 };
+// The defaults assume 1 per share. A site with a larger face value scales the money limits, not the share limits.
+export const defaultLimits = (face) => ({ ...DEFAULT_LIMITS, maxOrderAmount: DEFAULT_LIMITS.maxOrderAmount * face, maxOpenBuy: DEFAULT_LIMITS.maxOpenBuy * face, dailyBuyLimit: DEFAULT_LIMITS.dailyBuyLimit * face });
 export const QUOTE_MS = 30000; // prototype value, the real lifetime is a technical setting
 
 const sum = (a, f = (x) => x) => a.reduce((n, x) => n + f(x), 0);
@@ -12,18 +14,18 @@ const members = [0, 1, 2, 3];
 // hold = charged, captures = used by fills, kept = still in the resting order, released = refunded ----
 export function freezeJournal(p, q, fills, resting, terms) {
   const hold = peakBuyFreeze(p, q, terms);
-  const captures = fills.map((f) => ({ ref: f.ref, amount: f.p * 10000 * f.q + f.f }));
-  const kept = resting * p * 10000;
+  const captures = fills.map((f) => ({ ref: f.ref, amount: amountOf(f.p, f.q, terms) + f.f }));
+  const kept = amountOf(p, resting, terms);
   return { hold, captures, kept, released: hold - sum(captures, (c) => c.amount) - kept };
 }
 
 // ---- Fees: round the running total, then charge the difference (06.4) ----
-export function feeSeries(fills, model, rate, unit) {
+export function feeSeries(fills, model, rate, face = 1) {
   let exact = 0, charged = 0;
   return fills.map(({ p, q }) => {
-    const raw = U * (model === "fixed" ? (q * p * rate) / 100 : (q * rate * p * (100 - p)) / 10000);
-    exact += raw;
-    const total = Math.round(exact / unit + 1e-9) * unit;
+    const raw = exactFee(p, q, { model, k: rate, r: rate, face });
+    exact = to8(exact + raw);
+    const total = toWallet(exact);
     const now = total - charged;
     charged = total;
     return { raw, exact, charged: now, total };
@@ -41,7 +43,7 @@ export function boughtToday(s, u) {
   });
 }
 export const openBuys = (s, u) =>
-  s.ms.flatMap((m) => m.orders.filter((o) => o.u === u && !o.sell).map((o) => ({ m, o, amount: o.p * 10000 * o.q })))
+  s.ms.flatMap((m) => m.orders.filter((o) => o.u === u && !o.sell).map((o) => ({ m, o, amount: orderCharge(o) })))
     .sort((a, b) => a.o.n - b.o.n);
 
 // Resting sells count too.
@@ -50,7 +52,7 @@ export function countCheck(s, u, limits) {
   return limits.maxOpenOrders && n + 1 > limits.maxOpenOrders ? { code: "OPEN_ORDER_LIMIT" } : null;
 }
 // Site limits, with the lower per-market overrides on amount and open buys.
-export const siteLimits = (s) => ({ ...DEFAULT_LIMITS, ...(s.ops?.cfg?.limits || {}) });
+export const siteLimits = (s) => ({ ...defaultLimits(siteUnit(s).face), ...(s.ops?.cfg?.limits || {}) });
 export function orderCheck(s, m, u, d, sell, p, q, ioc) {
   const site = siteLimits(s);
   // The share cap covers sells as well, including ones that never rest.
@@ -58,12 +60,12 @@ export function orderCheck(s, m, u, d, sell, p, q, ioc) {
   const own = s.ops?.cfg?.marketLimits?.[m.id] || {};
   return limitCheck(s, m, u, d, p, q, site, ioc) ||
     limitCheck(s, m, u, d, p, q, { maxOrderAmount: own.maxOrderAmount }, ioc) ||
-    (!ioc && own.maxOpenBuy && sum(m.orders.filter((o) => o.u === u && !o.sell), (o) => o.p * 10000 * o.q) + p * 10000 * q > own.maxOpenBuy * U
+    (!ioc && own.maxOpenBuy && sum(m.orders.filter((o) => o.u === u && !o.sell), orderCharge) + amountOf(p, q, m) > own.maxOpenBuy * U
       ? { code: "OPEN_BUY_LIMIT" } : null);
 }
 // A new buy counts at its limit. The holding cap counts resting buys too (R1222.6). IOC orders never rest.
 export function limitCheck(s, m, u, d, p, q, limits, ioc = false) {
-  const amount = p * 10000 * q, open = openBuys(s, u), reserved = sum(open, (x) => x.amount);
+  const amount = amountOf(p, q, m), open = openBuys(s, u), reserved = sum(open, (x) => x.amount);
   if (limits.maxOrderAmount && amount > limits.maxOrderAmount * U) return { code: "ORDER_LIMIT" };
   if (limits.maxOrderShares && q > limits.maxOrderShares) return { code: "ORDER_LIMIT" };
   if (!ioc && limits.maxOpenBuy && reserved + amount > limits.maxOpenBuy * U) return { code: "OPEN_BUY_LIMIT" };
@@ -83,7 +85,7 @@ export function enforceLimits(s, limits, perMarket = {}, why = "limit") {
   for (const u of members) {
     let used = 0, count = 0;
     const spent = boughtToday(s, u), marketUsed = {}, waiting = {};
-    const orders = s.ms.flatMap((m) => m.orders.filter((o) => o.u === u).map((o) => ({ m, o, amount: o.sell ? 0 : o.p * 10000 * o.q })));
+    const orders = s.ms.flatMap((m) => m.orders.filter((o) => o.u === u).map((o) => ({ m, o, amount: orderCharge(o) })));
     for (const { m, o, amount } of orders.sort((a, b) => a.o.n - b.o.n)) {
       const own = perMarket[m.id] || {}, inMarket = marketUsed[m.id] || 0;
       const key = m.id + "-" + o.d, held = m.pos[u][o.d];
@@ -162,7 +164,7 @@ export const heldFill = (s, m, f) => { const at = openCase(s, m)?.newClose; retu
 
 // ---- Official results: adopt a received one, then settle what is left by hand ----
 const feesPaid = (m, u) => sum(m.fills, (f) => (f.taker === u ? f.f : 0));
-export const entitlement = (m, u, d) => (d === -1 ? ((m.pos[u][0] + m.pos[u][1]) * U) / 2 : m.pos[u][d] * U);
+export const entitlement = (m, u, d) => (d === -1 ? amountOf(50, m.pos[u][0] + m.pos[u][1], m) : amountOf(100, m.pos[u][d], m));
 export const currentResult = (m) => (m.final ? m.final.d : m.paid ? m.paid.d : null);
 export const credited = (m, u) => (m.paid?.amounts[u] || 0) + (m.adjust ? m.adjust.credits[u] - m.adjust.recovered[u] : 0);
 // Reference only, and only after a paid result changed: what the member should have, less what arrived.
