@@ -1,13 +1,26 @@
-// Synthetic accounts, integer micro-U, prices in cents. No remote calls.
+// Synthetic accounts, integer micro-units of the site currency, prices in percent of the face value. No remote calls.
 export const U = 1000000,
-  // Fee terms are fixed when a market is first listed (13.11). Missing terms mean the demo default.
-  TERMS = { model: "curve", k: 0.04, r: 0.02 },
+  // Every amount is in the site's own currency, never converted. face = what one correct share pays (R1228.2).
+  SITES = { A: { currency: "U", face: 1 }, B: { currency: "IDR", face: 1000 } },
+  siteUnit = (s) => (s.currency && SITES[s.site]) || SITES.A,
+  currencyOf = (s) => s.currency ?? "U",
+  // Takes a market, or anything that carries its face value: terms, an order or a fill.
+  faceOf = (x) => (x?.terms ?? x)?.face ?? 1,
+  amountOf = (p, q, x) => p * 10000 * faceOf(x) * q,
+  termsOf = (cfg) => ({ model: cfg.feeModel, k: cfg.feeK, r: cfg.feeR, face: cfg.faceValue ?? 1 }),
+  // Fee terms and the face value are fixed when a market is first listed (13.11). Missing terms mean the demo default.
+  TERMS = { model: "curve", k: 0.04, r: 0.02, face: 1 },
+  // Fees are computed to 8 decimals. Money only moves in wallet units of 0.0001 U (R1228.1).
+  WALLET_UNIT = 100,
+  to8 = (n) => +n.toFixed(2),
+  walletUnits = (n) => +(n / WALLET_UNIT).toFixed(4),
+  toWallet = (n) => Math.round(walletUnits(n)) * WALLET_UNIT,
   exactFee = (p, q, t = TERMS) =>
-    +(t.model === "fixed" ? t.r * 10000 * p * q : t.k * 100 * p * (100 - p) * q).toFixed(6),
-  fee = (p, q, t) => Math.round(exactFee(p, q, t)),
+    to8(faceOf(t) * (t.model === "fixed" ? t.r * 10000 * p * q : t.k * 100 * p * (100 - p) * q)),
+  fee = (p, q, t) => toWallet(exactFee(p, q, t)),
   // The curve peaks at 0.50, a fixed rate peaks at the limit. Order charges round up.
-  peakBuyFee = (p, q, t = TERMS) => Math.ceil(exactFee(t.model === "fixed" ? p : Math.min(p, 50), q, t)),
-  peakBuyFreeze = (p, q, t) => p * 10000 * q + peakBuyFee(p, q, t);
+  peakBuyFee = (p, q, t = TERMS) => Math.ceil(walletUnits(exactFee(t.model === "fixed" ? p : Math.min(p, 50), q, t))) * WALLET_UNIT,
+  peakBuyFreeze = (p, q, t) => amountOf(p, q, t) + peakBuyFee(p, q, t);
 export const catalog = [
   [
     "體育",
@@ -112,12 +125,13 @@ export function block(c) {
 }
 export const now0 = Date.parse("2027-01-01T12:00:00Z");
 export function initial(site = "A") {
+  const { currency, face } = SITES[site], opening = 1000 * face * U;
   const s = {
-    site, cases: [],
+    site, currency, opening, cases: [],
     now: now0,
     zone: site === "A" ? "Asia/Taipei" : "America/New_York",
     seq: 0,
-    cash: [1000 * U, 1000 * U, 1000 * U, 1000 * U],
+    cash: [opening, opening, opening, opening],
     ledger: [],
     fees: 0,
     log: [],
@@ -137,6 +151,7 @@ export function initial(site = "A") {
       sync: 0,
     })),
   };
+  if (face !== 1) for (const m of s.ms) if (m.on) m.terms = { ...TERMS, face };
   if (site === "A") {
     // A separate demo participant provides real, cancellable depth.
     order(s, 0, 2, 1, false, 40, 100);
@@ -208,7 +223,7 @@ export function setDisplay(s,m,on) {
         closeAt(s,m)===null || block(catalog[m.id]) || !validMap(m,catalog[m.id]))
       throw Error("來源或時間待核對");
     const cfg=s.ops?.cfg;
-    if(!m.terms && !m.wasShown && !m.fills.length && cfg) m.terms={model:cfg.feeModel,k:cfg.feeK,r:cfg.feeR};
+    if(!m.terms && !m.wasShown && !m.fills.length && cfg) m.terms=termsOf(cfg);
     m.wasShown=true;
     m.on=true;
     m.visible=true;
@@ -282,7 +297,7 @@ export function scheduleDisplay(s,ids,at) {
     if(s.ops.schedules.some(sc=>sc.status==="pending" && sc.marketIds.includes(m.id))) throw Error("已有預約");
   }
   const sc={id:"S"+(++s.seq),runAt:at,createdAt:s.now,status:"pending",
-    marketIds:markets.map(m=>m.id),terms:s.ops.cfg&&{model:s.ops.cfg.feeModel,k:s.ops.cfg.feeK,r:s.ops.cfg.feeR},versions:Object.fromEntries(markets.map(m=>[m.id,m.source.revision]))};
+    marketIds:markets.map(m=>m.id),terms:s.ops.cfg&&termsOf(s.ops.cfg),versions:Object.fromEntries(markets.map(m=>[m.id,m.source.revision]))};
   s.ops.schedules.unshift(sc);
   return sc;
 }
@@ -324,7 +339,7 @@ export function runSchedules(s) {
 }
 // The wallet is charged on submit (R1222.9), so its balance is simply what can still be spent.
 export const available = (s, u) => s.cash[u];
-export const orderCharge = (o) => (o.sell ? 0 : o.p * 10000 * o.q);
+export const orderCharge = (o) => (o.sell ? 0 : amountOf(o.p, o.q, o));
 export const chargedOpen = (s, u) =>
   s.ms.flatMap((m) => m.orders).reduce((v, o) => v + (o.u === u ? orderCharge(o) : 0), 0);
 export const orderNo = (s, n) => s.site + "-O" + n;
@@ -356,7 +371,7 @@ export function cancelOrders(s, m, test, why) {
 }
 function endOrder(s, m, o, why, refund) {
   if (refund) post(s, m, o.u, "退款", refund, orderNo(s, o.n), { why, order: o.n });
-  (m.canceled ??= []).unshift({ n: o.n, u: o.u, d: o.d, sell: o.sell, p: o.p, q: o.q, qty0: o.qty0, refund, why,
+  (m.canceled ??= []).unshift({ n: o.n, u: o.u, d: o.d, sell: o.sell, p: o.p, q: o.q, qty0: o.qty0, face: faceOf(o), refund, why,
     time: why === "expired" ? o.exp : s.now });
 }
 export const free = (m, u, d) =>
@@ -390,7 +405,7 @@ function validMap(m,c) {
 // A buyer's money left the wallet on submit, so only a seller is credited at the fill.
 function transfer(s, m, o, q, p, cost, ref) {
   m.pos[o.u][o.d] += o.sell ? -q : q;
-  if (o.sell) post(s,m,o.u,"賣出",p * q * 10000 - cost,ref,{order:o.n});
+  if (o.sell) post(s,m,o.u,"賣出",amountOf(p, q, m) - cost,ref,{order:o.n});
   o.q -= q;
 }
 // cap: a quick buy is never charged more than its budget including the fee.
@@ -415,21 +430,21 @@ export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
   const charge = sell ? 0 : Math.min(peakBuyFreeze(p, q, m.terms), cap);
   if (charge > available(s, u)) throw Error("balance");
   let exact = 0;
-  const a = { n: ++s.seq, u, d, sell, p, q, qty0: q, time: s.now, exp: orderExpiry(s, m) },
+  const a = { n: ++s.seq, u, d, sell, p, q, qty0: q, face: faceOf(m), time: s.now, exp: orderExpiry(s, m) },
     r = { q: 0, cost: 0, fees: 0, left: 0, charge, refund: 0 };
   post(s, m, u, "下單", -charge, orderNo(s, a.n), { order: a.n });
   for (const { o, p: v } of depth(m, u, d, sell)) {
     if (!a.q || (sell ? v < p : v > p)) break;
     const n = Math.min(o.q, a.q),
       // Round the running total of this order, then charge the difference (06.4).
-      f = Math.round(exact += exactFee(v, n, m.terms)) - r.fees;
-    if (o.d !== d) m.pot += n * U;
+      f = toWallet(exact = to8(exact + exactFee(v, n, m.terms))) - r.fees;
+    if (o.d !== d) m.pot += amountOf(100, n, m);
     const ref = "F" + a.n + "-" + o.n;
     transfer(s, m, o, n, o.p, 0,ref);
     transfer(s, m, a, n, v, f,ref);
     s.fees += f;
     r.q += n;
-    r.cost += n * v * 10000;
+    r.cost += amountOf(v, n, m);
     r.fees += f;
     m.fills.unshift({
       ref, makerOrder:o.n, revision:m.source.revision, source:"member", fundingAccount:null, poolId:null, poolVersion:null,
@@ -441,6 +456,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
       sell,
       p: v,
       q: n,
+      face: faceOf(m),
       f,
       seq: a.n,
       time: s.now,
@@ -454,7 +470,7 @@ export function order(s, i, u, d, sell, p, q, ioc = false, cap = Infinity) {
   // Give back what neither the fills nor the resting order needs.
   r.refund = sell ? 0 : charge - r.cost - r.fees - orderCharge({ ...a, q: r.left });
   if (r.refund < 0) throw Error("balance");
-  const unfilled = a.q - r.left, back = !unfilled ? 0 : r.q ? Math.min(r.refund, unfilled * p * 10000) : r.refund;
+  const unfilled = a.q - r.left, back = !unfilled ? 0 : r.q ? Math.min(r.refund, amountOf(p, unfilled, m)) : r.refund;
   if (r.refund > back) post(s, m, u, "退款", r.refund - back, orderNo(s, a.n), { why: "fill", order: a.n });
   if (unfilled) endOrder(s, m, a, "ioc", back);
   return r;
@@ -523,8 +539,8 @@ export function settle(s,m,id,faults={}) {
   // Positions are indexed by outcome. The order of the option list never decides who is paid.
   const d=["YES","NO"].indexOf(m.optionMap.find(o=>o.id===id)?.outcome);
   if(d<0) throw Error("conflict");
-  const due=m.pos.map(pos=>pos[d]*U);
-  if(m.orders.length || ![0,1].every(side=>m.pos.reduce((a,x)=>a+x[side]*U,0)===m.pot))
+  const due=m.pos.map(pos=>amountOf(100,pos[d],m));
+  if(m.orders.length || ![0,1].every(side=>m.pos.reduce((a,x)=>a+amountOf(100,x[side],m),0)===m.pot))
     throw Error("audit");
   const ids=due.map((_,u)=>[s.site,m.id,s.ops?.markets?.[m.id]?.version||1,"P",u].join("-"));
   m.paid={id,d,due,at:s.now,amounts:due.map(()=>0),refs:ids,creditedAt:due.map(()=>null),
@@ -537,7 +553,7 @@ const sumOf = (items) => items.reduce((a, x) => a + x, 0);
 export const reserveUsed = (m) =>
   (m.adjust ? sumOf(m.adjust.credits) - sumOf(m.adjust.recovered) : 0) - (m.toReserve?.amount || 0);
 export function audit(s) {
-  const balances=s.cash.map(()=>1000*U);
+  const opening=s.opening??1000*U, balances=s.cash.map(()=>opening);
   for (let i=s.ledger.length-1;i>=0;i--) {
     const e=s.ledger[i];
     if(!Number.isSafeInteger(e.delta) || balances[e.u]!==e.before || e.before+e.delta!==e.after)return false;
@@ -550,18 +566,18 @@ export function audit(s) {
     s.ms.every(
       (m) =>
         m.pot>=0 && (!m.paid || (m.paid.void || m.final ? m.pot===0 :
-          m.paid.due.every((v,u)=>v===m.pos[u][m.paid.d]*U &&
+          m.paid.due.every((v,u)=>v===amountOf(100,m.pos[u][m.paid.d],m) &&
             m.paid.amounts[u]===(m.paid.states[u]==="paid"?v:0)) &&
           m.paid.due.reduce((v,x,u)=>v+x-m.paid.amounts[u],0)===m.pot)) &&
         m.pos.every((pos, u) => pos.every((_, d) => free(m, u, d) >= 0)) &&
         [0, 1].every(
-          (d) => m.paid || m.pos.reduce((a, x) => a + x[d] * U, 0) === m.pot,
+          (d) => m.paid || m.pos.reduce((a, x) => a + amountOf(100, x[d], m), 0) === m.pot,
         ),
     ) &&
     s.cash.reduce((a, v, u) => a + v + chargedOpen(s, u), s.fees) +
       s.ms.reduce((a, m) => a + m.pot, 0) ===
       // Corrections move tenant reserve into wallets, authorised recoveries move it back.
-      4000 * U + s.ms.reduce((a, m) => a + reserveUsed(m), 0)
+      4 * opening + s.ms.reduce((a, m) => a + reserveUsed(m), 0)
   );
 }
 
@@ -570,8 +586,8 @@ export function memberLeg(f,u) {
   if(u!==f.maker && u!==f.taker) return null;
   const maker=u===f.maker, opening=f.makerSide!==f.d;
   const sell=maker?f.makerSell:f.sell, p=maker && opening?100-f.p:f.p;
-  const principal=f.q*p*10000, fee=maker?0:f.f;
-  return {x:maker?f.makerSide:f.d,p,q:f.q,sell,fee,principal,
+  const principal=amountOf(p,f.q,f), fee=maker?0:f.f;
+  return {x:maker?f.makerSide:f.d,p,q:f.q,face:faceOf(f),sell,fee,principal,
     type:opening?"開倉買入":sell?"轉讓賣出":"轉讓買入",
     seq:maker?f.makerOrder:f.seq,netCash:(sell?principal:-principal)-fee};
 }
@@ -582,8 +598,8 @@ export function positionSummary(m,u) {
   const out=(x,q)=>{
     const pos=S[x];
     if(q>pos.q) throw Error("持倉流水缺漏");
-    const cost=q===pos.q?pos.c:Math.round(pos.c*q/pos.q);
-    pos.q-=q;pos.c-=cost;
+    const cost=q===pos.q?pos.c:to8(pos.c*q/pos.q); // cost keeps 8 decimals
+    pos.q-=q;pos.c=to8(pos.c-cost);
     return cost;
   };
   for(const ev of [...m.fills].reverse().sort((a,b)=>a.seq-b.seq)) {
@@ -592,7 +608,7 @@ export function positionSummary(m,u) {
     if(l.sell){
       grossSales+=l.principal;
       netSales+=l.netCash;
-      resale+=l.netCash-out(l.x,l.q);
+      resale=to8(resale+l.netCash-out(l.x,l.q));
     } else {
       purchases+=l.principal;
       S[l.x].q+=l.q;S[l.x].c-=l.netCash;
@@ -600,8 +616,8 @@ export function positionSummary(m,u) {
   }
   const p=m.paid, pending=!!p?.states && p.states[u]!=="paid";
   const receivable=pending?p.due[u]:0;
-  const cost=S[0].c+S[1].c;
-  const settlement=p&&!pending?p.amounts[u]-cost:null;
+  const cost=to8(S[0].c+S[1].c);
+  const settlement=p&&!pending?to8(p.amounts[u]-cost):null;
   const a=m.adjust, refund=p?.feeRefunds?.[u]||0;
   const adjusted=a?a.credits[u]-a.recovered[u]:0;
   return {S,resale,purchases,grossSales,netSales,receivable,pending,cost,
@@ -609,7 +625,7 @@ export function positionSummary(m,u) {
 }
 export function marketAccounting(m) {
   const sum=(items,fn)=>items.reduce((a,x)=>a+fn(x),0);
-  const opening=sum(m.fills,f=>f.d===f.makerSide?0:f.q*U);
+  const opening=sum(m.fills,f=>f.d===f.makerSide?0:amountOf(100,f.q,f));
   const payouts=sum(m.paid?.amounts||[],v=>v);
   const refunds=sum(m.paid?.feeRefunds||[],v=>v);
   const adjusted=m.toReserve?.amount||0; // left the collateral for the tenant reserve
@@ -621,7 +637,7 @@ export function marketAccounting(m) {
 // Collateral in and out with its time, so any site day can show an opening and closing balance.
 export function marketFlows(m) {
   const p=m.paid, out=[];
-  for(const f of m.fills) if(f.d!==f.makerSide) out.push({time:f.time,kind:"opening",amount:f.q*U});
+  for(const f of m.fills) if(f.d!==f.makerSide) out.push({time:f.time,kind:"opening",amount:amountOf(100,f.q,f)});
   (p?.amounts||[]).forEach((v,u)=>{if(v)out.push({time:p.creditedAt?.[u]??p.at,kind:"payouts",amount:-v})});
   if(m.toReserve) out.push({time:m.toReserve.at,kind:"adjusted",amount:-m.toReserve.amount});
   return out;

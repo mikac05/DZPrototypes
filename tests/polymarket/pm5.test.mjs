@@ -417,5 +417,5 @@ test("13.11 a scheduled market keeps the fee it was published with",()=>{
   s.ops.cfg.feeR=.05;
   advance(s,s.now+60000);
   assert.equal(m.on,true);
-  assert.deepEqual(m.terms,{model:"fixed",k:.04,r:.03});
+  assert.deepEqual(m.terms,{model:"fixed",k:.04,r:.03,face:1});
 });

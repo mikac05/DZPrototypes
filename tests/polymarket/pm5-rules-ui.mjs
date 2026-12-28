@@ -261,17 +261,26 @@ try {
     }),
     scene("fee terms lock at listing", async ({ o, op, state, member, text }) => {
       await op("nav:settings");
-      await o.locator("#cfgFeeModel").selectOption("fixed"); await o.locator("#cfgFeeR").fill("0.03"); await op("save-fee-cfg");
+      await o.locator("#cfgFeeModel").selectOption("fixed"); await o.locator("#cfgFeeR").fill("0.03");
+      // The currency follows the site. A face value is whole, and the smallest preset must buy a share (R1228.2).
+      assert.equal(await o.locator("#cfgCurrency").inputValue(), "U"); assert.ok(await o.locator("#cfgCurrency").isDisabled());
+      const face = async () => (await state())?.ops?.cfg?.faceValue ?? 1;
+      for (const [id, v, back] of [["#cfgFaceValue", "1.5", "1"], ["#cfgFaceValue", "100", "1"], ["#cfgFeeR", "0.03005", "0.03"]]) {
+        await o.locator(id).fill(v); await op("save-fee-cfg"); assert.equal(await face(), 1); await o.locator(id).fill(back);
+      }
+      await op("face:10"); assert.match(await o.locator("#faceNote").innerText(), /每份領 10 U，價格每格 0\.10/);
+      await op("save-fee-cfg"); assert.equal(await face(), 10);
       // A question never shown before takes the new terms; a listed one keeps its own.
       await op("nav:tree");
       await o.locator('[data-pick="3"]').check();
       await o.locator("#publishMode").selectOption("now").catch(() => {});
-      await op("publish-preview"); assert.match(await o.locator("dialog").innerText(), /固定 r = 0.03/);
+      await op("publish-preview"); assert.match(await o.locator("dialog").innerText(), /一份 10 U · 固定 r = 0.03/);
       await op("publish-confirm");
       const z = await state();
-      assert.deepEqual(z.ms[3].terms, { model: "fixed", k: 0.04, r: 0.03 });
+      assert.deepEqual(z.ms[3].terms, { model: "fixed", k: 0.04, r: 0.03, face: 10 });
       assert.equal(z.ms[0].terms, undefined);
-      await member("&m=0");
+      await member("&m=0"); assert.match(await text(".rules-brief"), /猜對每份 1 U/);
+      await member("&m=3"); assert.match(await text(".rules-brief"), /猜對每份 10 U/);
       assert.match(await o.locator("body").innerText(), /預測市場/);
     }),
   ]);

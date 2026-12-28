@@ -65,6 +65,7 @@ const list = [
   ["detail", "題目詳情", [
     ["detail", "題目詳情（交易中）", M, "規則預設展開；手機底部固定 YES、NO 價格，桌面右側固定下單區", { pc: 1 }],
     ["detail-hold", "題目詳情，有持倉", M, "你的持倉每邊一行，各有賣出鈕", { run: () => { both(); put(); }, pc: 1 }],
+    ["detail-idr", "大面額幣別（IDR 站）", "site=B&user=beta&m=3&side=YES&ticket=1", "幣別跟隨站點，一份總值 1,000 IDR；價格、快捷金額、手續費與餘額都用原幣，顯示 2 位小數", { run: () => { B.advance(s, s.ms[3].source.start); B.order(s, 3, 2, 1, false, 40, 100); put(); v("ordtype", "quick"); }, back: 1, pc: 1 }],
     ["detail-history", "成交紀錄", M, "每次 20 筆，異常價有標記", { run: () => { buy(); put(); c("history"); } }],
     ["detail-preopen", "即將開盤", A + "&m=3&side=YES", "只顯示開盤與截止時間，沒有底部價格列", { run: () => { B.setDisplay(s, s.ms[3], true); put(); }, back: 1 }],
     ["detail-paused", "已暫停", M, "停用買賣，持倉保留", { run: () => { buy(); B.setHold(s, s.ms[0], true); put(); }, back: 1 }],

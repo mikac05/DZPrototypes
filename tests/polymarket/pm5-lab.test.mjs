@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CASES } from "../../client/polymarket/pm5-lab-cases.js";
 import { play, verify, checks, actual } from "../../client/polymarket/pm5-lab.js";
-import { U, fee, initial, order, settle, setDisplay, openCase, reserveUsed, retryPayout, audit } from "../../client/polymarket/pm5-book.js";
+import { U, fee, initial, advance, chargedOpen, positionSummary, order, settle, setDisplay, openCase, reserveUsed, retryPayout, audit } from "../../client/polymarket/pm5-book.js";
 import { orderCheck, feeSeries, freezeJournal, autoCase, raiseCase, noteCase, releaseCase, closeCase, adoptResult, adjust, reference } from "../../client/polymarket/pm5-rules.js";
 
 for (const c of CASES) test(`${c.id} ${c.title}`, () => {
@@ -120,8 +120,58 @@ test("only a person lifts a hold, whatever else changes", () => {
 test("freeze journal V10 and cumulative fee rounding", () => {
   const j = freezeJournal(60, 10, [{ ref: "x", p: 55, q: 4, f: 39600 }], 6);
   assert.deepEqual([j.hold, j.captures[0].amount, j.kept, j.released], [6100000, 2239600, 3600000, 260400]);
-  const r = feeSeries(Array.from({ length: 100 }, () => ({ p: 60, q: 1 })), "curve", 0.04, 10000);
-  assert.equal(r.at(-1).total, 960000);
+  // 7 x 0.0425 x 0.37 x 0.63 = 0.06934725 U a fill; ten fills charge 0.6935, not 10 x 0.0693.
+  const r = feeSeries(Array.from({ length: 10 }, () => ({ p: 37, q: 7 })), "curve", 0.0425);
+  assert.deepEqual([r[0].raw, r[0].charged, r[1].charged, r.at(-1).exact, r.at(-1).total], [69347.25, 69300, 69400, 693472.5, 693500]);
+});
+test("a site with a face value of 1000 trades, charges and pays in its own currency", () => {
+  const s = initial("B"), m = s.ms[3];
+  assert.deepEqual([s.currency, s.cash[0], m.terms.face], ["IDR", 1000000 * U, 1000]);
+  advance(s, m.source.start);
+  // 10 YES at 60% = 6000, peak fee 10 x 1000 x 0.04 x 0.25 = 100
+  assert.equal(order(s, 3, 0, 0, false, 60, 10).charge, 6100 * U);
+  assert.equal(chargedOpen(s, 0), 6000 * U);
+  // The taker pays 4000 plus 10 x 1000 x 0.04 x 0.24 = 96
+  const r = order(s, 3, 1, 1, false, 40, 10);
+  assert.deepEqual([r.cost, r.fees, m.pot], [4000 * U, 96 * U, 10000 * U]);
+  assert.ok(audit(s));
+  // Limits follow the currency: 500 x 1000 per order.
+  assert.equal(orderCheck(s, m, 2, 0, false, 60, 833, false), null);
+  assert.equal(orderCheck(s, m, 2, 0, false, 60, 834, false).code, "ORDER_LIMIT");
+  const v = structuredClone(s);
+  advance(s, m.source.officialEnd);
+  settle(s, m, m.optionMap.find((o) => o.outcome === "YES").id);
+  assert.deepEqual([s.cash[0], s.cash[1]], [1004000 * U, 995904 * U]);
+  assert.ok(audit(s));
+  const n = v.ms[3];
+  advance(v, n.source.officialEnd);
+  raiseCase(v, n, "result", "void", { results: [-1] });
+  adoptResult(v, n, -1, 0, who);
+  assert.deepEqual([v.cash[0], v.cash[1]], [999000 * U, 1001000 * U]); // 5000 each, fee back
+  assert.ok(audit(v));
+  // 7 x 1000 x 0.0425 x 0.37 x 0.63 = 69.34725, charged 69.3473
+  assert.equal(fee(37, 7, { model: "curve", k: 0.0425, r: 0, face: 1000 }), 69347300);
+});
+test("a new face value applies only to questions listed later", () => {
+  const s = initial("A");
+  s.ops = { cfg: { feeModel: "curve", feeK: 0.04, feeR: 0.02, faceValue: 10 } };
+  advance(s, s.ms[3].source.start);
+  setDisplay(s, s.ms[3], true);
+  setDisplay(s, s.ms[0], false);
+  setDisplay(s, s.ms[0], true);
+  assert.deepEqual([s.ms[3].terms.face, s.ms[0].terms], [10, undefined]);
+  order(s, 3, 0, 0, false, 60, 1);
+  assert.equal(chargedOpen(s, 0), 6 * U);
+  assert.ok(audit(s));
+});
+test("position cost keeps 8 decimals", () => {
+  const s = initial("A"), m = s.ms[2];
+  order(s, 2, 2, 1, false, 63, 3);
+  order(s, 2, 0, 0, false, 37, 3); // 1.11 + fee 0.0280 = 1.138
+  order(s, 2, 1, 0, false, 37, 1);
+  order(s, 2, 0, 0, true, 37, 1);  // fee 0.0093, so 0.3607 - 1.138 / 3
+  assert.equal(positionSummary(m, 0).resale, -18633.33);
+  assert.equal(positionSummary(m, 0).cost, 758666.67);
 });
 const refused = (ops) => { const f = play(ops).at(-1); assert.ok(f.error, JSON.stringify(ops.at(-1))); return f; };
 const case40 = CASES.find((c) => c.id === "40").setup;
@@ -135,16 +185,19 @@ test("fee terms lock at first listing; rounding follows the running total", () =
   const s = initial("A"), m = s.ms[3];
   s.ops = { cfg: { feeModel: "fixed", feeK: 0.04, feeR: 0.03 } };
   setDisplay(s, m, true);
-  assert.deepEqual(m.terms, { model: "fixed", k: 0.04, r: 0.03 });
+  assert.deepEqual(m.terms, { model: "fixed", k: 0.04, r: 0.03, face: 1 });
   setDisplay(s, m, false);
   s.ops.cfg.feeModel = "curve";
   setDisplay(s, m, true);
   assert.equal(m.terms.model, "fixed");
   assert.equal(s.ms[0].terms, undefined); // already listed, keeps the default
   const z = initial("A"), n = z.ms[2];
-  n.terms = { model: "curve", k: 0.00005, r: 0 };
+  n.terms = { model: "curve", k: 0.0425, r: 0 };
   for (let j = 0; j < 4; j++) order(z, 2, 0, 0, false, 51, 1);
-  assert.equal(order(z, 2, 1, 1, false, 49, 4).fees, fee(49, 4, n.terms));
+  const split = order(z, 2, 1, 1, false, 49, 4); // 4 x 0.01062075 = 0.042483
+  assert.equal(split.fees, 42500);
+  assert.equal(split.fees, fee(49, 4, n.terms));
+  assert.ok(z.ledger.every((e) => e.delta % 100 === 0), "every wallet entry fits 0.0001 U");
   assert.ok(audit(z));
 });
 test("order limits use site defaults and lower market limits; IOC skips resting caps", () => {
