@@ -1454,3 +1454,24 @@ dialog.market-side{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(6
 .area-icon{flex:1 1 200px;border:1px dashed var(--border);border-radius:5px;padding:16px;display:grid;gap:8px;justify-items:center;color:var(--muted);text-align:center}
 .area-icon span{font-size:24px;line-height:1}
 .areas td .btn.danger{background:none;border-color:transparent}
+
+/* Settings: one tab per job, live result next to the price form */
+.stack{display:grid;gap:14px}
+.stack>*{min-width:0}
+.stack .form-grid{align-items:start}
+.stack h3{margin:0;font-size:14px;color:var(--text-strong)}
+.stack.split{border-top:1px solid var(--border);padding-top:16px}
+.cfg-tabs{border:1px solid var(--border);border-radius:6px 6px 0 0;margin-bottom:16px;overflow:auto;white-space:nowrap;flex-wrap:nowrap}
+.cfg-tabs .tab-btn{flex:none;min-height:46px;font-size:14px}
+.cfg-tabs .dirty::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--warn)}
+.price-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:16px;align-items:start}
+.settings-grid{align-items:start}
+.save-row{display:flex;align-items:center;gap:12px}
+.draft-note{display:none;font-size:12.5px;color:var(--warn)}
+.dirty .draft-note{display:inline}
+.price-chip{display:flex;align-items:center;justify-content:space-between;width:180px;margin:0 auto 12px;padding:8px 14px;border:1px solid #2fa84f;border-radius:8px;color:#4bb866;background:rgba(47,168,79,.12);font-weight:700}
+.price-chip b{display:grid;justify-items:end;font-size:18px;line-height:1.2}
+.price-chip small{font-size:12px;font-weight:500}
+.quote{display:grid;grid-template-columns:30px 36px;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+.quote b{text-align:right;color:var(--text-strong);font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.price-grid{grid-template-columns:minmax(0,1fr)}}

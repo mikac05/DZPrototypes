@@ -1,7 +1,13 @@
 // Synthetic accounts, integer micro-units of the site currency, prices in percent of the face value. No remote calls.
 export const U = 1000000,
   // Every amount is in the site's own currency, never converted. face = what one correct share pays (R1228.2).
-  SITES = { A: { currency: "U", face: 1 }, B: { currency: "IDR", face: 1000 } },
+  // lang = the only language question text comes in. listed = questions on show at the start; seeded = with demo offers.
+  SITES = {
+    A: { currency: "U", face: 1, zone: "Asia/Taipei", lang: "zh-TW", listed: [0, 1, 2], seeded: true },
+    B: { currency: "IDR", face: 1000, zone: "America/New_York", lang: "en", listed: [3] },
+    C: { currency: "INR", face: 10, zone: "Asia/Kolkata", lang: "en", listed: [0, 1, 2], seeded: true },
+  },
+  siteId = (v) => (Object.hasOwn(SITES, v) ? v : "A"),
   siteUnit = (s) => (s.currency && SITES[s.site]) || SITES.A,
   currencyOf = (s) => s.currency ?? "U",
   // Takes a market, or anything that carries its face value: terms, an order or a fill.
@@ -125,11 +131,11 @@ export function block(c) {
 }
 export const now0 = Date.parse("2027-01-01T12:00:00Z");
 export function initial(site = "A") {
-  const { currency, face } = SITES[site], opening = 1000 * face * U;
+  const { currency, face, zone, listed, seeded } = SITES[site], opening = 1000 * face * U;
   const s = {
     site, currency, opening, cases: [],
     now: now0,
-    zone: site === "A" ? "Asia/Taipei" : "America/New_York",
+    zone,
     seq: 0,
     cash: [opening, opening, opening, opening],
     ledger: [],
@@ -139,12 +145,12 @@ export function initial(site = "A") {
       id: i,
       optionMap: structuredClone(c.options),
       question: c.title,
-      on: !block(c) && (site === "A" ? i < 3 : i === 3),
+      on: !block(c) && listed.includes(i),
       pos: Array.from({ length: 4 }, () => [0, 0]),
       pot: 0,
       orders: [],
       fills: [],
-      visible: !block(c) && (site === "A" ? i < 3 : i === 3),
+      visible: !block(c) && listed.includes(i),
       paused:false, hold:false, source:sourceFor(c,i),
       participantSource:"member", fundingAccount:null, poolId:null, poolVersion:null,
       paid: null,
@@ -152,7 +158,7 @@ export function initial(site = "A") {
     })),
   };
   if (face !== 1) for (const m of s.ms) if (m.on) m.terms = { ...TERMS, face };
-  if (site === "A") {
+  if (seeded) {
     // A separate demo participant provides real, cancellable depth.
     order(s, 0, 2, 1, false, 40, 100);
     order(s, 0, 2, 0, false, 55, 80);

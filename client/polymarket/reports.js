@@ -2,7 +2,7 @@ import { WHY, currencyOf } from "./pm5-book.js";
 // Host navigation stays intact. This local preview only has a prediction-market data source.
 const labels={betsSite:"投注紀錄",ledgerSite:"帳變紀錄",gamesSite:"遊戲統計",dailySite:"營運統計"};
 const heads={
-  betsSite:["成交時間","成交單號","原委託","會員","題目與選項","交易","份數 × 單價","成交本金","手續費","淨收支"],
+  betsSite:["成交時間","成交單號","原委託","會員","題目與選項","交易","份數 × 價格","成交本金","手續費","淨收支"],
   ledgerSite:["變動時間","會員","會員 UID","錢包","帳變類型","說明","變動前","變動後","變動金額","關聯單號"],
   gamesSite:["分類","交易人數","會員側筆數","撮合次數","成交份數","手續費淨額","派付","補派","追回"],
   dailySite:["統計日期","撮合次數","成交份數","派付","補派","追回","手續費淨額","交易人數"]
@@ -13,6 +13,8 @@ let filters={},offset=0,product="pm";
 export function clearReport(){filters={};offset=0;product="pm"}
 export function report(name,s,fills,users,fmt,esc){
   const money=x=>String(x/1e6);
+  // Tables always show 2 to 4 decimals, so amounts line up.
+  const cash=x=>(x/1e6).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:4});
   const dateFmt=new Intl.DateTimeFormat("sv-SE",{timeZone:s.zone});
   const day=ts=>dateFmt.format(ts);
   const inRange=ts=>(!filters.start||day(ts)>=filters.start)&&(!filters.end||day(ts)<=filters.end);
@@ -26,21 +28,21 @@ export function report(name,s,fills,users,fmt,esc){
     (!filters.type||e.type===filters.type)&&matches("ref",refText(e)));
   const stats=(sides,entries)=>{
     const trades=new Map(sides.map(r=>[r.tradeId,r.q]));
-    const sum=test=>entries.reduce((v,e)=>v+(test(e)?e.delta:0),0), of=type=>money(sum(e=>e.type===type));
+    const sum=test=>entries.reduce((v,e)=>v+(test(e)?e.delta:0),0), of=type=>cash(sum(e=>e.type===type));
     return {people:new Set(sides.map(r=>r.u)).size,trades:trades.size,
       shares:[...trades.values()].reduce((v,q)=>v+q,0),
       // Fees come from the fills. A fee returned on a void lowers the day it is paid back.
-      fees:money(sides.reduce((v,r)=>v+r.fee,0)-sum(e=>e.type==="退款"&&e.why==="fee")),
-      paid:of("派付"),extra:of("補派"),back:money(-sum(e=>e.type==="追回"))};
+      fees:cash(sides.reduce((v,r)=>v+r.fee,0)-sum(e=>e.type==="退款"&&e.why==="fee")),
+      paid:of("派付"),extra:of("補派"),back:cash(-sum(e=>e.type==="追回")||0)};
   };
   const all=stats(items,ledger);
   const dates=[...new Set([...items,...ledger].map(x=>day(x.time)))].sort().reverse();
   const rows={
     betsSite:items.map(r=>[fmt(r.time),r.fillId,r.orderId,users[r.u].name+" · "+users[r.u].masked,
-      r.marketTitle+" "+(r.side?"NO":"YES"),r.type,r.q+" × "+(r.p*(r.face??1)/100).toFixed(2),
-      money(r.principal),money(r.fee),money(r.netCash)]),
+      r.marketTitle+" "+(r.side?"NO":"YES"),r.type,r.q+" × "+r.p+"%",
+      cash(r.principal),cash(r.fee),cash(r.netCash)]),
     ledgerSite:ledger.map(e=>[fmt(e.time),users[e.u].name,users[e.u].masked,"主錢包",e.type,WHY[e.why]?.[0]||"—",
-      money(e.before),money(e.after),money(e.delta),refText(e)]),
+      cash(e.before),cash(e.after),cash(e.delta),refText(e)]),
     gamesSite:dates.length?[["預測市場",all.people,items.length,all.trades,all.shares,all.fees,all.paid,all.extra,all.back]]:[],
     dailySite:dates.map(d=>{
       const r=stats(items.filter(f=>day(f.time)===d),ledger.filter(e=>day(e.time)===d));

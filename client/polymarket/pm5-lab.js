@@ -380,7 +380,7 @@ export function mount(root) {
     const json = JSON.stringify({ case: ui.id || "自由操作", ops: ui.ops, actual: actual(frames.at(-1)?.state || start(), frames) });
     const series = feeSeries(Array.from({ length: ui.fn }, () => ({ p: ui.fp, q: ui.fq })), ui.fm, ui.fr, ui.ff);
     root.innerHTML = zh(`
-      <p>選一個情境逐步看，或直接下單。可用鍵盤 ← → 逐步切換。每一步都由 Demo 的撮合引擎實際執行，資料只存在這個頁面。價格以一份總值 1 U 舉例，費率預設曲線 0.04。</p>
+      <p>選一個情境逐步看，或直接下單。可用鍵盤 ← → 逐步切換。每一步都由 Demo 的撮合引擎實際執行，資料只存在這個頁面。價格以一份總值 1 U 舉例，0.60 就是會員看到的 60%，費率預設曲線 0.04。</p>
       <div class="lab-bar"><label>情境<select id="lab-case"><option value="">自由操作（空市場）</option>${groups.map((g) => `<optgroup label="${g}">${CASES.filter((x) => x.group === g).map((x) => `<option value="${x.id}" ${x.id === ui.id ? "selected" : ""}>${x.id}　${x.title}</option>`).join("")}</optgroup>`).join("")}</select></label>
         <div class="lab-row">${btn("prev", "上一步", "", !ui.at)}${btn("next", "下一步", "lab-main", end)}${btn("play", ui.timer ? "停止" : "自動播放", "", !ui.ops.length)}${btn("end", "到最後", "", end)}${btn("restart", "重來", "", !ui.at)}</div></div>
       <p class="lab-meta">${c ? `<strong>${c.title}</strong>　規則 §${c.rule}　<span class="lab-tag">${c.setup.some((op) => ["void", "correct", "limits", "nextday", "quote", "retro"].includes(op[0])) ? "引擎＋規則模組" : "引擎實算"}</span>` : "<strong>自由操作</strong>"}</p>
