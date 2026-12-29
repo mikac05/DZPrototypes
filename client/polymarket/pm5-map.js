@@ -129,7 +129,7 @@ const list = [
     ["settle-void", "作廢與退費", MY, "退費獨立一行", { run: () => { buy(); end(); voided(); timeline(); }, back: 1 }],
     ["settle-fixing", "官方更正，處理中", MY, "不預先說會扣款", { run: () => { buy(); end(); pay(); notice(1); timeline(); }, back: 1 }],
     ["settle-early", "人工核定補款", MY, "寫明補了多少，與派付分開", { run: () => { buy(); end(); R.raiseCase(s, s.ms[0], "close", "demo"); R.adjust(s, s.ms[0], [{ u: 1, amount: 5e6 }], 5e8, who); R.releaseCase(s, s.ms[0], who); pay(); timeline(); }, back: 1 }],
-    ["settle-overpaid", "更正後多領", MY, "由客服聯繫，不自動扣款", { run: () => { buy(); end(); pay(); notice(1); adopt(1); timeline(); }, back: 1 }],
+    ["settle-overpaid", "更正後多領", MY, "顯示多領金額，不自動扣款", { run: () => { buy(); end(); pay(); notice(1); adopt(1); timeline(); }, back: 1 }],
   ]],
   ["wallet", "錢包與帳戶", [
     ["wallet", "錢包帳變", A + "&view=wallet", "下單扣款、退款逐筆列出原因和委託號，每筆都有變動後餘額", { run: () => { both(); B.order(s, 1, 1, 0, false, 50, 20); B.order(s, 1, 1, 0, false, 45, 10); B.cancelOrders(s, s.ms[1], (o) => o.u === 1 && o.p === 45, "user"); put(); }, pc: 1 }],

@@ -65,13 +65,14 @@ try {
       await member("&view=my"); await act("mytab:settle");
       const body = await text(".mybody");
       assert.match(body, /結果改為 NO/);
-      assert.match(body, /多領 ₹1,000\.00，客服會聯繫，不自動扣款/);
+      assert.match(body, /多領 ₹1,000\.00，不會自動扣款/);
+      assert.doesNotMatch(body, /客服|申訴/); // no support cases or appeals (R1229.3)
       await member("&m=0");
       assert.match(await text(".d-ticket"), /官方結果為 NO/);
       await step("adjust", id, { fill: [[1, "-300"]] });
       assert.equal((await state()).cash[1], z.cash[1], "consent evidence is required");
       await open(id);
-      await step("adjust", id, { reason: "Synthetic consent", fill: [[1, "-300", "CS-1"]] });
+      await step("adjust", id, { reason: "Synthetic consent", fill: [[1, "-300", "Written consent"]] });
       await member("&view=wallet");
       assert.match(await text(".wallet"), /追回/);
       assert.match(await text(".wallet"), /會員同意返還/);
@@ -84,7 +85,7 @@ try {
       const w = await state();
       assert.ok(w.cases[0].closedAt); assert.equal(w.cash[1], z.cash[1] - 30 * U, "closing never touches the wallet");
       assert.deepEqual(w.cases[0].log.map((e) => e.act), ["notice", "adopt", "adjust", "adjust", "close"], "every step leaves a record");
-      assert.match(await o.locator(".case-log").innerText(), /結案[\s\S]*追回 ₹300\.00（CS-1）[\s\S]*補派 ₹1,000\.00[\s\S]*採用官方結果：NO[\s\S]*YES → NO/);
+      assert.match(await o.locator(".case-log").innerText(), /結案[\s\S]*追回 ₹300\.00（Written consent）[\s\S]*補派 ₹1,000\.00[\s\S]*採用官方結果：NO[\s\S]*YES → NO/);
       assert.equal(await o.locator('[data-a^="case-act"]').count(), 0);
       await exit();
       await p.goto(`${url}/client/polymarket/self.html?site=A&user=beta&view=my&lang=en`); await act("mytab:settle");
@@ -111,6 +112,21 @@ try {
       await o.goto(`${url}/backoffice/polymarket/self.html?site=C&page=events`);
       assert.deepEqual((await o.locator("td.quotes").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim()), ["YES 60% NO 45%", "YES 68% NO 37%", "YES — NO —"]);
       await op("nav:bets"); assert.match(await o.locator("main").innerText(), /60% × 16[\s\S]*每份 ₹6\.00/);
+    }),
+    scene("order details are read-only: no support cases or appeals (R1229.3)", async ({ p, o, act, op, state, buy, member, text }) => {
+      await buy();
+      const before = await state();
+      await op("nav:bets");
+      assert.doesNotMatch(await o.locator("body").innerText(), /客服|追單/);
+      await o.locator('[data-a^="trace-order:"]').first().click();
+      const d = o.locator("dialog[open]");
+      assert.match(await d.innerText(), /委託明細[\s\S]*目前持倉[\s\S]*關聯成交明細/);
+      assert.doesNotMatch(await d.innerText(), /客服|申訴/);
+      assert.equal(await d.locator("input, textarea, .btn.primary").count(), 0);
+      assert.deepEqual((await state()).ms, before.ms); assert.equal((await state()).ops?.tickets, undefined);
+      await member("&view=my"); await act("mytab:settle");
+      assert.equal(await p.locator('[data-a="appeal"]').count(), 0);
+      assert.match(await text(".r-service"), /客服/, "the site's own contact link stays");
     }),
     scene("limits", async ({ p, o, act, op, state, buy, member, text }) => {
       await op("nav:settings"); await op("cfg-tab:limits");

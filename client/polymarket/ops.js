@@ -70,7 +70,7 @@ const WALKTHROUGH = [
   {
     title: "5 / 5　查成交與對帳",
     page: "bets",
-    text: "「成交明細」查原單與建立客服案件。「投注紀錄」的預測市場分頁只列實際成交。「財務與對帳」分列履約收支、會員交易損益和租戶手續費。",
+    text: "「成交明細」查原單、帳變與結算。「投注紀錄」的預測市場分頁只列實際成交。「財務與對帳」分列履約收支、會員交易損益和租戶手續費。",
   },
 ];
 
@@ -164,7 +164,6 @@ function defaultOps(baseState) {
     markets,
     homeAreas: defaultAreas(),
     schedules: [],
-    tickets: [],
     auditLog: [],
     timeline: [],
     auditSeq: 0,
@@ -197,7 +196,7 @@ function hydrate(raw) {
     }
     base.ops.homeAreas = Array.isArray(base.ops.homeAreas) ? base.ops.homeAreas : defaultAreas();
     base.ops.schedules = Array.isArray(base.ops.schedules) ? base.ops.schedules : [];
-    base.ops.tickets = Array.isArray(base.ops.tickets) ? base.ops.tickets : [];
+    delete base.ops.tickets; // older demo data kept support cases here
     base.ops.auditLog = Array.isArray(base.ops.auditLog) ? base.ops.auditLog : [];
     base.ops.timeline = Array.isArray(base.ops.timeline) ? base.ops.timeline : [];
     base.ops.auditSeq = Number.isSafeInteger(base.ops.auditSeq) ? base.ops.auditSeq : base.ops.auditLog.length;
@@ -1164,7 +1163,7 @@ function openIssue(z, m, kind, text, opt = {}) {
 function openNewCase() {
   const list = s.ms.filter((m) => known(m) && !openCase(s, m));
   openDialog("人工開案", `<div class="callout info">開案後，這場會先停盤、撤銷掛單並暫停派付。已經派付完成的場次只建立案件。</div>
-    <div class="field"><label>場次</label><select id="caseMarket">${list.map((m) => `<option value="${m.id}">${esc(C[m.id].title)}</option>`).join("")}</select></div>${caseReasonField("例：客服案件 CS-1019，會員反映結果有誤", "開案原因")}`,
+    <div class="field"><label>場次</label><select id="caseMarket">${list.map((m) => `<option value="${m.id}">${esc(C[m.id].title)}</option>`).join("")}</select></div>${caseReasonField("例：會員反映結果有誤，附官方公告連結", "開案原因")}`,
     `<button class="btn" data-a="dlg-close">取消</button><button class="btn primary" data-a="case-new-save" ${list.length ? "" : "disabled"}>確認開案</button>`);
 }
 function saveNewCase() {
@@ -1676,7 +1675,7 @@ function renderBetsPage() {
                     <th>手續費（${cur()}）</th>
                     ${validBetCoef ? `<th>有效投注試算（${cur()}）</th>` : ""}
                     <th>狀態</th>
-                    <th>追單</th>
+                    <th>明細</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2128,11 +2127,10 @@ function openOrderTraceDialog(marketId, seq, u) {
   const mb = MEMBERS[u];
   const fills = m.fills.filter(f=>memberLeg(f,u)?.seq===seq);
   const openOrder = m.orders.find((o) => o.n === seq && o.u === u);
-  const tickets = s.ops.tickets.filter((t) => t.marketId === marketId && t.orderSeq === `${site}-O${seq}`);
   const deidRef = `DEID-${site}-M${marketId}-O${seq}-${(u + 7) * 13}`;
 
   openDialog(
-    `客服追單詳情 · ${site}-O${seq}`,
+    `委託明細 · ${site}-O${seq}`,
     `
       <div class="callout info">
         轉交系統商時，請只提供去識別參考碼 <code>${deidRef}</code>。
@@ -2144,7 +2142,6 @@ function openOrderTraceDialog(marketId, seq, u) {
         <div class="kv-row"><span>剩餘未成交掛單</span><strong>${openOrder ? `${openOrder.sell ? "賣" : "買"} ${sideLabel(openOrder.d)} ${openOrder.q} 份 @ ${quote(openOrder.p, openOrder)}` : "無剩餘掛單"}</strong></div>
         <div class="kv-row"><span>結算狀態</span><strong>${marketStatus(m).label}</strong></div>
         ${moneyTrail(m, u)}
-        ${tickets.map((t) => `<div class="kv-row"><span>客服案件 ${t.id}　${fmtShort(t.createdAt)}</span><strong>${esc(t.summary)}</strong></div>`).join("")}
       </div>
       <div>
         <details class="source-info"><summary>相關帳變與持倉流水</summary>
@@ -2163,15 +2160,8 @@ function openOrderTraceDialog(marketId, seq, u) {
             : `<p class="text-muted">此單目前尚未產生成交。</p>`
         }
       </div>
-      <div class="field">
-        <label>客服案件備註</label>
-        <input id="ticketSummary" type="text" placeholder="例：會員詢問成交費率或結算差額明細">
-      </div>
     `,
-    `
-      <button class="btn" data-a="dlg-close">關閉</button>
-      <button class="btn primary" data-a="create-ticket:${marketId}:${seq}:${u}:${deidRef}">建立客服案件</button>
-    `,
+    `<button class="btn" data-a="dlg-close">關閉</button>`,
   );
 }
 
@@ -3099,40 +3089,6 @@ function handleAction(actionStr) {
     return;
   }
 
-  // Create customer service ticket
-  if (cmd === "create-ticket") {
-    const [, mId, seq, uStr, deidRef] = parts;
-    const summary = $("#ticketSummary")?.value?.trim() || "會員查詢成交與結算明細";
-    let createdTkId = "";
-    commit(
-      (z) => {
-        const tkId = "CS-" + Date.now().toString(36).slice(-4).toUpperCase();
-        createdTkId = tkId;
-        z.ops.tickets.unshift({
-          id: tkId,
-          createdAt: z.now,
-          memberId: Number(uStr),
-          marketId: Number(mId),
-          orderSeq: `${site}-O${seq}`,
-          status: "處理中",
-          summary,
-          deidRef,
-        });
-        return `已建立客服案件 ${tkId}，請到既有客服系統跟進。`;
-      },
-      "",
-      (z) => ({
-        op: "建立客服案件",
-        biz: createdTkId,
-        caseId: createdTkId,
-        after: { market: marketBiz(z, Number(mId)), order: `${site}-O${seq}`, summary },
-        detail: `建立客服案件：${summary}`,
-      }),
-    );
-    closeDialog();
-    return;
-  }
-
   // Settings saves
   if (cmd === "cfg-tab") { ui.cfgTab = parts[1]; render(); $(`[data-a="cfg-tab:${parts[1]}"]`)?.focus(); return; }
   if (cmd === "save-fee-cfg") {
@@ -3704,13 +3660,13 @@ function sampleState() {
   for (const id of [0, partial, returned, kept]) settle(z, z.ms[id], C[id].result);
   at(130); demoNotice(z, z.ms[returned], 1);
   at(132); step(returned, "adopt", "供應商修訂版更正進球時間", { d: 1 }); credit(returned, "依修訂版差額補派");
-  at(134); step(returned, "adjust", "會員同意返還", { rows: [{ u: 1, amount: -25 * F * U, basis: "客服案件 CS-1019，會員書面同意" }] });
+  at(134); step(returned, "adjust", "會員同意返還", { rows: [{ u: 1, amount: -25 * F * U, basis: "會員書面同意" }] });
   at(136); step(returned, "close", "差額已補派並全數追回");
   at(137); demoNotice(z, z.ms[kept], 1);
   at(138); step(kept, "note", "更正公告已超過原約的更正期限"); step(kept, "close", "維持原結果，依原約第 5 條");
   at(140); trade(2, 1, 0, 20); demoNotice(z, z.ms[partial], 1);
   at(142); step(partial, "adopt", "官方更正比賽紀錄", { d: 1 }); credit(partial, "依更正後結果補派");
-  at(146); step(partial, "adjust", "會員先返還一部分", { rows: [{ u: 0, amount: -15 * F * U, basis: "客服案件 CS-1023，會員書面同意" }] });
+  at(146); step(partial, "adjust", "會員先返還一部分", { rows: [{ u: 0, amount: -15 * F * U, basis: "會員書面同意" }] });
   at(148); step(partial, "note", `會員同意下月 10 日前返還其餘 ${withSymbol(num(25 * F), z)}`);
   at(150); demoRetroClose(z, z.ms[2]); demoRuleChange(z, z.ms[3]);
   demoNotice(z, z.ms[0], 1); demoNotice(z, z.ms[1], -1);
