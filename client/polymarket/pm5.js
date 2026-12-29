@@ -459,10 +459,10 @@ function fixText(m, who = u) {
   if (fixing(m)) return t(`官方已更正為 ${side(newResult(m))}，本站處理中`, `Corrected to ${side(newResult(m))}; processing`);
   const got = m.adjust?.credits[who], back = m.adjust?.recovered[who], left = overpaid(m, who);
   return [
-    m.final ? t(`官方更正，結果改為 ${side(m.final.d)}`, `Corrected: result is now ${side(m.final.d)}`) : got || back ? t("人工核定", "Reviewed by support") : "",
+    m.final ? t(`官方更正，結果改為 ${side(m.final.d)}`, `Corrected: result is now ${side(m.final.d)}`) : got || back ? t("人工核定", "Manually reviewed") : "",
     got ? t(`補派 ${coin(money(got))}`, `${coin(money(got))} credited`) : "",
     back ? t(`已返還 ${coin(money(back))}`, `${coin(money(back))} returned`) : "",
-    left ? t(`多領 ${coin(money(left))}，客服會聯繫，不自動扣款`, `${coin(money(left))} overpaid; support will contact you, no automatic debit`) : "",
+    left ? t(`多領 ${coin(money(left))}，不會自動扣款`, `${coin(money(left))} overpaid; it will not be debited automatically`) : "",
   ].filter(Boolean).join(t("；", "; ")) || t("無", "None");
 }
 function fillRefId(f, who) {
@@ -1519,7 +1519,7 @@ function settleTab() {
     ${paid && !showRetry ? row(t("累計實際派付", "Actually credited"), coin(money(pi.paid))) : pi.paid > 0 ? row(t("已入帳部分", "Credited so far"), coin(money(pi.paid))) : ""}
     ${pi.refund ? row(t("退還手續費", "Fee refund"), coin(money(pi.refund))) : ""}
     ${paid && !showRetry ? row(t("本題損益（含費）", "P&L incl. fees"), coin(signed(totalPnl)), pnlCls(totalPnl)) : ""}
-    <div class="oact"><button data-a="walletM:${m.id}">${t("帳變紀錄", "Account ledger")}</button><button data-a="appeal">${t("申訴", "Appeal")}</button></div></article>`;
+    <div class="oact"><button data-a="walletM:${m.id}">${t("帳變紀錄", "Account ledger")}</button></div></article>`;
     })
     .join("")}</div>`;
 }
@@ -2183,8 +2183,6 @@ function act(a) {
     login();
   } else if (k === "deposit")
     return show(t("充值沿用站台錢包頁，原型未串接。", "Deposits use the site wallet page; not connected in this prototype."));
-  else if (k === "appeal")
-    return show(t("申訴沿用站台客服案件，原型未串接。", "Appeals use the site's support cases; not connected in this prototype."));
   else if (k === "checkHold") {
     s = read();
     if (pendingHold) {
