@@ -10,10 +10,11 @@ import {
   available,
   publish,
   marketGate, setDisplay, setHold, updateSource, retryPayout, closeAt, runSchedules, localInstant, scheduleDisplay,
-  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, free, quarantined, addQuestion, syncCatalog,
+  memberLeg, positionSummary, marketAccounting, cancelOrders, chargedOpen, free, quarantined, addQuestion, syncCatalog, refundsPending,
   U,
 } from "../../client/polymarket/pm5-book.js";
 import { raiseCase, releaseCase, adoptResult, adjust, heldFill, orderCheck, enforceLimits, DEFAULT_LIMITS } from "../../client/polymarket/pm5-rules.js";
+import { sampleTrades } from "../../client/polymarket/pm5-map.js";
 const withOps = (s) => {
   s.ops = { markets: Object.fromEntries(s.ms.map((m) => [m.id, { mode: "normal", version: 1 }])), cfg: { feeModel: "curve", feeK: 0.04, feeR: 0.02, limits: { ...DEFAULT_LIMITS }, marketLimits: {} } };
   return s;
@@ -418,4 +419,20 @@ test("13.11 a scheduled market keeps the fee it was published with",()=>{
   advance(s,s.now+60000);
   assert.equal(m.on,true);
   assert.deepEqual(m.terms,{model:"fixed",k:.04,r:.03,face:1});
+});
+test("the full My trades sample balances on every site and shows every state",()=>{
+  for(const site of ["A","B","C"]){
+    const s=syncCatalog(initial(site)), x=sampleTrades(s), mine=s.ms.filter(m=>m.pos[1][0]||m.pos[1][1]);
+    assert(audit(s));
+    const wallet=s.cash.reduce((a,v)=>a+v,0);
+    assert.equal(refundsPending(s,1),s.ms.flatMap(m=>m.canceled||[]).find(o=>o.refundPending).refund);
+    s.cash[1]+=1;assert.equal(audit(s),false);s.cash[1]-=1;assert.equal(wallet,s.cash.reduce((a,v)=>a+v,0));
+    assert.deepEqual([...new Set(mine.map(m=>marketGate(s,m).code))].sort(),["held","open","paused","pending","settled","unverified"]);
+    assert.deepEqual([...new Set(s.ms.flatMap(m=>m.canceled||[]).filter(o=>o.u===1).map(o=>o.why))].sort(),
+      ["closed","day","expired","halt","hidden","ioc","limit","source","user"]);
+    assert.deepEqual([...new Set(mine.flatMap(m=>m.paid?.states?.[1]||[]))].sort(),["failed","paid","unknown"]);
+    assert(mine.some(m=>m.paid?.void) && s.ms.some(m=>s.ops.markets[m.id]?.missed));
+    assert(s.ms[x.cancel.mid].orders.some(o=>o.n===x.cancel.n&&o.u===1));
+  }
+  syncCatalog(null);
 });

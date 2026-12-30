@@ -19,6 +19,7 @@ import {
   orderExpiry,
   orderCharge,
   chargedOpen,
+  refundsPending,
   cancelOrders,
   syncCatalog,
   openCase,
@@ -140,6 +141,8 @@ let site = siteId(params.get("site")),
 // ?state=<id> replays one entry of the screen map (pm5-map.js) on separate storage.
 const mapId = /^[\w-]+$/.exec(params.get("state") || "")?.[0],
   store = mapId ? `pm5.8-map-${mapId}-` : "pm5.8-";
+// The demo panel can switch to the full My trades sample and back; the normal demo data stays as it was.
+const sampleOn = /^my-all/.test(mapId || "");
 if (mapId) for (const k of [...Object.keys(SITES), "pref"]) localStorage.removeItem(store + k);
 const key = () => store + site,
   read = () => {
@@ -573,6 +576,7 @@ function summary() {
   return {
     av,
     res: chargedOpen(s, u),
+    refunding: refundsPending(s, u),
     value,
     unreal,
     realized,
@@ -633,7 +637,7 @@ function demo() {
   if (!demoOpen) return "";
   const sel = (id, opts, v) =>
     `<select id="${id}">${opts.map(([k, x]) => `<option value="${k}" ${String(k) === String(v) ? "selected" : ""}>${x}</option>`).join("")}</select>`;
-  return `<div class="demo-wrap open"><section id="demo-panel" class="demo-panel" role="dialog" aria-modal="false" aria-labelledby="demo-title" tabindex="-1"><header class="demo-h"><span id="demo-title">${I("flask")}<b>${t("合成示範", "Synthetic demo")}</b></span><button type="button" class="icon-btn" data-a="demo:close" aria-label="${t("關閉合成示範面板", "Close synthetic demo panel")}">${I("x")}</button></header><div class="demo-c"><p class="demo-note">${t("市場、會員、餘額、時間均為本機合成資料，無外部行情或真實錢包。", "Markets, members, balances and time are local synthetic data. No external quotes or real wallet.")}</p><div class="demo-f"><label>${t("會員帳戶", "Member account")}${sel("user", [["guest", t("訪客", "Guest")], [0, t("會員甲", "Alex")], [1, t("會員乙", "Blair")]], guest ? "guest" : u)}</label><label>${t("語系", "Language")}${sel("lang", [["zh-TW", "繁中"], ["zh-CN", "简中"], ["en", "EN"]], lang)}</label></div><div class="demo-tools">${inSite() ? "" : `<button type="button" class="demo-act" data-a="theme">${I(isLight() ? "moon" : "sun")}<span>${isLight() ? t("深色主題", "Dark theme") : t("淺色主題", "Light theme")}</span></button>`}<button type="button" class="demo-act" data-a="guide">${I("help")}<span>${t("操作說明", "How it works")}</span></button></div><button type="button" class="demo-reset" data-a="reset">${I("refresh")}<span>${t("重設本站示範", "Reset site demo")}</span></button><div class="demo-l">${links()}</div></div></section></div>`;
+  return `<div class="demo-wrap open"><section id="demo-panel" class="demo-panel" role="dialog" aria-modal="false" aria-labelledby="demo-title" tabindex="-1"><header class="demo-h"><span id="demo-title">${I("flask")}<b>${t("合成示範", "Synthetic demo")}</b></span><button type="button" class="icon-btn" data-a="demo:close" aria-label="${t("關閉合成示範面板", "Close synthetic demo panel")}">${I("x")}</button></header><div class="demo-c"><p class="demo-note">${t("市場、會員、餘額、時間均為本機合成資料，無外部行情或真實錢包。", "Markets, members, balances and time are local synthetic data. No external quotes or real wallet.")}</p><button type="button" class="demo-switch" role="switch" aria-checked="${sampleOn}" data-a="sample"><span><b>${t("有資料顯示", "Show sample data")}</b><small>${sampleOn ? t("關閉後回到原本的示範資料", "Turn off to return to your own demo data") : t("載入我的交易範例，含各種狀況", "Load My trades with every state")}</small></span><i aria-hidden="true"></i></button><div class="demo-f"><label>${t("會員帳戶", "Member account")}${sel("user", [["guest", t("訪客", "Guest")], [0, t("會員甲", "Alex")], [1, t("會員乙", "Blair")]], guest ? "guest" : u)}</label><label>${t("語系", "Language")}${sel("lang", [["zh-TW", "繁中"], ["zh-CN", "简中"], ["en", "EN"]], lang)}</label></div><div class="demo-tools">${inSite() ? "" : `<button type="button" class="demo-act" data-a="theme">${I(isLight() ? "moon" : "sun")}<span>${isLight() ? t("深色主題", "Dark theme") : t("淺色主題", "Light theme")}</span></button>`}<button type="button" class="demo-act" data-a="guide">${I("help")}<span>${t("操作說明", "How it works")}</span></button></div><button type="button" class="demo-reset" data-a="reset">${I("refresh")}<span>${t("重設本站示範", "Reset site demo")}</span></button><div class="demo-l">${links()}</div></div></section></div>`;
 }
 const footer = () =>
   `<footer class="foot"><small>${t("Prototype-only · 本機合成資料", "Prototype-only · Local synthetic data")}</small></footer>`;
@@ -1439,12 +1443,15 @@ function ordersTab() {
         hist.set(k, h);
       }
   const past = [...hist.values()].sort((a, b) => b.n - a.n);
-  return `<h2 class="sec">${t("目前委託", "Open orders")}</h2>${open || `<p class="muted">${t("沒有未成交的委託。", "No open orders.")}</p>`}
+  // Not in the book yet: no queue position, cannot fill, cannot be canceled (R1222.9).
+  const h = pendingHold,
+    waiting = h ? `<div class="panel list pend-debit"><div class="orow"><div><b>#${esc(h.ref)}</b> ${h.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(h.d)}<span class="st st-pending">${h.status === "timeout" ? t("待查", "Pending check") : t("扣款確認中", "Confirming charge")}</span><span${pLang()}>${title(h.i)}</span><small>${t("限價", "Limit")} ${quote(h.p, s.ms[h.i])} × ${h.q} ${sh()} · ${t("還沒排隊，也不會成交", "Not queued yet and cannot fill")}</small></div><div class="oact"><button type="button" data-a="checkHold">${t("查單確認", "Check status")}</button></div></div></div>` : "";
+  return `<h2 class="sec">${t("目前委託", "Open orders")}</h2>${waiting}${open || waiting || `<p class="muted">${t("沒有未成交的委託。", "No open orders.")}</p>`}
   <h2 class="sec">${t("已成交的委託", "Orders with fills")}</h2>${
     past.length
       ? `<div class="panel list">${past.map((h) => `<div class="orow"><div><b>#${oid(h.n)}</b> ${h.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(h.d)}<span${pLang()}>${title(h.m.id)}</span><small>${t(`成交 ${h.q} 份 · 均價 ${avgPct(h.cost, h.q, h.m)}`, `${h.q} filled · avg ${avgPct(h.cost, h.q, h.m)}`)}</small></div><div class="oact"><button data-a="fq:${h.n}">${t("看成交", "Fills")}</button></div></div>`).join("")}</div>`
       : `<p class="muted">${t("尚無成交的委託。", "No filled orders yet.")}</p>`
-  }${ended.length ? `<h2 class="sec">${t("已撤銷的委託", "Canceled orders")}</h2><div class="panel list ended">${ended.map((o) => `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}<span${pLang()}>${title(o.m.id)}</span><small>${why(o.why)} · ${fmtMs(o.time)}</small><small>${t(`限價 ${coin(px(o.p, o))} · 撤銷 ${o.q} / ${o.qty0} 份`, `Limit ${coin(px(o.p, o))} · ${o.q} / ${o.qty0} canceled`)} · ${o.sell ? t(`解除鎖定 ${o.q} 份`, `${o.q} shares unlocked`) : t(`退回 ${coin(money(o.refund))}`, `${coin(money(o.refund))} refunded`)}</small></div></div>`).join("")}</div>` : ""}`;
+  }${ended.length ? `<h2 class="sec">${t("已撤銷的委託", "Canceled orders")}</h2><div class="panel list ended">${ended.map((o) => `<div class="orow"><div><b>#${oid(o.n)}</b> ${o.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(o.d)}<span${pLang()}>${title(o.m.id)}</span><small>${why(o.why)} · ${fmtMs(o.time)}</small><small>${t(`限價 ${coin(px(o.p, o))} · 撤銷 ${o.q} / ${o.qty0} 份`, `Limit ${coin(px(o.p, o))} · ${o.q} / ${o.qty0} canceled`)} · ${o.sell ? t(`解除鎖定 ${o.q} 份`, `${o.q} shares unlocked`) : o.refundPending ? `<span class="warn-text">${t(`退款處理中 ${coin(money(o.refund))}，尚未加回餘額`, `Refund of ${coin(money(o.refund))} in progress, not in balance yet`)}</span>` : t(`退回 ${coin(money(o.refund))}`, `${coin(money(o.refund))} refunded`)}</small></div></div>`).join("")}</div>` : ""}`;
 }
 function fillRows() {
   const out = [];
@@ -1455,6 +1462,7 @@ function fillRows() {
           id: fillRefId(f, u),
           on: l.role === "taker" ? f.seq : f.makerOrder ?? null,
           m,
+          f,
           ...l,
           net: l.sell ? l.principal - l.fee : -(l.principal + l.fee),
           time: f.time,
@@ -1478,7 +1486,7 @@ function fillsHTML() {
     return `<p class="muted">${fillQuery.trim() ? t("查無此委託號或成交號。", "No fills match this order or fill ID.") : t("尚無成交紀錄。", "No fills yet.")}</p>`;
   return `<div class="tbl-wrap"><table class="tbl"><caption class="sr-only">${t("成交明細", "Fill history")}</caption><thead><tr><th scope="col">${t("成交號", "Fill ID")}</th><th scope="col">${t("委託號", "Order")}</th><th scope="col">${t("時間", "Time")}</th><th scope="col">${t("市場", "Market")}</th><th scope="col">${t("方向", "Side")}</th><th scope="col">${t("單價", "Price")}</th><th scope="col">${t("份數", "Shares")}</th><th scope="col">${t("角色", "Role")}</th><th scope="col">${t("手續費", "Fee")}</th></tr></thead><tbody>${rows
     .map((r) =>
-      `<tr><td data-l="${t("成交號", "Fill ID")}">${esc(r.id)}</td><td data-l="${t("委託號", "Order")}">${r.on != null ? "#" + oid(r.on) : "—"}</td><td data-l="${t("時間", "Time")}">${fmt(r.time)}</td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td><td data-l="${t("方向", "Side")}">${r.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(r.x)}</td><td data-l="${t("單價", "Price")}">${quote(r.p, r)}</td><td data-l="${t("份數", "Shares")}">${r.q}</td><td data-l="${t("角色", "Role")}">${r.role === "taker" ? t("吃單", "Taker") : t("掛單", "Maker")}</td><td data-l="${t("手續費", "Fee")}">${coin(money(r.fee))}</td></tr>`,
+      `<tr><td data-l="${t("成交號", "Fill ID")}">${esc(r.id)}</td><td data-l="${t("委託號", "Order")}">${r.on != null ? "#" + oid(r.on) : "—"}</td><td data-l="${t("時間", "Time")}">${fmt(r.time)}</td><td data-l="${t("市場", "Market")}"${pLang()}>${title(r.m.id)}</td><td data-l="${t("方向", "Side")}">${r.sell ? t("賣出", "Sell") : t("買入", "Buy")} ${tag(r.x)}</td><td data-l="${t("單價", "Price")}">${quote(r.p, r)} ${flagTag(r.m, r.f)}</td><td data-l="${t("份數", "Shares")}">${r.q}</td><td data-l="${t("角色", "Role")}">${r.role === "taker" ? t("吃單", "Taker") : t("掛單", "Maker")}</td><td data-l="${t("手續費", "Fee")}">${coin(money(r.fee))}</td></tr>`,
     )
     .join("")}</tbody></table></div>`;
 }
@@ -1502,7 +1510,8 @@ function settleTab() {
         paid = m.paid,
         pi = payoutInfo(m),
         showRetry = !!(paid && pi.state !== "paid" && pi.due > 0),
-        creditAt = paid ? paid.creditedAt?.[u] || paid.at : null;
+        creditAt = paid ? paid.creditedAt?.[u] || paid.at : null,
+        batch = paid?.amounts?.[u] || 0; // corrections have their own line below
       const step = (cls, ic, h, p) =>
         `<li class="${cls}"><i>${I(ic)}</i><div><b>${h}</b><small>${p}</small></div></li>`;
       const payStep = !paid
@@ -1511,10 +1520,10 @@ function settleTab() {
           ? step("fail", "alert", t("派付", "Payout"), t(`派付失敗 · 待入帳 ${coin(money(pi.owed))}，待補派`, `Failed · ${coin(money(pi.owed))} pending retry`))
           : showRetry
             ? step("warn", "alert", t("派付", "Payout"), t(`入帳待查 · 待入帳 ${coin(money(pi.owed))}`, `Unknown · ${coin(money(pi.owed))} pending check`))
-            : step("done", "check", t("派付", "Payout"), pi.due === 0 && pi.paid === 0 ? t("已結算（無應得）", "Settled (no payout due)") : t(`已入帳 ${coin(money(pi.paid))}${creditAt ? " · " + fmtMs(creditAt) : ""}`, `${coin(money(pi.paid))} credited${creditAt ? " · " + fmtMs(creditAt) : ""}`));
+            : step("done", "check", t("派付", "Payout"), !batch ? t("已結算（無應得）", "Settled (no payout due)") : t(`已入帳 ${coin(money(batch))}${creditAt ? " · " + fmtMs(creditAt) : ""}`, `${coin(money(batch))} credited${creditAt ? " · " + fmtMs(creditAt) : ""}`));
       const totalPnl = b.realized + b.settle;
       return `<article class="pcard"><header><div><small${pLang()}>${topic(m.id)}${!g.listed ? ` · ${t("已隱藏，保留紀錄", "Hidden, history kept")}` : ""}</small><button class="q-title"${pLang()} data-a="open:${m.id}:0">${title(m.id)}</button></div>${stChip(m)}</header>
-    <ol class="tl">${step("done", "check", t("交易截止", "Trading closed"), fmtMs(g.close))}${step(paid ? "done" : "wait", paid ? "check" : "clock", t("官方結果", "Official result"), paid ? (currentResult(m) === -1 ? t("正式作廢", "Voided") : side(currentResult(m))) : t("待官方結果", "Waiting for official result"))}${payStep}${step(fixing(m) || pi.claim ? "warn" : paid && !showRetry ? "done" : "wait", fixing(m) || pi.claim ? "alert" : paid && !showRetry ? "check" : "clock", t("更正紀錄", "Corrections"), fixText(m))}</ol>
+    <ol class="tl">${step("done", "check", t("交易截止", "Trading closed"), fmtMs(g.close))}${step(paid ? "done" : "wait", paid ? "check" : "clock", t("官方結果", "Official result"), paid ? (currentResult(m) === -1 ? t("正式作廢", "Voided") : side(currentResult(m))) : s.ops?.markets?.[m.id]?.missed ? t("逾時未收到結果，重新查詢中", "Result overdue; fetching it again") : t("待官方結果", "Waiting for official result"))}${payStep}${step(fixing(m) || pi.claim ? "warn" : paid && !showRetry ? "done" : "wait", fixing(m) || pi.claim ? "alert" : paid && !showRetry ? "check" : "clock", t("更正紀錄", "Corrections"), fixText(m))}</ol>
     ${showRetry ? row(t("應得派付", "Total due"), coin(money(pi.due))) + row(t("待入帳派付", "Pending payout"), coin(money(pi.owed)), "warn") + row(t("派付狀態", "Payout status"), t(...PAY_SL[pi.state]), pi.state === "failed" ? "down" : "") : ""}
     ${paid && !showRetry ? row(t("累計實際派付", "Actually credited"), coin(money(pi.paid))) : pi.paid > 0 ? row(t("已入帳部分", "Credited so far"), coin(money(pi.paid))) : ""}
     ${pi.refund ? row(t("退還手續費", "Fee refund"), coin(money(pi.refund))) : ""}
@@ -1551,7 +1560,7 @@ function my() {
   <p><span>${t("未實現損益", "Unrealized P&L")}</span> ${unrealPnlDisplay(S)}</p>
   ${S.receivable > 0 ? `<p class="recv"><span>${t("待入帳派付", "Pending payout")}</span> <b>${coin(money(S.receivable))}</b><em>${t("未計入餘額", "Not in balance")}</em></p>` : ""}
   <details data-k="mysum"><summary>${t("餘額與估值方式", "Balance and valuation")}</summary>
-  ${row(t("錢包餘額", "Balance"), coin(moneyDown(S.av)))}${row(t("掛單已扣款", "In open orders"), coin(money(S.res)))}${row(t("已實現損益", "Realized P&L"), coin(signed(S.realized)), pnlCls(S.realized))}
+  ${row(t("錢包餘額", "Balance"), coin(moneyDown(S.av)))}${row(t("掛單已扣款", "In open orders"), coin(money(S.res)))}${S.refunding ? row(t("退款處理中", "Refunds in progress"), coin(money(S.refunding)), "warn") : ""}${row(t("已實現損益", "Realized P&L"), coin(signed(S.realized)), pnlCls(S.realized))}
   <div class="valbar"><span>${t("估值方式", "Valuation")}</span>${seg([["last", t("最近成交價", "Last trade")], ["sell", t("可售試算", "Sell estimate")]], valMode(), "val:", "sm")}${tip(t("估值說明", "Valuation note"), t("估值不計入錢包餘額，切換只影響顯示。", "Not part of your wallet balance; display only."))}</div></details></section>
   <nav id="mytabs" class="tabs2" aria-label="${t("我的交易分頁", "My trades sections")}">${[
     ["pos", t("持倉", "Positions")],
@@ -2041,6 +2050,10 @@ function act(a) {
     betCat = x === "games" ? "games" : "pm";
   } else if (k === "adv") {
     advOpen = !advOpen;
+  } else if (k === "sample") {
+    const q = new URLSearchParams({ ...(sampleOn ? {} : { state: "my-all" }), site, user: "beta", lang, view: "my" });
+    location.assign("?" + q);
+    return;
   } else if (k === "theme") {
     pref.theme = isLight() ? "dark" : "light";
     savePref();
@@ -2377,6 +2390,7 @@ function act(a) {
       ),
     );
   } else if (k === "doReset") {
+    if (sampleOn) return location.reload(); // the sample is rebuilt on every load
     s = keepIndex(loadCatalog(initial(site)));
     localStorage.setItem(key(), JSON.stringify(s));
     cat = sub = query = rawQuery = "";
@@ -3036,6 +3050,10 @@ window.__pm5PendingHold = (info) => {
     renderKeep({ keepScroll: true, skipFocus: true });
     return;
   }
+  renderKeep({ keepScroll: true });
+};
+window.__pm5PendingCancel = (info) => {
+  pendingCancel = info || null;
   renderKeep({ keepScroll: true });
 };
 

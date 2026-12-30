@@ -322,6 +322,19 @@ try {
     await p.locator('dialog [data-a="doReset"]').click();
     await p.waitForSelector("#list");
 
+    // The demo switch loads the full My trades sample and returns to the untouched normal data.
+    const before = await p.evaluate(() => localStorage.getItem("pm5.8-A"));
+    await p.locator("#demo-fab").click();
+    await p.locator('[data-a="sample"][aria-checked="false"]').click();
+    await p.waitForSelector('html[data-state="my-all"]', { state: "attached" });
+    assert.match(await p.locator("#mytabs").innerText(), /持倉\s*14\s*委託\s*4\s*成交\s*28\s*結算\s*13/);
+    await p.locator("#demo-fab").click();
+    await p.locator('[data-a="sample"][aria-checked="true"]').click();
+    await p.waitForSelector("#mytabs");
+    assert.equal(new URL(p.url()).searchParams.get("state"), null);
+    assert.match(await p.locator("#mytabs").innerText(), /持倉\s*0/);
+    assert.equal(await p.evaluate(() => localStorage.getItem("pm5.8-A")), before);
+
     // P0-07: 3-row live-update matrix + concurrent two-tab commit()
     await p.evaluate(() => localStorage.removeItem("pm5.8-A"));
     await p.goto(`${baseUrl}/client/polymarket/self.html?site=A&user=beta&m=0`);
