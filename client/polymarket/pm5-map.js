@@ -35,6 +35,119 @@ const $ = (q) => document.querySelector(q),
   hold = () => window.__pm5PendingHold({ i: 0, ref: "REQ-1", d: 0, sell: false, p: 60, q: 10, startedAt: Date.now(), status: "checking" }),
   timeline = () => { put(); c("mytab:settle"); at(".tl"); };
 
+// My trades with every state at once. Real engine orders on extra synthetic questions, so all four tabs,
+// the ledger and the totals agree. Member B (1) is the viewer; A (0) and C (2) are the other side.
+// Runs from 20:00 to 00:30 site time, so it also crosses a site day.
+export function sampleTrades(z) {
+  const start = z.now, en = B.SITES[z.site].lang === "en", YES = 0, NO = 1, me = 1,
+    time = (min) => start + min * 6e4,
+    at = (min) => B.advance(z, time(min)),
+    face = B.SITES[z.site].face * B.U,
+    who = { by: "demo", reason: "demo" },
+    add = (event, zh, english, end = 1560, patch = {}) => {
+      const id = B.addQuestion(z, z.ms[0], { zh, en: english }), m = z.ms[id], close = time(end);
+      Object.assign(B.catalog[id], { event: event[en ? 1 : 0], eventId: "sample-" + event[1], endDate: new Date(close).toISOString() });
+      Object.assign(m.source, { eventStart: close - 36e5, eventEnd: close, officialEnd: close, tradeClose: close }, patch);
+      B.setDisplay(z, m, true);
+      return m;
+    },
+    buy = (m, u, x, p, q, ioc) => B.order(z, m.id, u, x, false, p, q, ioc),
+    sell = (m, u, x, p, q) => B.order(z, m.id, u, x, true, p, q),
+    take = (m, x, p, q) => { buy(m, 2, 1 - x, 100 - p, q); buy(m, me, x, p, q); }, // viewer pays the fee
+    make = (m, x, p, q) => { buy(m, me, x, p, q); buy(m, 2, 1 - x, 100 - p, q); }, // viewer was resting
+    drop = (m, p, why) => B.cancelOrders(z, m, (o) => o.u === me && o.p === p, why),
+    pay = (m, x, faults) => B.settle(z, m, m.optionMap.find((o) => o.outcome === ["YES", "NO"][x]).id, faults),
+    notice = (m, x) => R.raiseCase(z, m, "result", "demo", { results: [x] }),
+    adopt = (m, x) => R.adoptResult(z, m, x, 1e15, who),
+    adjust = (m, amount) => R.adjust(z, m, [{ u: me, amount, basis: "demo" }], 1e15, who),
+    owed = (m) => R.reference(m, me);
+  const cup = ["海岸盃", "Coast Cup"], league = ["城市聯賽", "City League"], open = ["湖畔公開賽", "Lakeside Open"], film = ["夏日影展", "Summer Film Festival"];
+  // Still trading, or stopped before close
+  const up = add(cup, "東港隊會晉級決賽嗎？", "Will East Harbor reach the final?"),
+    both = add(cup, "準決賽會踢進延長賽嗎？", "Will the semi-final go to extra time?"),
+    risk = add(cup, "下半場會有紅牌嗎？", "Will there be a second-half red card?", 1560, { eventStart: time(90) }),
+    odd = add(league, "榜首隊會全勝收官嗎？", "Will the leaders finish unbeaten?"),
+    held = add(league, "南城隊會保級成功嗎？", "Will South City stay up?"),
+    halted = add(league, "最佳新人會是門將嗎？", "Will a goalkeeper be best rookie?"),
+    hidden = add(league, "本季進球會破紀錄嗎？", "Will this season set a goals record?"),
+    review = add(open, "決賽會打滿五盤嗎？", "Will the final go to five sets?"),
+    stale = add(open, "女單冠軍會是新面孔嗎？", "Will there be a first-time women's champion?");
+  // Closed
+  const wait = add(open, "混雙決賽會搶七嗎？", "Will the mixed doubles final need a tie-break?", 265),
+    late = add(open, "首日會因雨延賽嗎？", "Will rain delay day one?", 100),
+    won = add(film, "開幕片會加映嗎？", "Will the opening film get extra screenings?", 60),
+    lost = add(film, "觀眾票選會是動畫片嗎？", "Will an animation win the audience vote?", 60),
+    sold = add(film, "短片獎會出現並列嗎？", "Will the short film prize be shared?", 60),
+    failed = add(cup, "首場會有三球以上嗎？", "At least three goals in the first match?", 60),
+    unsure = add(cup, "首場會有點球嗎？", "Will the first match have a penalty?", 60),
+    voided = add(cup, "表演賽會踢滿全場嗎？", "Will the exhibition match be completed?", 60),
+    early = add(league, "德比戰主隊會贏嗎？", "Will the home side win the derby?", 60),
+    fixing = add(league, "德比戰會有烏龍球嗎？", "Will the derby have an own goal?", 60),
+    raised = add(league, "德比戰客隊會先進球嗎？", "Will the away side score first in the derby?", 60),
+    over = add(league, "德比戰上半場會和局嗎？", "Will the derby be level at half-time?", 60),
+    back = add(league, "德比戰會有人戴帽嗎？", "Will the derby have a hat-trick?", 60);
+  risk.riskMinutes = 30;
+
+  at(5);
+  take(won, YES, 55, 40); buy(won, me, YES, 40, 20); // the rest is canceled at close
+  take(lost, YES, 62, 30);
+  take(sold, YES, 45, 30); buy(sold, 0, YES, 58, 30); sell(sold, me, YES, 58, 30);
+  take(failed, YES, 48, 50); take(unsure, NO, 35, 40); take(voided, YES, 60, 20);
+  take(early, YES, 57, 20); make(fixing, YES, 52, 25); take(raised, YES, 41, 30);
+  take(over, YES, 66, 20); take(back, YES, 50, 20); take(late, NO, 44, 25);
+  at(62);
+  pay(won, YES); pay(lost, NO); pay(sold, YES); pay(failed, YES, { 1: "failed" }); pay(unsure, NO, { 1: "unknown" });
+  notice(voided, -1); adopt(voided, -1); R.closeCase(z, voided, who);
+  R.raiseCase(z, early, "close", "demo"); adjust(early, face / 2); R.releaseCase(z, early, who); pay(early, YES); R.closeCase(z, early, who);
+  pay(fixing, YES); pay(raised, NO); pay(over, YES); pay(back, YES);
+  at(80);
+  notice(fixing, NO);
+  notice(raised, YES); adopt(raised, YES); adjust(raised, owed(raised)); R.closeCase(z, raised, who);
+  notice(over, NO); adopt(over, NO);
+  notice(back, NO); adopt(back, NO); adjust(back, owed(back)); R.closeCase(z, back, who);
+
+  at(150);
+  take(up, YES, 60, 100); buy(up, 0, YES, 68, 20); sell(up, me, YES, 68, 20);
+  sell(up, me, YES, 85, 30); buy(up, 0, YES, 85, 10); // 20 shares stay locked
+  buy(up, 2, NO, 28, 5); buy(up, 0, YES, 72, 5); buy(up, 0, YES, 70, 40); // a bid for part of the holding
+  make(both, YES, 58, 40); take(both, NO, 47, 25);
+  buy(risk, me, YES, 40, 25); // expires at 180
+  take(odd, YES, 64, 20); odd.fills[0].anomaly = true;
+  take(held, YES, 52, 30); buy(held, me, YES, 45, 10);
+  take(halted, NO, 38, 45); sell(halted, me, NO, 60, 10);
+  take(hidden, YES, 33, 60); take(stale, NO, 44, 30); take(wait, YES, 71, 35);
+  at(200);
+  take(review, YES, 50, 20); buy(review, me, YES, 41, 10);
+  buy(both, me, YES, 42, 15); drop(both, 42, "user");
+  buy(both, 2, NO, 52, 10); buy(both, me, YES, 48, 30, true);
+  buy(both, me, YES, 44, 30); drop(both, 44, "limit");
+  at(220); B.setDisplay(z, held, false);
+  at(225); B.setHold(z, halted, true); B.setHold(z, hidden, true); B.setDisplay(z, hidden, false);
+  at(235); buy(review, 2, NO, 34, 10); buy(review, me, YES, 66, 10);
+  at(236); R.raiseCase(z, review, "close", "demo", { newClose: time(230) });
+  buy(both, me, YES, 43, 60);
+  at(240); drop(both, 43, "day");
+  at(255); buy(risk, 2, NO, 50, 50); buy(risk, me, YES, 50, 120);
+  buy(both, me, YES, 46, 30); buy(both, me, YES, 45, 20);
+  at(262);
+  buy(both, me, YES, 41, 25); drop(both, 41, "user");
+  // The wallet has not confirmed this refund, so it is not in the balance yet.
+  z.cash[me] -= z.ledger.shift().delta; both.canceled[0].refundPending = true;
+  at(270);
+  (z.ops ??= {}).markets = { ...z.ops.markets, [late.id]: { missed: true } };
+  stale.source.fresh = false;
+  return { hold: { i: up.id, ref: "REQ-1", d: YES, sell: false, p: 70, q: 10, startedAt: Date.now(), status: "checking" },
+    cancel: { mid: both.id, n: both.orders.find((o) => o.u === me && o.p === 45).n } };
+}
+const all = (tab) => async () => {
+  const x = sampleTrades(s);
+  put();
+  window.__pm5PendingHold(x.hold);
+  window.__pm5PendingCancel(x.cancel);
+  c("mytab:" + tab);
+  scrollTo(0, 0);
+};
+
 // [id, title, query, what to check, { run, back: needs the back office or special timing, pc: also shown on desktop }]
 const list = [
   ["site", "側選單入口", [
@@ -120,6 +233,12 @@ const list = [
     ["my-edit-filled", "修改時原單已成交", MY, "不開修改表單，改看成交", { run: () => { B.order(s, 0, 1, 0, false, 58, 20); put(); c("mytab:orders"); const e = $('[data-a^="edit:"]'), a = e.dataset.a.replace("edit", "doEdit") + ":20"; B.order(s, 0, 0, 1, false, 42, 20, true); save(); e.click(); c(a); }, back: 1 }],
     ["my-fills", "成交", MY, "每筆獨立一列", { run: () => { both(); put(); c("mytab:fills"); }, pc: 1 }],
     ["my-fills-none", "成交查無結果", MY, "可清除查詢", { run: () => { both(); put(); c("mytab:fills"); v("fq", "A-O999"); } }],
+  ]],
+  ["my-all", "我的交易完整範例", [
+    ["my-all", "持倉：所有狀況", MY, "同一份資料可切換四個分頁。交易中、兩邊都有、部分掛賣、無參考價、持有至結算、暫停、核對中、待核對、待開獎、派付失敗、入帳待查", { run: all("pos"), back: 1, pc: 1 }],
+    ["my-all-orders", "委託：所有狀況", MY, "扣款確認中、掛單、部分成交、掛賣、有期限、撤單待查，以及每一種撤銷原因和退款處理中", { run: all("orders"), back: 1, pc: 1 }],
+    ["my-all-fills", "成交：所有狀況", MY, "買入、賣出、吃單、掛單，另有核對中與異常價標記", { run: all("fills"), back: 1, pc: 1 }],
+    ["my-all-settle", "結算：所有狀況", MY, "等待結果、逾時重查、猜對、猜錯、已全部賣出、派付失敗、入帳待查、作廢退費、更正中、補派、多領、已返還", { run: all("settle"), back: 1, pc: 1 }],
   ]],
   ["settle", "結算", [
     ["settle-wait", "等待官方結果", MY, "正常等待，不要寫成錯誤", { run: () => { buy(); end(); timeline(); }, back: 1 }],

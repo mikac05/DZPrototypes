@@ -566,6 +566,9 @@ const sumOf = (items) => items.reduce((a, x) => a + x, 0);
 // Tenant reserve used by this market: credits, less returns, less the unpaid money of a replaced batch.
 export const reserveUsed = (m) =>
   (m.adjust ? sumOf(m.adjust.credits) - sumOf(m.adjust.recovered) : 0) - (m.toReserve?.amount || 0);
+// A refund the wallet has not confirmed yet is in neither the balance nor an open order.
+export const refundsPending = (s, u) =>
+  s.ms.flatMap((m) => m.canceled || []).reduce((v, o) => v + (o.refundPending && o.u === u ? o.refund : 0), 0);
 export function audit(s) {
   const opening=s.opening??1000*U, balances=s.cash.map(()=>opening);
   for (let i=s.ledger.length-1;i>=0;i--) {
@@ -588,7 +591,7 @@ export function audit(s) {
           (d) => m.paid || m.pos.reduce((a, x) => a + amountOf(100, x[d], m), 0) === m.pot,
         ),
     ) &&
-    s.cash.reduce((a, v, u) => a + v + chargedOpen(s, u), s.fees) +
+    s.cash.reduce((a, v, u) => a + v + chargedOpen(s, u) + refundsPending(s, u), s.fees) +
       s.ms.reduce((a, m) => a + m.pot, 0) ===
       // Corrections move tenant reserve into wallets, authorised recoveries move it back.
       4 * opening + s.ms.reduce((a, m) => a + reserveUsed(m), 0)
